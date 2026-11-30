@@ -24,11 +24,11 @@ public sealed class RobobloqDiscoverer : IDeviceDiscoverer
         var vendorInterfaces = DeviceList.Local.GetHidDevices(RobobloqDevice.VendorId).ToList();
         var interfaces = vendorInterfaces.Where(device => device.ProductID == RobobloqDevice.ProductId).ToList();
 
-        DeviceLog.Write($"Robobloq поиск: HID-интерфейсов с VID {RobobloqDevice.VendorId:X4} — {vendorInterfaces.Count}, "
+        DeviceLog.WriteSearch($"Robobloq поиск: HID-интерфейсов с VID {RobobloqDevice.VendorId:X4} — {vendorInterfaces.Count}, "
             + $"из них с PID {RobobloqDevice.ProductId:X4} — {interfaces.Count}");
 
         foreach (var other in vendorInterfaces.Where(device => device.ProductID != RobobloqDevice.ProductId))
-            DeviceLog.Write($"Robobloq поиск: интерфейс с другим PID {other.ProductID:X4} пропущен: {other.DevicePath}");
+            DeviceLog.WriteSearch($"Robobloq поиск: интерфейс с другим PID {other.ProductID:X4} пропущен: {other.DevicePath}");
 
         var devices = new List<LedDevice>();
 
@@ -41,7 +41,7 @@ public sealed class RobobloqDiscoverer : IDeviceDiscoverer
                 devices.Add(device);
         }
 
-        DeviceLog.Write($"Robobloq поиск: найдено лент — {devices.Count}");
+        DeviceLog.WriteSearch($"Robobloq поиск: найдено лент — {devices.Count}");
 
         return devices;
     }
@@ -59,7 +59,7 @@ public sealed class RobobloqDiscoverer : IDeviceDiscoverer
 
             var isControl = usages.Contains(ControlUsage);
 
-            DeviceLog.Write($"Robobloq поиск: {device.DevicePath} — использования "
+            DeviceLog.WriteSearch($"Robobloq поиск: {device.DevicePath} — использования "
                 + $"{string.Join(", ", usages.Select(usage => usage.ToString("X8")))}"
                 + (isControl ? " — управляющий интерфейс" : " — не управляющий, пропущен"));
 
@@ -68,7 +68,7 @@ public sealed class RobobloqDiscoverer : IDeviceDiscoverer
         catch (Exception e)
         {
             // Дескриптор некоторых интерфейсов Windows не отдаёт — такие интерфейсы нам не подходят
-            DeviceLog.Write($"Robobloq поиск: {device.DevicePath} — дескриптор не прочитан, пропущен: "
+            DeviceLog.WriteSearch($"Robobloq поиск: {device.DevicePath} — дескриптор не прочитан, пропущен: "
                 + $"{e.GetType().Name}: {e.Message}");
             return false;
         }

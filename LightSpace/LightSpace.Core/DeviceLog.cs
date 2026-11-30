@@ -3,20 +3,33 @@ using System.Text;
 namespace LightSpace.Core;
 
 /// <summary>
-/// Журнал приложения и устройств для разбора неполадок: что нашлось при поиске, какие команды ушли
-/// на устройство и чем они закончились, а также сообщения самого приложения. Пишет всегда; последние строки
-/// каждого раздела держит в памяти для окна, и все строки уходят подписчикам <see cref="Written"/> (файл журнала).
+/// Журнал приложения и устройств для разбора неполадок: сообщения приложения, поиск устройств и всё, что происходит
+/// с каждым устройством, включая каждую ушедшую на него команду. Пишет всегда; последние строки каждого источника
+/// держит в памяти для окна, и все строки уходят подписчикам <see cref="Written"/> (файл журнала).
 /// </summary>
 public static class DeviceLog
 {
-    // Сколько последних строк каждого раздела держать в памяти: команды идут с каждым кадром и не должны
-    // вытеснять из окна редкие строки поиска и подключения. Полный журнал — в файле
-    private const int MaxLinesPerCategory = 1000;
+    /// <summary>
+    /// Источник строк самого приложения: запуск, выход, ошибки захвата, обновления.
+    /// </summary>
+    public const string AppSourceId = "app";
+
+    /// <summary>
+    /// Источник строк поиска устройств.
+    /// </summary>
+    public const string SearchSourceId = "search";
+
+    // Сколько последних строк каждого источника держать в памяти. Полный журнал — в файле
+    private const int MaxLinesPerSource = 2000;
 
     private static readonly object Sync = new();
 
-    private static readonly Dictionary<LogCategory, LinkedList<LogLine>> Lines =
-        Enum.GetValues<LogCategory>().ToDictionary(category => category, _ => new LinkedList<LogLine>());
+    // Источники в порядке появления: приложение и поиск всегда первыми, устройства — по мере первых строк
+    private static readonly List<LogSource> Sources = new()
+    {
+        new LogSource(AppSourceId, "Приложение"),
+        new LogSource(SearchSourceId, "Поиск")
+    };
 
     private static long _sequence;
 
@@ -31,36 +44,19 @@ public static class DeviceLog
     public static event Action<LogLine>? Written;
 
     /// <summary>
-    /// Добавляет строку в раздел «Устройства».
+    /// Добавляет строку приложения.
     /// </summary>
-    public static void Write(string message) => Write(LogCategory.Devices, message);
+    public static void WriteApp(string message) => Write(AppSourceId, null, message);
 
     /// <summary>
-    /// Добавляет строку о команде, ушедшей на устройство, в раздел «Команды».
+    /// Добавляет строку поиска устройств.
     /// </summary>
-    public static void WriteCommand(string message) => Write(LogCategory.Commands, message);
+    public static void WriteSearch(string message) => Write(SearchSourceId, null, message);
 
     /// <summary>
-    /// Добавляет строку в раздел <paramref name="category"/>.
+    /// Добавляет строку устройства <paramref name="deviceId"/>; у его строк в журнале название <paramref name="deviceName"/>.
     /// </summary>
-    public static void Write(LogCategory category, string message)
-    {
-        var line = new LogLine(Interlocked.Increment(ref _sequence), DateTime.Now, Environment.CurrentManagedThreadId,
-            category, message);
-
-        lock (Sync)
-        {
-            var lines = Lines[category];
-
-            lines.AddLast(line);
-
-            if (lines.Count > MaxLinesPerCategory)
-                lines.RemoveFirst();
-        }
-
-        Written?.Invoke(line);
-        Changed?.Invoke(null, EventArgs.Empty);
-    }
+    public static void WriteDevice(string deviceId, string deviceName, string message) => Write(deviceId, deviceName, message);
 
     /// <summary>
     /// Байты команды в шестнадцатеричном виде: «7E 00 05 …».
@@ -81,19 +77,23 @@ public static class DeviceLog
     }
 
     /// <summary>
-    /// Строки из памяти одним текстом: раздела <paramref name="category"/> или, если он не указан, всех разделов
-    /// в порядке записи.
+    /// Источники строк в порядке появления: идентификатор и название.
     /// </summary>
-    public static string GetText(LogCategory? category)
+    public static IReadOnlyList<(string Id, string Name)> GetSources()
+    {
+        lock (Sync)
+            return Sources.Select(source => (source.Id, source.Name)).ToList();
+    }
+
+    /// <summary>
+    /// Строки источника <paramref name="sourceId"/> из памяти одним текстом.
+    /// </summary>
+    public static string GetText(string sourceId)
     {
         List<LogLine> lines;
 
         lock (Sync)
-        {
-            lines = category is { } only
-                ? Lines[only].ToList()
-                : Lines.Values.SelectMany(list => list).OrderBy(line => line.Sequence).ToList();
-        }
+            lines = Sources.FirstOrDefault(source => source.Id == sourceId)?.Lines.ToList() ?? new List<LogLine>();
 
         return string.Join(Environment.NewLine, lines);
     }
@@ -105,10 +105,62 @@ public static class DeviceLog
     {
         lock (Sync)
         {
-            foreach (var lines in Lines.Values)
-                lines.Clear();
+            foreach (var source in Sources)
+                source.Lines.Clear();
         }
 
         Changed?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Добавляет строку источника; name — новое название источника, null — оставить прежнее.
+    /// </summary>
+    private static void Write(string sourceId, string? name, string message)
+    {
+        LogLine line;
+
+        lock (Sync)
+        {
+            var source = Sources.FirstOrDefault(s => s.Id == sourceId);
+
+            if (source is null)
+            {
+                source = new LogSource(sourceId, name ?? sourceId);
+                Sources.Add(source);
+            }
+            else if (name is not null)
+            {
+                // Устройство могло получить другое имя, например после чтения параметров
+                source.Name = name;
+            }
+
+            line = new LogLine(++_sequence, DateTime.Now, Environment.CurrentManagedThreadId, source.Id, source.Name, message);
+
+            source.Lines.AddLast(line);
+
+            if (source.Lines.Count > MaxLinesPerSource)
+                source.Lines.RemoveFirst();
+        }
+
+        Written?.Invoke(line);
+        Changed?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Источник строк журнала и его последние строки.
+    /// </summary>
+    private sealed class LogSource
+    {
+        public LogSource(string id, string name)
+        {
+            Id = id;
+            Name = name;
+        }
+
+        public string Id { get; }
+
+        public string Name { get; set; }
+
+        public LinkedList<LogLine> Lines { get; } = new();
     }
 }

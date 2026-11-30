@@ -142,11 +142,11 @@
             </Border>
             </controls:CardColumnsPanel>
 
-            <!-- Журнал для разбора неполадок: пишется всегда, по вкладкам разделов -->
+            <!-- Журнал для разбора неполадок: пишется всегда; вкладки приложения, поиска и каждого устройства -->
             <Border Style="{StaticResource Card}" Margin="{StaticResource GapTop16}">
                 <StackPanel>
                     <TextBlock Text="Журнал" Style="{StaticResource CardTitle}"/>
-                    <TextBlock Text="Пишется всегда: сообщения приложения, поиск и подключение устройств, каждая команда, ушедшая на устройство. Всё целиком — в файле log.txt в папке журнала."
+                    <TextBlock Text="Пишется всегда: сообщения приложения, поиск устройств и у каждого устройства своя вкладка — подключение, ошибки и каждая ушедшая на него команда. Всё целиком — в файле log.txt в папке журнала."
                                Style="{StaticResource Hint}"/>
 
                     <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"

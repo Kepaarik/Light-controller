@@ -75,7 +75,7 @@ public sealed class DeviceOutput : IDisposable
         {
             _pendingPower = true;
             Signal();
-            DeviceLog.Write($"«{device.Name}»: подключено — сначала отправляется включение");
+            device.WriteLog($"«{device.Name}»: подключено — сначала отправляется включение");
         }
 
         // Отправка идёт не в потоке окна и не в потоке кадров: медленное устройство не задерживает ни то, ни другое
@@ -143,7 +143,7 @@ public sealed class DeviceOutput : IDisposable
             if (start == _builtin)
                 return;
 
-            DeviceLog.Write($"«{_device.Name}»: запрошен встроенный эффект {start.EffectId}, скорость {start.Speed}, "
+            _device.WriteLog($"«{_device.Name}»: запрошен встроенный эффект {start.EffectId}, скорость {start.Speed}, "
                 + $"яркость {start.Brightness}, цвет {start.Color?.ToHex() ?? "свой"}{(_isEnabled ? "" : " — подсветка выключена, не отправляется")}");
 
             // Неотправленный кадр затёр бы эффект
@@ -167,7 +167,7 @@ public sealed class DeviceOutput : IDisposable
     {
         lock (_sync)
         {
-            DeviceLog.Write($"«{_device.Name}»: эффект сменился — сброс устройства");
+            _device.WriteLog($"«{_device.Name}»: эффект сменился — сброс устройства");
 
             // Неотправленный кадр и запуск относятся к прежнему эффекту; встроенный эффект после сброса запустится заново
             _pending = null;
@@ -193,7 +193,7 @@ public sealed class DeviceOutput : IDisposable
             if (_isEnabled == isEnabled)
                 return;
 
-            DeviceLog.Write($"«{_device.Name}»: подсветка {(isEnabled ? "включена" : "выключена")}");
+            _device.WriteLog($"«{_device.Name}»: подсветка {(isEnabled ? "включена" : "выключена")}");
 
             _isEnabled = isEnabled;
             _pendingPower = isEnabled;
@@ -301,7 +301,7 @@ public sealed class DeviceOutput : IDisposable
             // Без включения лента не покажет ни кадров, ни эффекта — не дошедшая команда повторяется сама
             if (!await RunCommandAsync(() => _device.SetPowerAsync(isOn, ct), isFrame: false, ct))
             {
-                DeviceLog.Write($"«{_device.Name}»: {(isOn ? "включение" : "выключение")} не дошло, повтор через {CommandRetryDelay.TotalSeconds:0} с");
+                _device.WriteLog($"«{_device.Name}»: {(isOn ? "включение" : "выключение")} не дошло, повтор через {CommandRetryDelay.TotalSeconds:0} с");
                 _ = RetryPowerAsync(isOn, ct);
             }
 
@@ -322,7 +322,7 @@ public sealed class DeviceOutput : IDisposable
             // Кадров, которые повторили бы попытку, у встроенного эффекта нет — запуск повторяется сам
             if (!await RunCommandAsync(() => StartBuiltinAsync(builtin, ct), isFrame: false, ct))
             {
-                DeviceLog.Write($"«{_device.Name}»: запуск встроенного эффекта не дошёл, повтор через {CommandRetryDelay.TotalSeconds:0} с");
+                _device.WriteLog($"«{_device.Name}»: запуск встроенного эффекта не дошёл, повтор через {CommandRetryDelay.TotalSeconds:0} с");
                 _ = RetryBuiltinAsync(builtin, ct);
             }
 
@@ -412,11 +412,11 @@ public sealed class DeviceOutput : IDisposable
     {
         if (_device is not IBuiltinEffectsDevice builtin)
         {
-            DeviceLog.Write($"«{_device.Name}»: устройство не умеет встроенные эффекты — запуск пропущен");
+            _device.WriteLog($"«{_device.Name}»: устройство не умеет встроенные эффекты — запуск пропущен");
             return Task.CompletedTask;
         }
 
-        DeviceLog.Write($"«{_device.Name}»: отправка встроенного эффекта {start.EffectId}");
+        _device.WriteLog($"«{_device.Name}»: отправка встроенного эффекта {start.EffectId}");
 
         // После эффекта клавиши сглаживаются заново, а не от кадра, который был до него
         _smoothed = null;
@@ -597,7 +597,7 @@ public sealed class DeviceOutput : IDisposable
         }
         catch (Exception e)
         {
-            DeviceLog.Write($"«{_device.Name}»: {(isFrame ? "кадр" : "команда")} не дошла: {e.GetType().Name}: {e.Message}");
+            _device.WriteLog($"«{_device.Name}»: {(isFrame ? "кадр" : "команда")} не дошла: {e.GetType().Name}: {e.Message}");
 
             // Ошибка одной команды не останавливает вывод — следующий кадр попробует снова
             lock (_sync)

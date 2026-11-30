@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -9,7 +10,7 @@ using LightSpace.Core;
 namespace LightSpace.App.ViewModels;
 
 /// <summary>
-/// Раздел настроек «Журнал»: строки журнала по вкладкам разделов, копирование и папка с файлом журнала.
+/// Раздел настроек «Журнал»: вкладки приложения, поиска и каждого устройства, копирование и папка с файлом журнала.
 /// </summary>
 public sealed partial class DeviceLogViewModel : ObservableObject
 {
@@ -24,26 +25,23 @@ public sealed partial class DeviceLogViewModel : ObservableObject
     private string _text = "";
 
     [ObservableProperty]
-    private LogTab _selectedTab;
+    private LogTab? _selectedTab;
 
     public DeviceLogViewModel()
     {
-        Tabs = new[] { new LogTab("Все", null) }
-            .Concat(Enum.GetValues<LogCategory>().Select(category => new LogTab(LogLine.CategoryName(category), category)))
-            .ToList();
-
-        _selectedTab = Tabs[0];
-
         _refreshTimer = new DispatcherTimer { Interval = RefreshInterval };
         _refreshTimer.Tick += (_, _) => Refresh();
 
         DeviceLog.Changed += (_, _) => _isDirty = true;
+
+        UpdateTabs();
+        SelectedTab = Tabs[0];
     }
 
     /// <summary>
-    /// Вкладки: все строки и по одной на каждый раздел журнала.
+    /// Вкладки: приложение, поиск и по одной на каждое устройство, которое писало в журнал.
     /// </summary>
-    public IReadOnlyList<LogTab> Tabs { get; }
+    public ObservableCollection<LogTab> Tabs { get; } = new();
 
     /// <summary>
     /// Раздел на экране — текст обновляется; скрыт — не тратит время на текст, который никто не видит.
@@ -60,7 +58,7 @@ public sealed partial class DeviceLogViewModel : ObservableObject
         _refreshTimer.Start();
     }
 
-    partial void OnSelectedTabChanged(LogTab value)
+    partial void OnSelectedTabChanged(LogTab? value)
     {
         _isDirty = true;
         Refresh();
@@ -69,9 +67,12 @@ public sealed partial class DeviceLogViewModel : ObservableObject
     [RelayCommand]
     private void Copy()
     {
+        if (SelectedTab is null)
+            return;
+
         try
         {
-            Clipboard.SetText(DeviceLog.GetText(SelectedTab.Category));
+            Clipboard.SetText(DeviceLog.GetText(SelectedTab.Id));
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.ExternalException)
         {
@@ -102,16 +103,44 @@ public sealed partial class DeviceLogViewModel : ObservableObject
             return;
 
         _isDirty = false;
-        Text = DeviceLog.GetText(SelectedTab.Category);
+
+        UpdateTabs();
+        Text = SelectedTab is null ? "" : DeviceLog.GetText(SelectedTab.Id);
+    }
+
+    /// <summary>
+    /// Добавляет вкладки новых источников и обновляет названия: устройство могло получить другое имя.
+    /// </summary>
+    private void UpdateTabs()
+    {
+        foreach (var (id, name) in DeviceLog.GetSources())
+        {
+            var tab = Tabs.FirstOrDefault(t => t.Id == id);
+
+            if (tab is null)
+                Tabs.Add(new LogTab(id, name));
+            else
+                tab.Name = name;
+        }
     }
 }
 
 /// <summary>
-/// Вкладка журнала.
+/// Вкладка журнала: строки одного источника — приложения, поиска или устройства.
 /// </summary>
-/// <param name="Name">Название на вкладке.</param>
-/// <param name="Category">Раздел журнала; null — все разделы.</param>
-public sealed record LogTab(string Name, LogCategory? Category)
+public sealed partial class LogTab : ObservableObject
 {
-    public override string ToString() => Name;
+    [ObservableProperty]
+    private string _name;
+
+    public LogTab(string id, string name)
+    {
+        Id = id;
+        _name = name;
+    }
+
+    /// <summary>
+    /// Идентификатор источника в журнале.
+    /// </summary>
+    public string Id { get; }
 }

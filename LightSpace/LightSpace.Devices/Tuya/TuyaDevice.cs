@@ -33,7 +33,7 @@ public sealed class TuyaDevice : LedDevice
         if (version == LegacyVersion)
             _connection = new TcpConnection(endPoint);
         else if (SupportedVersions.Contains(version))
-            _session = new TuyaSession(endPoint, version);
+            _session = new TuyaSession(endPoint, version, WriteLog);
     }
 
     public string DeviceId { get; }

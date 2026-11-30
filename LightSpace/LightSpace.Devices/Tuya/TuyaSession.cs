@@ -19,14 +19,18 @@ public sealed class TuyaSession : IDisposable
     private readonly string _version;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
+    // Пишет строку в журнал устройства, которому принадлежит соединение
+    private readonly Action<string> _log;
+
     private TcpClient? _client;
     private byte[]? _sessionKey;
     private uint _sequence;
 
-    public TuyaSession(IPEndPoint endPoint, string version)
+    public TuyaSession(IPEndPoint endPoint, string version, Action<string> log)
     {
         _endPoint = endPoint;
         _version = version;
+        _log = log;
     }
 
     /// <summary>
@@ -122,7 +126,7 @@ public sealed class TuyaSession : IDisposable
 
         _sessionKey = TuyaProtocol.SessionKey(_version, localKey, localNonce, remoteNonce);
 
-        DeviceLog.Write($"Tuya {_endPoint}: сессионный ключ {_version} согласован");
+        _log($"Tuya {_endPoint}: сессионный ключ {_version} согласован");
     }
 
     private async Task WriteAsync(uint command, byte[] plaintext, byte[] key, CancellationToken ct)

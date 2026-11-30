@@ -5,8 +5,8 @@ using LightSpace.Core;
 namespace LightSpace.App.Services;
 
 /// <summary>
-/// Файл журнала %AppData%\LightSpace\log.txt: все строки журнала всех разделов, с датой, временем и разделом.
-/// Сообщения, которые пишутся через Trace, попадают в журнал в раздел «Приложение».
+/// Файл журнала %AppData%\LightSpace\log.txt: все строки журнала — приложения, поиска и каждого устройства — с датой,
+/// временем и источником. Сообщения, которые пишутся через Trace, попадают в журнал приложения.
 /// Файл больше 20 МБ уходит в log.old.txt, и запись начинается заново — при запуске и во время работы.
 /// </summary>
 public static class FileLog
@@ -65,9 +65,9 @@ public static class FileLog
             {
                 _writer.WriteLine(line);
 
-                // Команды идут потоком и сбрасываются на диск вместе с буфером; остальные строки редкие и важные —
-                // например, необработанная ошибка перед падением, — их сразу на диск
-                if (line.Category != LogCategory.Commands)
+                // Строки устройств идут потоком с каждым кадром и сбрасываются на диск вместе с буфером; строки приложения
+                // и поиска редкие и важные — например, необработанная ошибка перед падением, — их сразу на диск
+                if (line.SourceId is DeviceLog.AppSourceId or DeviceLog.SearchSourceId)
                     _writer.Flush();
 
                 if (_writer.BaseStream.Length > MaxSize)
@@ -110,7 +110,7 @@ public static class FileLog
     }
 
     /// <summary>
-    /// Передаёт сообщения Trace в журнал, в раздел «Приложение».
+    /// Передаёт сообщения Trace в журнал приложения.
     /// </summary>
     public sealed class LogTraceListener : TraceListener
     {
@@ -124,14 +124,14 @@ public static class FileLog
 
         public override void WriteLine(string? message)
         {
-            DeviceLog.Write(LogCategory.App, _pending + message);
+            DeviceLog.WriteApp(_pending + message);
             _pending = "";
         }
 
         public override void TraceEvent(TraceEventCache? eventCache, string source, TraceEventType eventType, int id,
             string? message)
         {
-            DeviceLog.Write(LogCategory.App, Describe(eventType, message));
+            DeviceLog.WriteApp(Describe(eventType, message));
         }
 
         public override void TraceEvent(TraceEventCache? eventCache, string source, TraceEventType eventType, int id,
@@ -139,7 +139,7 @@ public static class FileLog
         {
             var message = args is { Length: > 0 } && format is not null ? string.Format(format, args) : format;
 
-            DeviceLog.Write(LogCategory.App, Describe(eventType, message));
+            DeviceLog.WriteApp(Describe(eventType, message));
         }
 
         /// <summary>

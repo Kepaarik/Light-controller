@@ -108,11 +108,11 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
         if (!hidDevice.TryOpen(out var stream))
         {
             // Чаще всего ленту держит другая программа: SyncLight или ещё один запущенный Light Space
-            DeviceLog.Write($"Robobloq {hidDevice.DevicePath}: открыть не удалось — возможно, ленту держит другая программа");
+            DeviceLog.WriteSearch($"Robobloq {hidDevice.DevicePath}: открыть не удалось — возможно, ленту держит другая программа");
             return null;
         }
 
-        DeviceLog.Write($"Robobloq {hidDevice.DevicePath}: открыто, запрашиваются параметры");
+        DeviceLog.WriteSearch($"Robobloq {hidDevice.DevicePath}: открыто, запрашиваются параметры");
 
         stream.ReadTimeout = (int)ReplyTimeout.TotalMilliseconds;
         stream.WriteTimeout = 1000;
@@ -292,7 +292,7 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
         }
 
         // Повторы уходят за каждым кадром — в журнал одна строка на все
-        DeviceLog.WriteCommand($"Robobloq «{Name}» → повтор яркости {level} ×{PushCount}, "
+        WriteLog($"Robobloq «{Name}» → повтор яркости {level} ×{PushCount}, "
             + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
     }
 
@@ -354,7 +354,7 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
 
         _lastWriteAt = Stopwatch.GetTimestamp();
 
-        DeviceLog.WriteCommand($"Robobloq «{Name}» → {DeviceLog.Hex(data[..meaningful])} ({data.Length / 64} отч.), "
+        WriteLog($"Robobloq «{Name}» → {DeviceLog.Hex(data[..meaningful])} ({data.Length / 64} отч.), "
             + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
     }
 
@@ -449,7 +449,7 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
         _lastWriteAt = Stopwatch.GetTimestamp();
 
         // Значимая часть отчёта: заголовок, команда и контрольная сумма, без дополнения нулями
-        DeviceLog.WriteCommand($"Robobloq «{Name}» → {DeviceLog.Hex(report[1..(command.Length + 6)])}, "
+        WriteLog($"Robobloq «{Name}» → {DeviceLog.Hex(report[1..(command.Length + 6)])}, "
             + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
     }
 
@@ -529,7 +529,7 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
                     if (ParseDeviceInfo(buffer[..read]) is not { } info)
                     {
                         foreign++;
-                        DeviceLog.Write($"Robobloq {_devicePath}: попытка {attempt + 1}, ответ не на запрос параметров "
+                        DeviceLog.WriteSearch($"Robobloq {_devicePath}: попытка {attempt + 1}, ответ не на запрос параметров "
                             + $"(прочитано {read} байт): {DeviceLog.Hex(buffer[..read])}");
                         continue;
                     }
@@ -541,32 +541,32 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
 
                     // Некоторые ленты отвечают с опозданием на один запрос: ответ на прошлую попытку подходит так же
                     if (buffer[4] != expectedIndex)
-                        DeviceLog.Write($"Robobloq {_devicePath}: ответ на параметры пришёл на прошлый запрос (пакет {buffer[4]}, ждали {expectedIndex})");
+                        DeviceLog.WriteSearch($"Robobloq {_devicePath}: ответ на параметры пришёл на прошлый запрос (пакет {buffer[4]}, ждали {expectedIndex})");
 
-                    DeviceLog.Write($"Robobloq {_devicePath}: параметры прочитаны с попытки {attempt + 1} — светодиодов {_ledCount}, "
+                    DeviceLog.WriteSearch($"Robobloq {_devicePath}: параметры прочитаны с попытки {attempt + 1} — светодиодов {_ledCount}, "
                         + $"экран {_screenSize}\", серийный номер {_serial}, прошивка {_firmware}"
                         + (_ledCount == 0 ? " — лента сообщила 0 светодиодов, управлять нечем" : ""));
 
                     return true;
                 }
 
-                DeviceLog.Write($"Robobloq {_devicePath}: попытка {attempt + 1}, ответа на запрос параметров нет за "
+                DeviceLog.WriteSearch($"Robobloq {_devicePath}: попытка {attempt + 1}, ответа на запрос параметров нет за "
                     + $"{ReplyTimeout.TotalSeconds:0} с (чужих ответов: {foreign})");
             }
             catch (TimeoutException)
             {
                 // Лента иногда не отвечает с первого раза — повторяем запрос
-                DeviceLog.Write($"Robobloq {_devicePath}: попытка {attempt + 1}, лента не ответила за {ReplyTimeout.TotalSeconds:0} с "
+                DeviceLog.WriteSearch($"Robobloq {_devicePath}: попытка {attempt + 1}, лента не ответила за {ReplyTimeout.TotalSeconds:0} с "
                     + $"(чужих ответов: {foreign})");
             }
             catch (IOException e)
             {
-                DeviceLog.Write($"Robobloq {_devicePath}: попытка {attempt + 1}, ошибка ввода-вывода — {e.Message}");
+                DeviceLog.WriteSearch($"Robobloq {_devicePath}: попытка {attempt + 1}, ошибка ввода-вывода — {e.Message}");
                 return false;
             }
         }
 
-        DeviceLog.Write($"Robobloq {_devicePath}: параметры не прочитаны за {ReplyAttempts} попытки");
+        DeviceLog.WriteSearch($"Robobloq {_devicePath}: параметры не прочитаны за {ReplyAttempts} попытки");
 
         return false;
     }

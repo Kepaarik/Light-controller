@@ -6,27 +6,27 @@ using LightSpace.Core;
 namespace LightSpace.Tests;
 
 /// <summary>
-/// Журнал: у каждой строки дата, время и раздел; сообщения Trace попадают в раздел «Приложение»;
-/// поток команд не вытесняет строки других разделов.
+/// Журнал: у каждой строки дата, время и источник; сообщения Trace попадают в журнал приложения;
+/// у каждого устройства свой журнал, и строки поиска не смешиваются со строками устройств.
 /// </summary>
 public sealed class FileLogTests
 {
     [Fact]
-    public void LineStartsWithDateTimeAndCategory()
+    public void LineStartsWithDateTimeAndSource()
     {
         var before = DateTime.Now;
-        var line = new LogLine(1, DateTime.Now, 7, LogCategory.Devices, "лента найдена").ToString();
+        var line = new LogLine(1, DateTime.Now, 7, DeviceLog.SearchSourceId, "Поиск", "лента найдена").ToString();
         var after = DateTime.Now;
 
         var time = DateTime.ParseExact(line[..23], "yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
 
         Assert.InRange(time, before.AddMilliseconds(-1), after.AddMilliseconds(1));
-        Assert.Contains(" Устройства ", line);
+        Assert.Contains(" [Поиск] ", line);
         Assert.EndsWith(" лента найдена", line);
     }
 
     [Fact]
-    public void TraceMessagesGoToAppCategory()
+    public void TraceMessagesGoToAppLog()
     {
         var marker = Guid.NewGuid().ToString();
         var listener = new FileLog.LogTraceListener();
@@ -34,24 +34,33 @@ public sealed class FileLogTests
         listener.WriteLine($"сообщение {marker}");
         listener.TraceEvent(null, "test", TraceEventType.Warning, 0, $"предупреждение {marker}");
 
-        var app = DeviceLog.GetText(LogCategory.App);
+        var app = DeviceLog.GetText(DeviceLog.AppSourceId);
 
         Assert.Contains($"сообщение {marker}", app);
         Assert.Contains($"предупреждение: предупреждение {marker}", app);
-        Assert.DoesNotContain(marker, DeviceLog.GetText(LogCategory.Devices));
+        Assert.DoesNotContain(marker, DeviceLog.GetText(DeviceLog.SearchSourceId));
     }
 
     [Fact]
-    public void CommandsDoNotPushOutDeviceLines()
+    public void EachDeviceHasItsOwnLog()
     {
-        var marker = Guid.NewGuid().ToString();
+        var first = $"test:{Guid.NewGuid()}";
+        var second = $"test:{Guid.NewGuid()}";
 
-        DeviceLog.Write($"поиск {marker}");
+        DeviceLog.WriteSearch($"поиск {first}");
+        DeviceLog.WriteDevice(first, "Первая", "команда первой");
+        DeviceLog.WriteDevice(second, "Вторая", "команда второй");
+        DeviceLog.WriteDevice(first, "Первая заново", "ещё команда первой");
 
-        for (var i = 0; i < 5000; i++)
-            DeviceLog.WriteCommand("команда");
+        var sources = DeviceLog.GetSources();
 
-        Assert.Contains(marker, DeviceLog.GetText(LogCategory.Devices));
-        Assert.DoesNotContain(marker, DeviceLog.GetText(LogCategory.Commands));
+        Assert.Contains((first, "Первая заново"), sources);
+        Assert.Contains((second, "Вторая"), sources);
+
+        Assert.Contains("команда первой", DeviceLog.GetText(first));
+        Assert.Contains("ещё команда первой", DeviceLog.GetText(first));
+        Assert.DoesNotContain("второй", DeviceLog.GetText(first));
+        Assert.DoesNotContain("первой", DeviceLog.GetText(second));
+        Assert.Contains($"поиск {first}", DeviceLog.GetText(DeviceLog.SearchSourceId));
     }
 }

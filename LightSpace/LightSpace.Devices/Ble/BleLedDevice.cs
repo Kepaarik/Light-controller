@@ -48,7 +48,7 @@ public sealed class BleLedDevice : LedDevice, IBuiltinEffectsDevice
         _model = variant == BleVariant.ElkBledom ? ElkModel.Find(name) : null;
         Name = name;
 
-        DeviceLog.Write($"BLE «{name}» {Address}: вариант {variant}, модель {_model?.Name ?? "не известна"}, "
+        WriteLog($"BLE «{name}» {Address}: вариант {variant}, модель {_model?.Name ?? "не известна"}, "
             + $"встроенных эффектов {BuiltinEffects.Count}, свойства характеристики {characteristic.CharacteristicProperties}");
     }
 
@@ -208,7 +208,7 @@ public sealed class BleLedDevice : LedDevice, IBuiltinEffectsDevice
         _device = device;
         _characteristic = characteristic;
 
-        DeviceLog.Write($"BLE «{Name}»: подключено заново");
+        WriteLog($"BLE «{Name}»: подключено заново");
     }
 
     private async Task WriteAsync(byte[] data, CancellationToken ct)
@@ -228,7 +228,7 @@ public sealed class BleLedDevice : LedDevice, IBuiltinEffectsDevice
             catch (ObjectDisposedException)
             {
                 // Соединение закрыла Windows, например на время сна: открываем устройство заново и повторяем команду
-                DeviceLog.Write($"BLE «{Name}»: соединение закрыто, подключаемся заново");
+                WriteLog($"BLE «{Name}»: соединение закрыто, подключаемся заново");
 
                 await ReopenAsync(ct);
 
@@ -239,14 +239,14 @@ public sealed class BleLedDevice : LedDevice, IBuiltinEffectsDevice
 
             var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
 
-            DeviceLog.WriteCommand($"BLE «{Name}» → {DeviceLog.Hex(data)} ({option}): {status}, {elapsed.TotalMilliseconds:0} мс");
+            WriteLog($"BLE «{Name}» → {DeviceLog.Hex(data)} ({option}): {status}, {elapsed.TotalMilliseconds:0} мс");
 
             if (status != GattCommunicationStatus.Success)
                 throw new IOException($"Ошибка записи по Bluetooth: {status}");
         }
         catch (Exception e) when (e is not IOException and not OperationCanceledException)
         {
-            DeviceLog.Write($"BLE «{Name}» → {DeviceLog.Hex(data)}: исключение {e.GetType().Name}: {e.Message}");
+            WriteLog($"BLE «{Name}» → {DeviceLog.Hex(data)}: исключение {e.GetType().Name}: {e.Message}");
             throw;
         }
         finally

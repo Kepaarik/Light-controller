@@ -70,6 +70,14 @@ public abstract class LedDevice : IDisposable
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Добавляет строку в журнал этого устройства.
+    /// </summary>
+    public void WriteLog(string message)
+    {
+        DeviceLog.WriteDevice(Id, Name, message);
+    }
+
     public virtual void Dispose()
     {
     }

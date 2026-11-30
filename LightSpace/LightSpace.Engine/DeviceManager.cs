@@ -94,7 +94,7 @@ public sealed class DeviceManager : IDisposable
 
         foreach (var device in _devices.Where(d => d.Output?.Diagnostics.FailingSince is { } since && now - since > LostAfter))
         {
-            DeviceLog.Write($"«{device.Name}»: команды не доходят дольше {LostAfter.TotalSeconds:0} с — соединение закрывается для переподключения");
+            device.Output!.Device.WriteLog($"«{device.Name}»: команды не доходят дольше {LostAfter.TotalSeconds:0} с — соединение закрывается для переподключения");
             device.Disconnect();
         }
 
@@ -124,7 +124,7 @@ public sealed class DeviceManager : IDisposable
                 Attach(device);
                 connected++;
 
-                DeviceLog.Write($"«{managed.Name}»: подключено заново");
+                device.WriteLog($"«{managed.Name}»: подключено заново");
             }
 
             return connected;
