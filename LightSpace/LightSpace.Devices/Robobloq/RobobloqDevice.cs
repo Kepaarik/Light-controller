@@ -106,7 +106,13 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
     public static RobobloqDevice? Connect(HidDevice hidDevice)
     {
         if (!hidDevice.TryOpen(out var stream))
+        {
+            // Чаще всего ленту держит другая программа: SyncLight или ещё один запущенный Light Space
+            DeviceLog.Write($"Robobloq {hidDevice.DevicePath}: открыть не удалось — возможно, ленту держит другая программа");
             return null;
+        }
+
+        DeviceLog.Write($"Robobloq {hidDevice.DevicePath}: открыто, запрашиваются параметры");
 
         stream.ReadTimeout = (int)ReplyTimeout.TotalMilliseconds;
         stream.WriteTimeout = 1000;

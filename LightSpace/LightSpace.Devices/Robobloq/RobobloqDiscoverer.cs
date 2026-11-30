@@ -1,4 +1,5 @@
 using HidSharp;
+using LightSpace.Core;
 
 namespace LightSpace.Devices.Robobloq;
 
@@ -14,12 +15,35 @@ public sealed class RobobloqDiscoverer : IDeviceDiscoverer
 
     public Task<IReadOnlyList<LedDevice>> DiscoverAsync(TimeSpan timeout, CancellationToken ct)
     {
-        return Task.Run<IReadOnlyList<LedDevice>>(() => DeviceList.Local
-            .GetHidDevices(RobobloqDevice.VendorId, RobobloqDevice.ProductId)
-            .Where(IsControlInterface)
-            .Select(RobobloqDevice.Connect)
-            .OfType<LedDevice>()
-            .ToList(), ct);
+        return Task.Run<IReadOnlyList<LedDevice>>(Discover, ct);
+    }
+
+    private static IReadOnlyList<LedDevice> Discover()
+    {
+        // Все интерфейсы производителя, с любым PID: если у ленты другой PID, это будет видно в журнале
+        var vendorInterfaces = DeviceList.Local.GetHidDevices(RobobloqDevice.VendorId).ToList();
+        var interfaces = vendorInterfaces.Where(device => device.ProductID == RobobloqDevice.ProductId).ToList();
+
+        DeviceLog.Write($"Robobloq поиск: HID-интерфейсов с VID {RobobloqDevice.VendorId:X4} — {vendorInterfaces.Count}, "
+            + $"из них с PID {RobobloqDevice.ProductId:X4} — {interfaces.Count}");
+
+        foreach (var other in vendorInterfaces.Where(device => device.ProductID != RobobloqDevice.ProductId))
+            DeviceLog.Write($"Robobloq поиск: интерфейс с другим PID {other.ProductID:X4} пропущен: {other.DevicePath}");
+
+        var devices = new List<LedDevice>();
+
+        foreach (var hidDevice in interfaces)
+        {
+            if (!IsControlInterface(hidDevice))
+                continue;
+
+            if (RobobloqDevice.Connect(hidDevice) is { } device)
+                devices.Add(device);
+        }
+
+        DeviceLog.Write($"Robobloq поиск: найдено лент — {devices.Count}");
+
+        return devices;
     }
 
     /// <summary>
@@ -29,11 +53,23 @@ public sealed class RobobloqDiscoverer : IDeviceDiscoverer
     {
         try
         {
-            return device.GetReportDescriptor().DeviceItems.Any(item => item.Usages.GetAllValues().Contains(ControlUsage));
+            var usages = device.GetReportDescriptor().DeviceItems
+                .SelectMany(item => item.Usages.GetAllValues())
+                .ToList();
+
+            var isControl = usages.Contains(ControlUsage);
+
+            DeviceLog.Write($"Robobloq поиск: {device.DevicePath} — использования "
+                + $"{string.Join(", ", usages.Select(usage => usage.ToString("X8")))}"
+                + (isControl ? " — управляющий интерфейс" : " — не управляющий, пропущен"));
+
+            return isControl;
         }
-        catch (Exception)
+        catch (Exception e)
         {
             // Дескриптор некоторых интерфейсов Windows не отдаёт — такие интерфейсы нам не подходят
+            DeviceLog.Write($"Robobloq поиск: {device.DevicePath} — дескриптор не прочитан, пропущен: "
+                + $"{e.GetType().Name}: {e.Message}");
             return false;
         }
     }
