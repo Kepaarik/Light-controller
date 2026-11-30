@@ -77,6 +77,8 @@ public partial class App : Application
 
         // Без этой строки после запуска в журнале — приложение не вышло само, а упало
         Trace.WriteLine($"Light Space {UpdateCheck.Current}: выход");
+
+        FileLog.Stop();
     }
 
     private static void LogCrash(string where, object error)

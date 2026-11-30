@@ -10,8 +10,7 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PaddingPage}">
-            <!-- Семь щелчков по заголовку открывают скрытый раздел «Журнал устройств» -->
-            <TextBlock Text="Настройки" Style="{StaticResource PageTitle}" MouseLeftButtonUp="OnTitleClicked"/>
+            <TextBlock Text="Настройки" Style="{StaticResource PageTitle}"/>
             <TextBlock Text="Внешний вид и поведение приложения" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
 
             <!-- Найдена новая версия: заметная плашка над карточками, а не только строка в «О приложении» -->
@@ -143,18 +142,15 @@
             </Border>
             </controls:CardColumnsPanel>
 
-            <!-- Скрытый раздел: подробный журнал устройств для разбора неполадок -->
-            <Border Style="{StaticResource Card}" Margin="{StaticResource GapTop16}"
-                    Visibility="{Binding Log.IsShown, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+            <!-- Журнал для разбора неполадок: пишется всегда, по вкладкам разделов -->
+            <Border Style="{StaticResource Card}" Margin="{StaticResource GapTop16}">
                 <StackPanel>
-                    <TextBlock Text="Журнал устройств" Style="{StaticResource CardTitle}"/>
-                    <CheckBox IsChecked="{Binding Log.IsEnabled}">
-                        <StackPanel>
-                            <TextBlock Text="Записывать подробный журнал" Style="{StaticResource Body}"/>
-                            <TextBlock Text="Поиск, подключение и каждая команда, ушедшая на устройство. Включите, затем нажмите «Найти» на странице «Устройства» и повторите то, что не работает."
-                                       Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
-                        </StackPanel>
-                    </CheckBox>
+                    <TextBlock Text="Журнал" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Text="Пишется всегда: сообщения приложения, поиск и подключение устройств, каждая команда, ушедшая на устройство. Всё целиком — в файле log.txt в папке журнала."
+                               Style="{StaticResource Hint}"/>
+
+                    <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"
+                             DisplayMemberPath="Name" Margin="{StaticResource GapTop16}"/>
 
                     <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTop16}">
                         <Button Content="Скопировать" controls:Appearance.Icon="&#xE8C8;" Command="{Binding Log.CopyCommand}"/>

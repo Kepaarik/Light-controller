@@ -286,9 +286,8 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
         }
 
         // Повторы уходят за каждым кадром — в журнал одна строка на все
-        if (DeviceLog.IsEnabled)
-            DeviceLog.Write($"Robobloq «{Name}» → повтор яркости {level} ×{PushCount}, "
-                + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
+        DeviceLog.WriteCommand($"Robobloq «{Name}» → повтор яркости {level} ×{PushCount}, "
+            + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
     }
 
     /// <summary>
@@ -349,9 +348,8 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
 
         _lastWriteAt = Stopwatch.GetTimestamp();
 
-        if (DeviceLog.IsEnabled)
-            DeviceLog.Write($"Robobloq «{Name}» → {DeviceLog.Hex(data[..meaningful])} ({data.Length / 64} отч.), "
-                + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
+        DeviceLog.WriteCommand($"Robobloq «{Name}» → {DeviceLog.Hex(data[..meaningful])} ({data.Length / 64} отч.), "
+            + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
     }
 
     /// <summary>
@@ -445,9 +443,8 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
         _lastWriteAt = Stopwatch.GetTimestamp();
 
         // Значимая часть отчёта: заголовок, команда и контрольная сумма, без дополнения нулями
-        if (DeviceLog.IsEnabled)
-            DeviceLog.Write($"Robobloq «{Name}» → {DeviceLog.Hex(report[1..(command.Length + 6)])}, "
-                + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
+        DeviceLog.WriteCommand($"Robobloq «{Name}» → {DeviceLog.Hex(report[1..(command.Length + 6)])}, "
+            + $"{Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} мс");
     }
 
     /// <summary>

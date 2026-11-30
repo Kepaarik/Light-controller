@@ -9,30 +9,31 @@ using LightSpace.Core;
 namespace LightSpace.App.ViewModels;
 
 /// <summary>
-/// Скрытый раздел настроек «Журнал устройств»: включение подробного журнала, его текст, копирование и папка с файлом.
-/// Открывается семью щелчками по заголовку «Настройки».
+/// Раздел настроек «Журнал»: строки журнала по вкладкам разделов, копирование и папка с файлом журнала.
 /// </summary>
 public sealed partial class DeviceLogViewModel : ObservableObject
 {
-    // Сколько щелчков по заголовку открывают раздел
-    private const int RevealClicks = 7;
-
     // Строки приходят из любых потоков и иногда очень часто — текст в окне обновляется не чаще этого
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(500);
 
     private readonly DispatcherTimer _refreshTimer;
 
-    private int _titleClicks;
-    private volatile bool _isDirty;
-
-    [ObservableProperty]
-    private bool _isShown;
+    private volatile bool _isDirty = true;
 
     [ObservableProperty]
     private string _text = "";
 
+    [ObservableProperty]
+    private LogTab _selectedTab;
+
     public DeviceLogViewModel()
     {
+        Tabs = new[] { new LogTab("Все", null) }
+            .Concat(Enum.GetValues<LogCategory>().Select(category => new LogTab(LogLine.CategoryName(category), category)))
+            .ToList();
+
+        _selectedTab = Tabs[0];
+
         _refreshTimer = new DispatcherTimer { Interval = RefreshInterval };
         _refreshTimer.Tick += (_, _) => Refresh();
 
@@ -40,32 +41,29 @@ public sealed partial class DeviceLogViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Пишется ли подробный журнал устройств.
+    /// Вкладки: все строки и по одной на каждый раздел журнала.
     /// </summary>
-    public bool IsEnabled
-    {
-        get => DeviceLog.IsEnabled;
-        set
-        {
-            if (value == DeviceLog.IsEnabled)
-                return;
-
-            DeviceLog.IsEnabled = value;
-            OnPropertyChanged();
-        }
-    }
+    public IReadOnlyList<LogTab> Tabs { get; }
 
     /// <summary>
-    /// Щелчок по заголовку страницы: после нескольких подряд раздел журнала появляется.
+    /// Раздел на экране — текст обновляется; скрыт — не тратит время на текст, который никто не видит.
     /// </summary>
-    public void OnTitleClicked()
+    public void SetVisible(bool isVisible)
     {
-        if (IsShown || ++_titleClicks < RevealClicks)
+        if (!isVisible)
+        {
+            _refreshTimer.Stop();
             return;
+        }
 
-        IsShown = true;
-        _isDirty = true;
+        Refresh();
         _refreshTimer.Start();
+    }
+
+    partial void OnSelectedTabChanged(LogTab value)
+    {
+        _isDirty = true;
+        Refresh();
     }
 
     [RelayCommand]
@@ -73,7 +71,7 @@ public sealed partial class DeviceLogViewModel : ObservableObject
     {
         try
         {
-            Clipboard.SetText(DeviceLog.Text);
+            Clipboard.SetText(DeviceLog.GetText(SelectedTab.Category));
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.ExternalException)
         {
@@ -104,6 +102,16 @@ public sealed partial class DeviceLogViewModel : ObservableObject
             return;
 
         _isDirty = false;
-        Text = DeviceLog.Text;
+        Text = DeviceLog.GetText(SelectedTab.Category);
     }
+}
+
+/// <summary>
+/// Вкладка журнала.
+/// </summary>
+/// <param name="Name">Название на вкладке.</param>
+/// <param name="Category">Раздел журнала; null — все разделы.</param>
+public sealed record LogTab(string Name, LogCategory? Category)
+{
+    public override string ToString() => Name;
 }

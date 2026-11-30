@@ -1,41 +1,66 @@
-using System.Diagnostics;
 using System.Text;
 
 namespace LightSpace.Core;
 
 /// <summary>
-/// Подробный журнал работы с устройствами для разбора неполадок: что нашлось при поиске, какие команды ушли
-/// на устройство и чем они закончились. Пишет, только пока включён; последние строки держит в памяти для окна,
-/// и все строки попадают в общий журнал приложения.
+/// Журнал приложения и устройств для разбора неполадок: что нашлось при поиске, какие команды ушли
+/// на устройство и чем они закончились, а также сообщения самого приложения. Пишет всегда; последние строки
+/// каждого раздела держит в памяти для окна, и все строки уходят подписчикам <see cref="Written"/> (файл журнала).
 /// </summary>
 public static class DeviceLog
 {
-    private const int MaxLines = 3000;
+    // Сколько последних строк каждого раздела держать в памяти: команды идут с каждым кадром и не должны
+    // вытеснять из окна редкие строки поиска и подключения. Полный журнал — в файле
+    private const int MaxLinesPerCategory = 1000;
 
     private static readonly object Sync = new();
-    private static readonly LinkedList<string> Lines = new();
 
-    private static volatile bool _isEnabled;
+    private static readonly Dictionary<LogCategory, LinkedList<LogLine>> Lines =
+        Enum.GetValues<LogCategory>().ToDictionary(category => category, _ => new LinkedList<LogLine>());
+
+    private static long _sequence;
 
     /// <summary>
     /// В журнал добавилась строка или он очищен. Вызывается из любого потока.
     /// </summary>
     public static event EventHandler? Changed;
 
-    public static bool IsEnabled
-    {
-        get => _isEnabled;
-        set
-        {
-            _isEnabled = value;
-            Write(value ? "Журнал устройств включён" : "Журнал устройств выключен", force: true);
-        }
-    }
+    /// <summary>
+    /// В журнал добавилась строка. Вызывается из потока, который её записал.
+    /// </summary>
+    public static event Action<LogLine>? Written;
 
     /// <summary>
-    /// Добавляет строку, если журнал включён.
+    /// Добавляет строку в раздел «Устройства».
     /// </summary>
-    public static void Write(string message) => Write(message, force: false);
+    public static void Write(string message) => Write(LogCategory.Devices, message);
+
+    /// <summary>
+    /// Добавляет строку о команде, ушедшей на устройство, в раздел «Команды».
+    /// </summary>
+    public static void WriteCommand(string message) => Write(LogCategory.Commands, message);
+
+    /// <summary>
+    /// Добавляет строку в раздел <paramref name="category"/>.
+    /// </summary>
+    public static void Write(LogCategory category, string message)
+    {
+        var line = new LogLine(Interlocked.Increment(ref _sequence), DateTime.Now, Environment.CurrentManagedThreadId,
+            category, message);
+
+        lock (Sync)
+        {
+            var lines = Lines[category];
+
+            lines.AddLast(line);
+
+            if (lines.Count > MaxLinesPerCategory)
+                lines.RemoveFirst();
+        }
+
+        Written?.Invoke(line);
+        Changed?.Invoke(null, EventArgs.Empty);
+    }
 
     /// <summary>
     /// Байты команды в шестнадцатеричном виде: «7E 00 05 …».
@@ -56,41 +81,34 @@ public static class DeviceLog
     }
 
     /// <summary>
-    /// Весь журнал из памяти одним текстом.
+    /// Строки из памяти одним текстом: раздела <paramref name="category"/> или, если он не указан, всех разделов
+    /// в порядке записи.
     /// </summary>
-    public static string Text
+    public static string GetText(LogCategory? category)
     {
-        get
+        List<LogLine> lines;
+
+        lock (Sync)
         {
-            lock (Sync)
-                return string.Join(Environment.NewLine, Lines);
+            lines = category is { } only
+                ? Lines[only].ToList()
+                : Lines.Values.SelectMany(list => list).OrderBy(line => line.Sequence).ToList();
         }
+
+        return string.Join(Environment.NewLine, lines);
     }
 
+    /// <summary>
+    /// Очищает строки в памяти; файл журнала не меняется.
+    /// </summary>
     public static void Clear()
     {
         lock (Sync)
-            Lines.Clear();
-
-        Changed?.Invoke(null, EventArgs.Empty);
-    }
-
-    private static void Write(string message, bool force)
-    {
-        if (!_isEnabled && !force)
-            return;
-
-        var line = $"{DateTime.Now:HH:mm:ss.fff} [{Environment.CurrentManagedThreadId,3}] {message}";
-
-        lock (Sync)
         {
-            Lines.AddLast(line);
-
-            if (Lines.Count > MaxLines)
-                Lines.RemoveFirst();
+            foreach (var lines in Lines.Values)
+                lines.Clear();
         }
 
-        Trace.WriteLine($"Light Space: устройства: {message}");
         Changed?.Invoke(null, EventArgs.Empty);
     }
 }

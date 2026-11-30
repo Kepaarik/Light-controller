@@ -1,5 +1,4 @@
 using System.Windows.Controls;
-using System.Windows.Input;
 using LightSpace.App.ViewModels;
 
 namespace LightSpace.App.Views;
@@ -12,11 +11,9 @@ public partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
-    }
 
-    private void OnTitleClicked(object sender, MouseButtonEventArgs e)
-    {
-        (DataContext as SettingsViewModel)?.Log.OnTitleClicked();
+        // Текст журнала обновляется, только пока страница на экране: окно в трее или другая страница — не обновляется
+        IsVisibleChanged += (_, _) => (DataContext as SettingsViewModel)?.Log.SetVisible(IsVisible);
     }
 
     /// <summary>

@@ -1,15 +1,18 @@
 using System.Diagnostics;
 using System.IO;
+using LightSpace.Core;
 
 namespace LightSpace.App.Services;
 
 /// <summary>
-/// Журнал предупреждений приложения в %AppData%\LightSpace\log.txt: всё, что пишется через Trace, попадает в файл.
-/// Журнал больше 1 МБ при запуске уходит в log.old.txt, а запись начинается заново.
+/// Файл журнала %AppData%\LightSpace\log.txt: все строки журнала всех разделов, с датой, временем и разделом.
+/// Сообщения, которые пишутся через Trace, попадают в журнал в раздел «Приложение».
+/// Файл больше 20 МБ уходит в log.old.txt, и запись начинается заново — при запуске и во время работы.
 /// </summary>
 public static class FileLog
 {
-    private const long MaxSize = 1024 * 1024;
+    // Команды идут с каждым кадром: без ограничения файл вырос бы на десятки мегабайт за час
+    private const long MaxSize = 20 * 1024 * 1024;
 
     private static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LightSpace");
@@ -17,10 +20,73 @@ public static class FileLog
     private static readonly string FilePath = Path.Combine(Folder, "log.txt");
     private static readonly string OldFilePath = Path.Combine(Folder, "log.old.txt");
 
+    private static readonly object Sync = new();
+
+    private static StreamWriter? _writer;
+
     /// <summary>
-    /// Начинает писать журнал. Если файл открыть не удалось, приложение работает без журнала.
+    /// Начинает писать журнал в файл. Если файл открыть не удалось, журнал остаётся только в окне.
     /// </summary>
     public static void Start()
+    {
+        Trace.Listeners.Add(new LogTraceListener());
+        Trace.AutoFlush = true;
+
+        lock (Sync)
+            _writer = Open();
+
+        DeviceLog.Written += OnWritten;
+
+        Trace.WriteLine($"Light Space {UpdateCheck.Current}: запуск");
+    }
+
+    /// <summary>
+    /// Дописывает в файл всё, что ещё в буфере, и закрывает его.
+    /// </summary>
+    public static void Stop()
+    {
+        DeviceLog.Written -= OnWritten;
+
+        lock (Sync)
+        {
+            _writer?.Dispose();
+            _writer = null;
+        }
+    }
+
+    private static void OnWritten(LogLine line)
+    {
+        lock (Sync)
+        {
+            if (_writer is null)
+                return;
+
+            try
+            {
+                _writer.WriteLine(line);
+
+                // Команды идут потоком и сбрасываются на диск вместе с буфером; остальные строки редкие и важные —
+                // например, необработанная ошибка перед падением, — их сразу на диск
+                if (line.Category != LogCategory.Commands)
+                    _writer.Flush();
+
+                if (_writer.BaseStream.Length > MaxSize)
+                {
+                    _writer.Dispose();
+                    _writer = Open();
+                }
+            }
+            catch (Exception e) when (e is IOException or ObjectDisposedException)
+            {
+                // Диск недоступен — журнал остаётся в окне
+            }
+        }
+    }
+
+    /// <summary>
+    /// Открывает файл журнала на дозапись; большой файл перед этим уходит в log.old.txt. null — открыть не удалось.
+    /// </summary>
+    private static StreamWriter? Open()
     {
         try
         {
@@ -33,31 +99,60 @@ public static class FileLog
 
             // Второй запущенный экземпляр тоже может писать в тот же файл
             var stream = new FileStream(FilePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
-            var writer = new StreamWriter(stream) { AutoFlush = true };
 
-            Trace.Listeners.Add(new TimedTraceListener(writer));
-            Trace.AutoFlush = true;
-
-            Trace.WriteLine($"Light Space {UpdateCheck.Current}: запуск");
+            return new StreamWriter(stream);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Без журнала приложение работает так же
+            // Без файла журнала приложение работает так же
+            return null;
         }
     }
 
     /// <summary>
-    /// Пишет перед каждой строкой журнала дату и время.
+    /// Передаёт сообщения Trace в журнал, в раздел «Приложение».
     /// </summary>
-    public sealed class TimedTraceListener : TextWriterTraceListener
+    public sealed class LogTraceListener : TraceListener
     {
-        public TimedTraceListener(TextWriter writer) : base(writer)
+        // Начало строки, записанное через Write без перевода строки
+        private string _pending = "";
+
+        public override void Write(string? message)
         {
+            _pending += message;
         }
 
         public override void WriteLine(string? message)
         {
-            base.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}");
+            DeviceLog.Write(LogCategory.App, _pending + message);
+            _pending = "";
+        }
+
+        public override void TraceEvent(TraceEventCache? eventCache, string source, TraceEventType eventType, int id,
+            string? message)
+        {
+            DeviceLog.Write(LogCategory.App, Describe(eventType, message));
+        }
+
+        public override void TraceEvent(TraceEventCache? eventCache, string source, TraceEventType eventType, int id,
+            string? format, params object?[]? args)
+        {
+            var message = args is { Length: > 0 } && format is not null ? string.Format(format, args) : format;
+
+            DeviceLog.Write(LogCategory.App, Describe(eventType, message));
+        }
+
+        /// <summary>
+        /// Предупреждения и ошибки помечены, чтобы их было видно среди остальных строк.
+        /// </summary>
+        private static string Describe(TraceEventType eventType, string? message)
+        {
+            return eventType switch
+            {
+                TraceEventType.Critical or TraceEventType.Error => $"ошибка: {message}",
+                TraceEventType.Warning => $"предупреждение: {message}",
+                _ => message ?? ""
+            };
         }
     }
 }
