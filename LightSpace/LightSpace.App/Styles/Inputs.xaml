@@ -17,10 +17,11 @@
                 <ControlTemplate TargetType="CheckBox">
                     <DockPanel x:Name="Root" Background="Transparent">
                         <Border x:Name="Track" DockPanel.Dock="Right" Width="{StaticResource ToggleWidth}" Height="{StaticResource ToggleHeight}"
-                                CornerRadius="10" Margin="{StaticResource GapLeft12}"
-                                Background="Transparent" BorderBrush="{DynamicResource MutedBrush}" BorderThickness="1.5" VerticalAlignment="Center">
-                            <Ellipse x:Name="Knob" Width="10" Height="10" Fill="{DynamicResource MutedBrush}"
-                                     HorizontalAlignment="Left" Margin="{StaticResource ToggleKnobMargin}"/>
+                                CornerRadius="11" Margin="{StaticResource GapLeft12}"
+                                Background="{DynamicResource ControlHoverBrush}" VerticalAlignment="Center">
+                            <Ellipse x:Name="Knob" Width="16" Height="16" Fill="{DynamicResource MutedBrush}"
+                                     HorizontalAlignment="Left" Margin="{StaticResource ToggleKnobMargin}"
+                                     Effect="{DynamicResource ShadowKnob}"/>
                         </Border>
                         <ContentPresenter x:Name="Content" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                     </DockPanel>
@@ -30,14 +31,11 @@
                             <Setter TargetName="Track" Property="Margin" Value="{StaticResource SpaceNone}"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource ControlBrush}"/>
+                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentGradientBrush}"/>
-                            <Setter TargetName="Track" Property="BorderBrush" Value="Transparent"/>
-                            <Setter TargetName="Knob" Property="Fill" Value="White"/>
-                            <Setter TargetName="Knob" Property="Width" Value="12"/>
-                            <Setter TargetName="Knob" Property="Height" Value="12"/>
+                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource AccentTextBrush}"/>
                             <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                         </Trigger>
                         <MultiTrigger>

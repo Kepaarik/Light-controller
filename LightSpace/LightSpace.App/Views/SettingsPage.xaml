@@ -11,7 +11,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PaddingPage}">
             <TextBlock Text="Настройки" Style="{StaticResource PageTitle}"/>
-            <TextBlock Text="Внешний вид и поведение приложения" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+            <TextBlock Text="Подсветка, запуск и версия приложения" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
 
             <!-- Найдена новая версия: заметная плашка над карточками, а не только строка в «О приложении» -->
             <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
@@ -26,7 +26,7 @@
             </Border>
 
             <!-- Карточки колонками, сколько влезает по ширине окна. Сначала то, чем пользуются чаще, — подсветка;
-                 в две колонки слева подсветка, запуск и версия, справа внешний вид и стекло -->
+                 дальше запуск и версия -->
             <controls:CardColumnsPanel MinColumnWidth="{StaticResource SettingsCardMinWidth}" Margin="{StaticResource GapTop24}">
             <!-- Подсветка -->
             <Border Style="{StaticResource Card}">
@@ -47,23 +47,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Внешний вид -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Внешний вид" Style="{StaticResource CardTitle}"/>
-                    <CheckBox IsChecked="{Binding UseAcrylic}" IsEnabled="{Binding IsAcrylicSupported}">
-                        <StackPanel>
-                            <TextBlock Text="Прозрачное стекло" Style="{StaticResource Body}"/>
-                            <TextBlock Text="Сквозь окно видно, что под ним, — размыто, как через матовое стекло. Выключите, чтобы окно было матовым (Mica): спокойнее и чуть экономнее."
-                                       Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
-                        </StackPanel>
-                    </CheckBox>
-                    <TextBlock Text="Стекло доступно в Windows 11 22H2 и новее; в этой системе окно тёмное."
-                               Style="{StaticResource Warning}" Margin="{StaticResource GapTop12}"
-                               Visibility="{Binding IsAcrylicSupported, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
-                </StackPanel>
-            </Border>
-
             <!-- Приложение -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
@@ -76,60 +59,6 @@
                     </CheckBox>
                     <TextBlock Text="Свернуть — окно прячется в трей, подсветка продолжает работать. Закрыть — приложение завершается."
                                Style="{StaticResource Hint}" Margin="{StaticResource GapTop16}"/>
-                </StackPanel>
-            </Border>
-
-            <!-- Тонированное стекло: пресет как отправная точка, дальше — ползунки -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Стекло" Style="{StaticResource CardTitle}"/>
-                    <TextBlock Text="Готовые варианты" Style="{StaticResource Hint}" Margin="{StaticResource GapBottom8}"/>
-                    <ItemsControl ItemsSource="{Binding Glass.Presets}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource ChipButton}" Margin="{StaticResource GapWrap}"
-                                        Command="{Binding DataContext.Glass.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Border Width="14" Height="14" CornerRadius="7" Background="{Binding Swatch}"
-                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"/>
-                                        <TextBlock Text="{Binding Title}" Margin="{StaticResource GapLeft8}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <!-- Ползунки нужны редко: обычно хватает готового варианта, поэтому они в закрытом разделе -->
-                    <Expander Header="Тонкая настройка" Style="{StaticResource Disclosure}">
-                    <StackPanel>
-                    <controls:ValueSlider Label="Прозрачность" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                          Value="{Binding Glass.Transparency}"/>
-
-                    <DockPanel Margin="{StaticResource GapTop16}">
-                        <Border DockPanel.Dock="Right" Width="16" Height="16" CornerRadius="8" Margin="{StaticResource GapLeft12}"
-                                VerticalAlignment="Bottom" Background="{Binding Glass.TintSwatch}"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"/>
-                        <controls:ValueSlider Label="Оттенок тонировки" Unit="°" Minimum="0" Maximum="359" Step="1"
-                                              Value="{Binding Glass.TintHue}"/>
-                    </DockPanel>
-
-                    <controls:ValueSlider Label="Сила тонировки" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                          Value="{Binding Glass.TintStrength}" Margin="{StaticResource GapTop16}"/>
-                    <controls:ValueSlider Label="Плотность карточек" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                          Value="{Binding Glass.Frost}" Margin="{StaticResource GapTop16}"/>
-                    <controls:ValueSlider Label="Блик по краю" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                          Value="{Binding Glass.Shine}" Margin="{StaticResource GapTop16}"/>
-
-                    <TextBlock Text="Тонировка ложится поверх системного стекла: при выключенном «Прозрачном стекле» окно матовое, но цвет и блик всё равно меняются."
-                               Style="{StaticResource Hint}" Margin="{StaticResource GapTop12}"/>
-                    </StackPanel>
-                    </Expander>
                 </StackPanel>
             </Border>
 

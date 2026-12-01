@@ -7,7 +7,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Палитра стекла; тонировку, карточки, блик и слой содержимого GlassTheme перекрашивает по настройкам -->
+                <!-- Палитра окна: сплошные тёмно-фиолетовые фон, карточки и акцент -->
                 <ResourceDictionary Source="/LightSpace;component/Themes/Glass.xaml"/>
                 <ResourceDictionary Source="/LightSpace;component/Themes/Tokens.xaml"/>
 

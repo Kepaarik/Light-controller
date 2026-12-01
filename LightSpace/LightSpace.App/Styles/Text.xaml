@@ -21,6 +21,23 @@
         <Setter Property="Margin" Value="{StaticResource GapBottom16}"/>
     </Style>
 
+    <!-- Крупный заголовок колонки: название приложения, название устройства -->
+    <Style x:Key="DisplayTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontSizeDisplay}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Подпись над списком прописными буквами с разрядкой, как «УСТРОЙСТВА» -->
+    <Style x:Key="Eyebrow" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="Typography.Capitals" Value="AllSmallCaps"/>
+        <Setter Property="Margin" Value="{StaticResource GapBottom8}"/>
+    </Style>
+
     <!-- Заголовок модальной карточки -->
     <Style x:Key="Title" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}"/>

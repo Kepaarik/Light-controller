@@ -10,7 +10,7 @@ public sealed record ContentKindOption(string Title, bool IsAvailable)
     /// <summary>
     /// Эффект из галереи.
     /// </summary>
-    public static readonly ContentKindOption Effect = new("Эффект", true);
+    public static readonly ContentKindOption Effect = new("Эффект", true) { TabTitle = "Мои" };
 
     /// <summary>
     /// Цвета краёв монитора, за которым висит лента.
@@ -25,7 +25,18 @@ public sealed record ContentKindOption(string Title, bool IsAvailable)
     /// <summary>
     /// Эффекты, которые устройства играют сами, без кадров от приложения.
     /// </summary>
-    public static readonly ContentKindOption Builtin = new("Встроенный", true);
+    public static readonly ContentKindOption Builtin = new("Встроенный", true) { TabTitle = "Контроллер" };
+
+    /// <summary>
+    /// Название типа на вкладке эффектов устройства; если не задано — то же, что на сегменте.
+    /// </summary>
+    public string TabTitle
+    {
+        get => _tabTitle ?? Title;
+        init => _tabTitle = value;
+    }
+
+    private readonly string? _tabTitle;
 
     /// <summary>
     /// Все типы содержимого по порядку; экран — только у ленты за монитором.

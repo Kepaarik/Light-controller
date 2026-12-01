@@ -1,0 +1,107 @@
+<UserControl x:Class="LightSpace.App.Views.EffectsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
+             xmlns:controls="clr-namespace:LightSpace.App.Controls"
+             xmlns:views="clr-namespace:LightSpace.App.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:DeviceLightingViewModel}">
+
+    <!-- Эффекты открытого устройства: вкладки «Мои · Контроллер · Музыка · Экран», поиск и эффекты таблетками,
+         у встроенных эффектов — сетка вариантов и скорость -->
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Subtitle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+            <Run Text="Эффекты"/><Run Text=" · " Foreground="{DynamicResource MutedBrush}"/><Run Text="{Binding Device.Name, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}"/>
+        </TextBlock>
+
+        <!-- Переключение вкладок только показывает их эффекты: играет прежнее, пока здесь не выберут эффект -->
+        <ListBox DockPanel.Dock="Top" Style="{StaticResource TabStrip}" HorizontalAlignment="Left" Margin="{StaticResource GapTop12}"
+                 ItemsSource="{Binding ContentKinds}" SelectedItem="{Binding SelectedContentKind}" DisplayMemberPath="TabTitle"/>
+
+        <!-- Вкладку только открыли: играет прежнее, пока здесь не выберут эффект или не нажмут «Включить» -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusInner}"
+                Padding="{StaticResource PaddingBanner}" Margin="{StaticResource GapTop12}"
+                Visibility="{Binding IsViewedKindIdle, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Включить" Style="{StaticResource AccentButton}"
+                        controls:Appearance.Icon="&#xE768;" Command="{Binding PlayViewedKindCommand}"/>
+                <TextBlock Text="{Binding PlayingText}" Style="{StaticResource Hint}" VerticalAlignment="Center"
+                           Margin="{StaticResource GapRight8}"/>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource GapTop12}">
+            <StackPanel>
+                <!-- Мои: эффекты приложения таблетками, поиск по названию -->
+                <StackPanel Visibility="{Binding IsEffectContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                    <TextBox x:Name="EffectSearch" Style="{StaticResource SearchField}" Tag="Поиск эффекта"
+                             Margin="{StaticResource GapBottom12}" TextChanged="OnSearchChanged"/>
+                    <ListBox x:Name="EffectList" Style="{StaticResource ChipList}" DisplayMemberPath="Title"
+                             ItemsSource="{Binding Editor.Tiles}" SelectedItem="{Binding Editor.SelectedTile}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+                </StackPanel>
+
+                <!-- Контроллер: эффекты, которые устройство играет само; варианты, скорость и цвет -->
+                <StackPanel Visibility="{Binding IsBuiltinContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                    <TextBox x:Name="BuiltinSearch" Style="{StaticResource SearchField}" Tag="Поиск эффекта"
+                             Margin="{StaticResource GapBottom12}" TextChanged="OnSearchChanged"/>
+                    <ListBox x:Name="BuiltinList" Style="{StaticResource ChipList}" DisplayMemberPath="Title"
+                             ItemsSource="{Binding BuiltinEditor.Tiles}" SelectedItem="{Binding BuiltinEditor.SelectedTile}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+
+                    <!-- Варианты одного эффекта: у контроллера они идут под соседними номерами -->
+                    <StackPanel Margin="{StaticResource GapTop16}"
+                                Visibility="{Binding BuiltinEditor.Device.HasVariants, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
+                        <TextBlock Style="{StaticResource Eyebrow}">
+                            <Run Text="ВАРИАНТ СВЕЧЕНИЯ · №"/><Run Text="{Binding BuiltinEditor.Device.SelectedPreset, Mode=OneWay}"/><Run Text=" ИЗ "/><Run Text="{Binding BuiltinEditor.Device.VariantCount, Mode=OneWay}"/>
+                        </TextBlock>
+                        <ListBox Style="{StaticResource VariantGrid}"
+                                 ItemsSource="{Binding BuiltinEditor.Device.Presets}" SelectedItem="{Binding BuiltinEditor.Device.SelectedPreset}"/>
+                    </StackPanel>
+
+                    <controls:ValueSlider Label="Скорость" Unit="%" Minimum="0" Maximum="100" Step="1" Margin="{StaticResource GapTop16}"
+                                          Value="{Binding BuiltinEditor.Speed}"/>
+
+                    <!-- Свой цвет — только у устройств, которые умеют играть эффект одним цветом; сам цвет — кольцом слева -->
+                    <CheckBox Content="Свой цвет вместо цветов эффекта" IsChecked="{Binding BuiltinEditor.UseColor}"
+                              HorizontalAlignment="Left" Margin="{StaticResource GapTop16}"
+                              Visibility="{Binding BuiltinEditor.IsColorShown, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+
+                    <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop16}"
+                               Text="Встроенный эффект играет сам контроллер устройства — посмотрите на само устройство."/>
+                </StackPanel>
+
+                <!-- Музыка: живое превью, источник звука, режим, цвета и отклик -->
+                <StackPanel Visibility="{Binding IsMusicContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                    <views:MusicEditor DataContext="{Binding MusicEditor}"/>
+                </StackPanel>
+
+                <!-- Экран: лента повторяет цвета краёв своего монитора; монитор выбирается в средней колонке -->
+                <StackPanel Visibility="{Binding IsScreenContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                    <TextBlock Text="Лента повторяет цвета краёв монитора, за которым висит."
+                               Style="{StaticResource Hint}" Margin="{StaticResource GapBottom16}"/>
+                    <controls:ValueSlider Label="Насыщенность" Unit="%" Minimum="0" Maximum="200" Step="5"
+                                          Value="{Binding ScreenEditor.Saturation}" Margin="{StaticResource GapBottom16}"/>
+                    <controls:ValueSlider Label="Яркость" Unit="%" Minimum="10" Maximum="200" Step="5"
+                                          Value="{Binding ScreenEditor.Brightness}" Margin="{StaticResource GapBottom16}"/>
+                    <controls:ValueSlider Label="Сглаживание" Unit="%" Minimum="0" Maximum="95" Step="5"
+                                          Value="{Binding ScreenEditor.Smoothing}"/>
+                    <TextBlock Text="Сильное сглаживание делает смену цветов плавнее, но свет отстаёт от картинки."
+                               Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

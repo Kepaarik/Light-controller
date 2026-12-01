@@ -24,33 +24,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         _saveTimer = new DispatcherTimer { Interval = SaveDelay };
         _saveTimer.Tick += (_, _) => SaveNow();
-
-        Glass = new GlassViewModel(config.Glass, ScheduleSave);
     }
-
-    /// <summary>
-    /// Тонировка и прозрачность стекла окна.
-    /// </summary>
-    public GlassViewModel Glass { get; }
 
     /// <summary>
     /// Скрытый раздел с подробным журналом устройств.
     /// </summary>
     public DeviceLogViewModel Log { get; } = new();
-
-    /// <summary>
-    /// Системное стекло есть в этой версии Windows.
-    /// </summary>
-    public bool IsAcrylicSupported => WindowBackdrop.IsSupported;
-
-    /// <summary>
-    /// Окно из прозрачного стекла (Acrylic); иначе — матовое (Mica).
-    /// </summary>
-    public bool UseAcrylic
-    {
-        get => _config.UseAcrylic;
-        set => Update(_config.UseAcrylic, value, (c, v) => c.UseAcrylic = v);
-    }
 
     public bool LightingEnabled
     {

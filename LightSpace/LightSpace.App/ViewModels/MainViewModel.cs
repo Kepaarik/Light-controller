@@ -27,7 +27,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isAsleep;
 
     [ObservableProperty]
-    private AppPage _selectedPage = AppPage.Devices;
+    private AppPage _selectedPage = AppPage.Device;
 
     // Устройство, выбранное в левом меню; null — открыта не страница устройства
     [ObservableProperty]
@@ -35,6 +35,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     // Устройство, чья страница открыта: список в меню пересобирается и на время сбрасывает выбор
     private string? _openedDeviceId;
+
+    // Выбор в меню возвращается после пересборки списка: раздел поверх колонок при этом не закрывается
+    private bool _isRestoringSelection;
 
     public MainViewModel(AppConfig config)
     {
@@ -57,7 +60,46 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.PropertyChanged += OnSettingsChanged;
         _deviceManager.DevicesChanged += OnDevicesChanged;
 
+        // В средней колонке всегда открыто устройство: при запуске — первое из списка
         RefreshDeviceNav();
+    }
+
+    /// <summary>
+    /// Сколько устройств подключено, подписью под названием приложения.
+    /// </summary>
+    public string DeviceCountText
+    {
+        get
+        {
+            var count = Lighting.Devices.Count(d => d.IsConnected);
+            var word = (count % 100) is >= 11 and <= 14 ? "устройств"
+                : (count % 10) switch { 1 => "устройство", 2 or 3 or 4 => "устройства", _ => "устройств" };
+
+            return $"{count} {word} подключено к ПК";
+        }
+    }
+
+    /// <summary>
+    /// Поверх колонок открыт раздел: поиск устройств, мониторы, профили или настройки.
+    /// </summary>
+    public bool IsOverlayOpen => SelectedPage != AppPage.Device;
+
+    /// <summary>
+    /// Открывает раздел поверх колонок.
+    /// </summary>
+    [RelayCommand]
+    private void OpenPage(AppPage page)
+    {
+        SelectedPage = page;
+    }
+
+    /// <summary>
+    /// Закрывает раздел поверх колонок: снова видно открытое устройство.
+    /// </summary>
+    [RelayCommand]
+    private void CloseOverlay()
+    {
+        SelectedPage = AppPage.Device;
     }
 
     /// <summary>
@@ -398,7 +440,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Пересобирает устройства в меню; открытое устройство остаётся открытым, пропавшее — возвращает на «Устройства».
+    /// Пересобирает устройства в меню; открытое устройство остаётся открытым, вместо пропавшего открывается первое.
+    /// Раздел поверх колонок при этом остаётся открытым.
     /// </summary>
     private void RefreshDeviceNav()
     {
@@ -409,18 +452,31 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var device in Lighting.Devices)
             DeviceNav.Add(new DeviceNavOption(device));
 
-        if (SelectedPage != AppPage.Device || opened == null)
+        OnPropertyChanged(nameof(DeviceCountText));
+
+        var next = DeviceNav.Any(d => d.Id == opened) ? opened : DeviceNav.FirstOrDefault()?.Id;
+
+        if (next == null)
             return;
 
-        if (DeviceNav.Any(d => d.Id == opened))
+        _isRestoringSelection = true;
+
+        try
         {
             // Меню при пересборке сбросило выбор — возвращаем его
-            SelectedDeviceId = opened;
-            OnPropertyChanged(nameof(SelectedDeviceId));
+            if (next == opened)
+            {
+                SelectedDeviceId = next;
+                OnPropertyChanged(nameof(SelectedDeviceId));
+            }
+            else
+            {
+                OpenDevice(next);
+            }
         }
-        else
+        finally
         {
-            SelectedPage = AppPage.Devices;
+            _isRestoringSelection = false;
         }
     }
 
@@ -505,7 +561,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         _openedDeviceId = value;
         Lighting.OpenDevice(value);
-        SelectedPage = AppPage.Device;
+
+        if (!_isRestoringSelection)
+            SelectedPage = AppPage.Device;
     }
 
     /// <summary>
@@ -533,12 +591,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (value == AppPage.Monitors)
             Monitors.Refresh();
 
-        // Ушли со страницы устройства — его пункт в меню больше не выделен
-        if (value != AppPage.Device)
-        {
-            _openedDeviceId = null;
-            SelectedDeviceId = null;
-        }
+        // Раздел открывается поверх колонок: устройство в средней колонке остаётся открытым
+        OnPropertyChanged(nameof(IsOverlayOpen));
 
         UpdateLive();
     }

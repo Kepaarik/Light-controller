@@ -1,10 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LightSpace.Core;
 using LightSpace.Core.Config;
+using LightSpace.Devices;
 using LightSpace.Engine;
+using LightSpace.Engine.Effects;
 using LightSpace.Engine.Frames;
 using LightSpace.Engine.Sources;
 
@@ -47,7 +51,14 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         _config = config;
         _manager = manager;
         _loop = loop;
-        _changed = changed;
+
+        // После каждой правки — новая подпись в списке устройств и новый цвет кольца оттенка
+        _changed = () =>
+        {
+            RefreshSummaries();
+            OnMainColorChanged();
+            changed();
+        };
 
         // Выбор в редакторе вкладки включает её тип содержимого: само переключение вкладок ничего не меняет
         Editor = new EffectEditorViewModel(() => OnEditorChanged(ContentKindOption.Effect));
@@ -113,12 +124,12 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Типы содержимого для сегментов. Встроенные эффекты устройства — плитки во вкладке «Эффект», «Экран» — только
-    /// у ленты за монитором.
+    /// Вкладки эффектов устройства: «Мои», «Контроллер» — только у устройства со встроенными эффектами, «Музыка»,
+    /// «Экран» — только у ленты за монитором.
     /// </summary>
     public IReadOnlyList<ContentKindOption> ContentKinds =>
-        ContentKindOption.All
-            .Where(k => k != ContentKindOption.Builtin)
+        new[] { ContentKindOption.Effect, ContentKindOption.Builtin, ContentKindOption.Music, ContentKindOption.Screen }
+            .Where(k => k != ContentKindOption.Builtin || BuiltinEditor.HasTiles)
             .Where(k => k != ContentKindOption.Screen || HasMonitor)
             .ToList();
 
@@ -140,7 +151,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     public ContentKindOption? SelectedContentKind
     {
-        get => _lighting == null ? null : _viewedKind ?? TabOf(PlayingContentKind);
+        get => _lighting == null ? null : _viewedKind ?? PlayingContentKind;
         set
         {
             // Сегменты сбрасывают выбор в null, когда пересобираются
@@ -157,7 +168,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// <summary>
     /// Открытая вкладка — не та, что играет: видна кнопка «Включить».
     /// </summary>
-    public bool IsViewedKindIdle => SelectedContentKind != null && SelectedContentKind != TabOf(PlayingContentKind);
+    public bool IsViewedKindIdle => SelectedContentKind != null && SelectedContentKind != PlayingContentKind;
 
     /// <summary>
     /// Играет встроенный эффект устройства — в боковой панели его настройки, а не настройки эффекта из галереи.
@@ -174,6 +185,103 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     public bool IsScreenContent => SelectedContentKind == ContentKindOption.Screen;
 
     public bool IsMusicContent => SelectedContentKind == ContentKindOption.Music;
+
+    public bool IsBuiltinContent => SelectedContentKind == ContentKindOption.Builtin;
+
+    /// <summary>
+    /// Главный цвет того, что играет на открытом устройстве: первый цвет эффекта, цвет встроенного эффекта или
+    /// музыки. null — у того, что играет, своего цвета нет.
+    /// </summary>
+    public RgbColor? MainColor
+    {
+        get => PlayingContentKind switch
+        {
+            var k when k == ContentKindOption.Effect => Editor.Parameters.OfType<ColorParameterViewModel>().FirstOrDefault()?.Color,
+            var k when k == ContentKindOption.Builtin && BuiltinEditor.IsColorShown => BuiltinEditor.Color,
+            var k when k == ContentKindOption.Music => MusicEditor.Color,
+            _ => null
+        };
+        set
+        {
+            if (value is not { } color || _lighting == null)
+                return;
+
+            if (PlayingContentKind == ContentKindOption.Effect)
+            {
+                if (Editor.Parameters.OfType<ColorParameterViewModel>().FirstOrDefault() is { } parameter)
+                    parameter.Color = color;
+            }
+            else if (PlayingContentKind == ContentKindOption.Builtin && BuiltinEditor.IsColorShown)
+            {
+                BuiltinEditor.UseColor = true;
+                BuiltinEditor.Color = color;
+            }
+            else if (PlayingContentKind == ContentKindOption.Music)
+            {
+                MusicEditor.IsSingleColor = true;
+                MusicEditor.Color = color;
+            }
+        }
+    }
+
+    /// <summary>
+    /// У того, что играет на открытом устройстве, есть главный цвет: его можно менять кольцом оттенка.
+    /// </summary>
+    public bool HasMainColor => MainColor != null;
+
+    /// <summary>
+    /// Главный цвет кистью для свечения за кольцом; прозрачная, если цвета нет.
+    /// </summary>
+    public Brush MainBrush
+    {
+        get
+        {
+            if (MainColor is not { } color)
+                return Brushes.Transparent;
+
+            var brush = new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B));
+            brush.Freeze();
+
+            return brush;
+        }
+    }
+
+    /// <summary>
+    /// Оттенок главного цвета, 0–360°. Насыщенность и яркость цвета сохраняются; у белого и чёрного — полные.
+    /// </summary>
+    public double Hue
+    {
+        get => MainColor?.ToHsv().Hue ?? 0;
+        set
+        {
+            if (MainColor is not { } color)
+                return;
+
+            var (hue, saturation, brightness) = color.ToHsv();
+
+            if (Math.Abs(hue - value) < 0.5)
+                return;
+
+            // У почти белого или почти чёрного цвета оттенка не видно — он становится полным цветом
+            if (saturation < 0.05 || brightness < 0.05)
+            {
+                saturation = 1;
+                brightness = 1;
+            }
+
+            MainColor = RgbColor.FromHsv(value, saturation, brightness);
+        }
+    }
+
+    /// <summary>
+    /// Готовые цвета под кольцом оттенка.
+    /// </summary>
+    public IReadOnlyList<ColorPreset> ColorPresets => ColorParameterViewModel.AllPresets;
+
+    /// <summary>
+    /// Название того, что играет на открытом устройстве, под яркостью в середине кольца.
+    /// </summary>
+    public string PlayingTitle => _lighting == null ? "" : ContentTitle(_lighting, Device?.Id);
 
     /// <summary>
     /// Открытое устройство играет сцену применённого профиля вместо своей подсветки.
@@ -194,6 +302,16 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
         OnPropertyChanged(nameof(IsInScene));
         _changed();
+    }
+
+    /// <summary>
+    /// Ставит готовый цвет главным цветом того, что играет.
+    /// </summary>
+    [RelayCommand]
+    private void SetMainColor(ColorPreset? preset)
+    {
+        if (preset != null)
+            MainColor = preset.Color;
     }
 
     /// <summary>
@@ -371,14 +489,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Вкладка, в которой показан тип содержимого: встроенные эффекты устройства — во вкладке «Эффект».
-    /// </summary>
-    private static ContentKindOption? TabOf(ContentKindOption? kind)
-    {
-        return kind == ContentKindOption.Builtin ? ContentKindOption.Effect : kind;
-    }
-
-    /// <summary>
     /// Показывает страницу устройства: редакторы открывают его содержимое, открывается вкладка того, что играет.
     /// null — страница закрыта.
     /// </summary>
@@ -395,10 +505,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedMonitor));
         OnPropertyChanged(nameof(HasMonitor));
 
-        // Список типов меняется раньше выбора в нём, иначе пересборка сегментов сбросила бы выбор
-        OnPropertyChanged(nameof(ContentKinds));
-        OnPropertyChanged(nameof(SelectedContentKind));
-
         var content = _lighting?.Content;
 
         Editor.Edit(content);
@@ -406,7 +512,69 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         MusicEditor.Edit(content);
         BuiltinEditor.Edit(content, device?.Id);
 
+        // Вкладка «Контроллер» зависит от устройства, открытого во встроенных эффектах, — список вкладок меняется после
+        // него, а раньше выбора в нём, иначе пересборка вкладок сбросила бы выбор
+        OnPropertyChanged(nameof(ContentKinds));
+        OnPropertyChanged(nameof(SelectedContentKind));
+
         OnContentKindChanged();
+        OnMainColorChanged();
+        RefreshSummaries();
+    }
+
+    /// <summary>
+    /// Главный цвет мог смениться: кольцо оттенка, свечение за ним и подпись в середине показывают его заново.
+    /// </summary>
+    private void OnMainColorChanged()
+    {
+        OnPropertyChanged(nameof(MainColor));
+        OnPropertyChanged(nameof(HasMainColor));
+        OnPropertyChanged(nameof(MainBrush));
+        OnPropertyChanged(nameof(Hue));
+        OnPropertyChanged(nameof(PlayingTitle));
+    }
+
+    /// <summary>
+    /// Подписи устройств в списке: что на каждом играет и с какой яркостью.
+    /// </summary>
+    private void RefreshSummaries()
+    {
+        foreach (var device in Devices)
+        {
+            var lighting = _config.DeviceLighting.FirstOrDefault(l => l.DeviceId == device.Id);
+
+            device.Summary = !device.IsConnected ? device.StatusTitle
+                : !device.IsOn ? "Выкл"
+                : lighting == null ? ""
+                : $"{ContentTitle(lighting, device.Id)} · {lighting.Brightness}%";
+        }
+    }
+
+    /// <summary>
+    /// Название того, что играет на устройстве deviceId с подсветкой lighting.
+    /// </summary>
+    private string ContentTitle(DeviceLightingConfig lighting, string? deviceId)
+    {
+        var content = lighting.Content;
+
+        switch (content.Kind)
+        {
+            case ContentKind.Music:
+                return ContentKindOption.Music.Title;
+            case ContentKind.Screen:
+                return ContentKindOption.Screen.Title;
+            case ContentKind.Builtin:
+            {
+                var effects = (_manager.Devices.FirstOrDefault(d => d.Id == deviceId)?.Device as IBuiltinEffectsDevice)?.BuiltinEffects;
+                var effect = deviceId != null && content.Builtin.Effects.TryGetValue(deviceId, out var id)
+                    ? effects?.FirstOrDefault(e => e.Id == id)
+                    : null;
+
+                return effect?.Title ?? ContentKindOption.Builtin.Title;
+            }
+            default:
+                return (EffectLibrary.All.FirstOrDefault(e => e.Id == content.EffectId) ?? EffectLibrary.Solid).Title;
+        }
     }
 
     /// <summary>
@@ -418,6 +586,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEffectContent));
         OnPropertyChanged(nameof(IsScreenContent));
         OnPropertyChanged(nameof(IsMusicContent));
+        OnPropertyChanged(nameof(IsBuiltinContent));
         OnPropertyChanged(nameof(PlayingContentKind));
         OnPropertyChanged(nameof(IsViewedKindIdle));
         OnPropertyChanged(nameof(PlayingText));

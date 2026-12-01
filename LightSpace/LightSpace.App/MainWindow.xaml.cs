@@ -1,23 +1,16 @@
-using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using LightSpace.App.Services;
 using LightSpace.App.ViewModels;
 
 namespace LightSpace.App;
 
 /// <summary>
-/// Главное окно приложения: системное стекло под всем окном, меню разделов слева и страницы справа.
+/// Главное окно приложения: три колонки — устройства, открытое устройство, сцены и эффекты; разделы открываются
+/// поверх колонок.
 /// </summary>
 public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Ширина, уже которой меню разделов сворачивается до значков.
-    /// </summary>
-    private const double CompactNavWidth = 1280;
-
-    private const double NavWidth = 232;
-    private const double CompactNavItemWidth = 68;
-
     private readonly MainViewModel _viewModel;
 
     public MainWindow(MainViewModel viewModel)
@@ -28,45 +21,20 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         Dialogs.Host = Modal;
 
-        SourceInitialized += (_, _) => ApplyBackdrop();
-        SizeChanged += (_, _) => UpdateAdaptiveLayout();
+        // Окно сплошное: тёмная системная рамка без стекла
+        SourceInitialized += (_, _) => WindowBackdrop.Apply(this, false);
         StateChanged += (_, _) => UpdateMaximizedMargin();
         StateChanged += (_, _) => UpdateShown();
         IsVisibleChanged += (_, _) => UpdateShown();
-        _viewModel.Settings.PropertyChanged += OnSettingsPropertyChanged;
-        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        Closed += (_, _) => _viewModel.Settings.PropertyChanged -= OnSettingsPropertyChanged;
-        Closed += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-    }
-
-    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(SettingsViewModel.UseAcrylic))
-            ApplyBackdrop();
-    }
-
-    private void ApplyBackdrop()
-    {
-        WindowBackdrop.Apply(this, _viewModel.Settings.UseAcrylic);
-    }
-
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(MainViewModel.IsMenuCollapsed))
-            UpdateAdaptiveLayout();
     }
 
     /// <summary>
-    /// Меню разделов сворачивается до значков кнопкой или само, когда окно нешироко.
+    /// Выключатель в строке устройства: включает или выключает подсветку этого устройства, не открывая его.
     /// </summary>
-    private void UpdateAdaptiveLayout()
+    private void OnDevicePowerClick(object sender, RoutedEventArgs e)
     {
-        var compact = _viewModel.IsMenuCollapsed || ActualWidth < CompactNavWidth;
-
-        Nav.Width = compact ? CompactNavItemWidth : NavWidth;
-        NavList.Tag = compact;
-        DeviceNavList.Tag = compact;
-        BottomNavList.Tag = compact;
+        if (sender is CheckBox { DataContext: DeviceNavOption option } box)
+            _viewModel.SetDeviceOn(option.Id, box.IsChecked == true);
     }
 
     /// <summary>

@@ -93,7 +93,7 @@
 
     <!-- Главное действие: заливка акцентным градиентом -->
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
         <Setter Property="Background" Value="{DynamicResource AccentGradientBrush}"/>
         <Setter Property="controls:Appearance.HoverBrush" Value="{DynamicResource AccentGradientHoverBrush}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -133,6 +133,48 @@
     <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Padding" Value="{StaticResource PaddingChip}"/>
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
+    </Style>
+
+    <!-- Кнопка с обводкой во всю ширину, например «Выключить всё» внизу левой колонки -->
+    <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="{StaticResource StrokeThin}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="controls:Appearance.HoverBrush" Value="{DynamicResource ControlBrush}"/>
+    </Style>
+
+    <!-- Круглый образец цвета: щелчок ставит цвет; Background — сам цвет -->
+    <Style x:Key="SwatchButton" TargetType="Button">
+        <Setter Property="Width" Value="{StaticResource RingSwatchSize}"/>
+        <Setter Property="Height" Value="{StaticResource RingSwatchSize}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="Ring" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Margin="-4" Opacity="0"/>
+                        <Ellipse x:Name="Swatch" Fill="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform>
+                                <ScaleTransform/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="0.6"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="{StaticResource OpacityDisabled}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Кнопка-переключатель: выбранная подсвечена мягким акцентом -->

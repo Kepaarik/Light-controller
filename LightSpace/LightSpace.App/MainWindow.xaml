@@ -10,146 +10,282 @@
         d:DataContext="{d:DesignInstance vm:MainViewModel}"
         Title="Light Space"
         Icon="Assets/LightSpace.ico"
-        Width="1280" Height="820" MinWidth="960" MinHeight="560"
+        Width="1440" Height="880" MinWidth="1040" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="Transparent"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="{StaticResource FontText}"
         FontSize="{StaticResource FontSizeBody}">
 
-    <!-- Своя рамка: системное стекло (Acrylic или Mica) тянется на всё окно, кнопки свернуть/закрыть остаются системными -->
+    <!-- Своя рамка: полоса заголовка сливается с окном, кнопки свернуть/закрыть остаются системными -->
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="{StaticResource CaptionHeight}" GlassFrameThickness="-1" UseAeroCaptionButtons="True"
                       ResizeBorderThickness="6" CornerRadius="0"/>
     </WindowChrome.WindowChrome>
 
-    <!-- Тонировка лежит прямо на системном стекле: её цвет и плотность задаются в «Настройках» -->
-    <Grid x:Name="Root" Background="{DynamicResource GlassTintBrush}">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+    <Grid x:Name="Root" Background="{DynamicResource WindowBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="{StaticResource CaptionRowHeight}"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Заголовок: значок и название; правый верхний угол свободен под системные кнопки -->
-        <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
-            <Image Source="Assets/LightSpace.ico" Width="18" Height="18"/>
-            <TextBlock Text="Light Space" FontSize="{StaticResource FontSizeCaption}" Margin="{StaticResource GapLeft12}" VerticalAlignment="Center"/>
-        </StackPanel>
+        <!-- Три колонки: устройства, открытое устройство, сцены и эффекты -->
+        <Grid Grid.Row="1" Margin="{StaticResource LayerMargin}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
+                <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
+                <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
+            </Grid.ColumnDefinitions>
 
-        <!-- Левое меню разделов: кнопка сворачивает его до значков, в нешироком окне значки остаются всегда.
-             Под разделами — найденные устройства, настройки — внизу меню -->
-        <Border x:Name="Nav" Grid.Row="1" Width="232" Padding="10,8,10,12">
-            <DockPanel>
-                <Button DockPanel.Dock="Top" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE700;"
-                        ToolTip="Свернуть или развернуть меню" Command="{Binding ToggleMenuCommand}"
-                        HorizontalAlignment="Left" Margin="5,0,0,8"/>
-                <ListBox x:Name="NavList" DockPanel.Dock="Top" Style="{StaticResource NavList}"
-                         ItemsSource="{Binding Pages}" SelectedValuePath="Page" SelectedValue="{Binding SelectedPage}"/>
-                <ListBox x:Name="BottomNavList" DockPanel.Dock="Bottom" Style="{StaticResource NavList}"
-                         ItemsSource="{Binding BottomPages}" SelectedValuePath="Page" SelectedValue="{Binding SelectedPage}">
-                    <!-- У «Настроек» акцентная точка, когда найдена новая версия: её видно и при свёрнутом меню -->
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="vm:PageOption">
-                            <StackPanel Orientation="Horizontal">
-                                <Grid Width="20" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}"/>
-                                    <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0"
-                                             Fill="{DynamicResource AccentBrush}"
-                                             Visibility="{Binding DataContext.Settings.HasUpdate, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                                </Grid>
-                                <TextBlock x:Name="Label" Text="{Binding Title}" Margin="{StaticResource IconLabelGap}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
-                                    <Setter TargetName="Label" Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <!-- Устройств может быть много: они прокручиваются, а разделы и настройки остаются на месте.
-                     Панель списка — обычная, а не виртуализирующая: внутри чужой прокрутки та может не показать ни одного пункта -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource GapVertical8}">
-                    <ListBox x:Name="DeviceNavList" Style="{StaticResource NavList}"
-                             ItemsSource="{Binding DeviceNav}" SelectedValuePath="Id" SelectedValue="{Binding SelectedDeviceId}">
-                        <!-- Значок устройства с точкой его живого цвета; при проблеме со связью точка — цвета состояния,
-                             у ненайденного устройства значок и название приглушены -->
-                        <ListBox.ItemTemplate>
-                            <DataTemplate DataType="vm:DeviceNavOption">
-                                <StackPanel Orientation="Horizontal">
-                                    <Grid Width="20" VerticalAlignment="Center">
-                                        <TextBlock x:Name="Glyph" Text="{Binding Icon}" Style="{StaticResource Icon}"/>
-                                        <Ellipse x:Name="Dot" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                 Margin="0,0,-3,-3" Fill="{Binding Device.Preview}"
-                                                 Stroke="{DynamicResource BorderBrush}" StrokeThickness="{StaticResource StrokeWidth}"/>
+            <!-- Устройства: название приложения, разделы значками, список устройств с выключателями -->
+            <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
+                        <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+
+                        <!-- Разделы открываются поверх колонок -->
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource GapVertical8}">
+                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE721;" ToolTip="Поиск устройств"
+                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Devices}"/>
+                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE7F4;" ToolTip="Мониторы"
+                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
+                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE81C;" ToolTip="Профили"
+                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
+                            <!-- У «Настроек» акцентная точка, когда найдена новая версия -->
+                            <Grid>
+                                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE713;" ToolTip="Настройки"
+                                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}"/>
+                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                                         Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
+                                         Visibility="{Binding Settings.HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Вся подсветка разом -->
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch"
+                            Margin="{StaticResource GapTop12}" Command="{Binding ToggleLightingCommand}">
+                        <Grid>
+                            <TextBlock Text="Выключить всё"
+                                       Visibility="{Binding IsLightingOff, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+                            <TextBlock Text="Включить всё"
+                                       Visibility="{Binding IsLightingOff, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                        </Grid>
+                    </Button>
+
+                    <TextBlock DockPanel.Dock="Top" Text="УСТРОЙСТВА" Style="{StaticResource Eyebrow}" Margin="{StaticResource GapVertical8}"/>
+
+                    <!-- Устройств может быть много: они прокручиваются. Панель списка — обычная, а не виртуализирующая:
+                         внутри чужой прокрутки та может не показать ни одного пункта -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ListBox x:Name="DeviceNavList" Style="{StaticResource NavList}" ItemContainerStyle="{StaticResource DeviceRow}"
+                                 ItemsSource="{Binding DeviceNav}" SelectedValuePath="Id" SelectedValue="{Binding SelectedDeviceId}">
+                            <!-- Точка живого цвета со свечением, название, что играет и выключатель. При проблеме со связью точка —
+                                 цвета состояния, выключенное и ненайденное устройство приглушено -->
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="vm:DeviceNavOption">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Grid Width="14" Height="14" VerticalAlignment="Center">
+                                            <Ellipse x:Name="Glow" Width="14" Height="14" Fill="{Binding Device.Preview}" Opacity="0.9">
+                                                <Ellipse.Effect>
+                                                    <BlurEffect Radius="8"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <Ellipse x:Name="Dot" Width="12" Height="12" Fill="{Binding Device.Preview}"/>
+                                        </Grid>
+
+                                        <StackPanel Grid.Column="1" Margin="{StaticResource GapHorizontal12}" VerticalAlignment="Center">
+                                            <TextBlock x:Name="Label" Text="{Binding Title}" Style="{StaticResource BodyStrong}"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Device.Summary}" Style="{StaticResource Caption}"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+
+                                        <CheckBox Grid.Column="2" VerticalAlignment="Center" ToolTip="Включить или выключить устройство"
+                                                  IsChecked="{Binding Device.IsOn, Mode=OneWay}" Click="OnDevicePowerClick"/>
                                     </Grid>
-                                    <TextBlock x:Name="Label" Text="{Binding Title}" Margin="{StaticResource IconLabelGap}" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" MaxWidth="150"/>
-                                </StackPanel>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding Device.IsBuiltinPlaying}" Value="True">
-                                        <Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Device.Status}" Value="NeedsSetup">
-                                        <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
-                                        <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource WarningBrush}"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Device.Status}" Value="Failing">
-                                        <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
-                                        <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource DangerBrush}"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Device.IsConnected}" Value="False">
-                                        <Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/>
-                                        <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                                    </DataTrigger>
-                                    <!-- Выключенное устройство приглушено, как ненайденное: оно не светится -->
-                                    <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
-                                        <Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/>
-                                        <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
-                                        <Setter TargetName="Label" Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel/>
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                    </ListBox>
-                </ScrollViewer>
+                                    <DataTemplate.Triggers>
+                                        <!-- Устройство само играет встроенный эффект: его цветов не видно — точка акцентная -->
+                                        <DataTrigger Binding="{Binding Device.IsBuiltinPlaying}" Value="True">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource AccentBrush}"/>
+                                            <Setter TargetName="Glow" Property="Fill" Value="{DynamicResource AccentBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Device.Status}" Value="NeedsSetup">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource WarningBrush}"/>
+                                            <Setter TargetName="Glow" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Device.Status}" Value="Failing">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                                            <Setter TargetName="Glow" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Device.IsConnected}" Value="False">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource ControlHoverBrush}"/>
+                                            <Setter TargetName="Glow" Property="Visibility" Value="Collapsed"/>
+                                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                        </DataTrigger>
+                                        <!-- Выключенное устройство приглушено, как ненайденное: оно не светится -->
+                                        <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
+                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource ControlHoverBrush}"/>
+                                            <Setter TargetName="Glow" Property="Visibility" Value="Collapsed"/>
+                                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- Открытое устройство: кольцо оттенка, яркость, готовые цвета -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+                <views:DevicePage DataContext="{Binding Lighting}"/>
+            </Border>
+
+            <!-- Сцены и эффекты открытого устройства -->
+            <DockPanel Grid.Column="2" Margin="{StaticResource ColumnGap}">
+                <!-- Сцены — сохранённые профили: щелчок применяет профиль -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
+                    <StackPanel>
+                        <DockPanel Margin="{StaticResource GapBottom12}">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE710;"
+                                        ToolTip="Сохранить то, что играет сейчас, новой сценой" Command="{Binding NewProfileCommand}"/>
+                                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Изменить сцены"
+                                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
+                            </StackPanel>
+                            <TextBlock Text="Сцены" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/>
+                        </DockPanel>
+
+                        <TextBlock Text="Сохраните то, что играет сейчас, кнопкой «+» — сцена вернёт это одним щелчком"
+                                   Style="{StaticResource Hint}"
+                                   Visibility="{Binding HasProfiles, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+
+                        <ScrollViewer MaxHeight="232" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Profiles}" AlternationCount="4">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:ProfileOption">
+                                        <Button Margin="0,0,8,8" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                                Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Tile" Background="{DynamicResource ControlBrush}" CornerRadius="{StaticResource RadiusTile}"
+                                                            BorderBrush="Transparent" BorderThickness="{StaticResource StrokeThick}" Padding="12">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                                        </Trigger>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <Border x:Name="Stripe" Height="{StaticResource SceneStripeHeight}" CornerRadius="6"
+                                                        Margin="{StaticResource GapBottom8}">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="#C69CFF" Offset="0"/>
+                                                            <GradientStop Color="#FF7AC6" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
+                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding DevicesText}" Style="{StaticResource Caption}"
+                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <!-- Полоса сцены — свой градиент у каждой из четырёх подряд -->
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="1">
+                                                <Setter TargetName="Stripe" Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="#5EC8FF" Offset="0"/>
+                                                            <GradientStop Color="#5FD99A" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="2">
+                                                <Setter TargetName="Stripe" Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="#FFB45F" Offset="0"/>
+                                                            <GradientStop Color="#FF5F7A" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="3">
+                                                <Setter TargetName="Stripe" Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="#7A8CFF" Offset="0"/>
+                                                            <GradientStop Color="#C69CFF" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
+                <!-- Эффекты открытого устройства: вкладки, поиск, варианты, скорость -->
+                <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource GapTop12}">
+                    <views:EffectsPanel DataContext="{Binding Lighting}"/>
+                </Border>
+            </DockPanel>
+        </Grid>
+
+        <!-- Разделы поверх колонок: поиск устройств, мониторы, профили, настройки. «Назад» возвращает к колонкам -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" Margin="{StaticResource LayerMargin}"
+                Visibility="{Binding IsOverlayOpen, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Top" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="16,14,0,0"
+                        controls:Appearance.Icon="&#xE72B;" Content="Назад" Command="{Binding CloseOverlayCommand}"/>
+
+                <!-- Страница, которая становится видимой, плавно проявляется -->
+                <Grid>
+                    <views:DevicesPage DataContext="{Binding Devices}" controls:PageTransition.IsEnabled="True"
+                                       Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Devices}"/>
+                    <views:MonitorsPage DataContext="{Binding Monitors}" controls:PageTransition.IsEnabled="True"
+                                        Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Monitors}"/>
+                    <views:ProfilesPage controls:PageTransition.IsEnabled="True"
+                                        Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Profiles}"/>
+                    <views:SettingsPage DataContext="{Binding Settings}" controls:PageTransition.IsEnabled="True"
+                                        Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Settings}"/>
+                </Grid>
             </DockPanel>
         </Border>
 
-        <!-- Слой содержимого поверх стекла: страницы. Скруглённая карточка с отступом справа и снизу — полоса заголовка
-             с системными кнопками переходит в стеклянную рамку вокруг неё, а не обрывается прямой линией -->
-        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource LayerBrush}" CornerRadius="{StaticResource RadiusLayer}"
-                Margin="{StaticResource LayerMargin}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
-            <!-- Страница, которая становится видимой, плавно проявляется -->
-            <Grid>
-                <views:DevicePage DataContext="{Binding Lighting}" controls:PageTransition.IsEnabled="True"
-                                  Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Device}"/>
-                <views:DevicesPage DataContext="{Binding Devices}" controls:PageTransition.IsEnabled="True"
-                                   Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Devices}"/>
-                <views:MonitorsPage DataContext="{Binding Monitors}" controls:PageTransition.IsEnabled="True"
-                                    Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Monitors}"/>
-                <views:ProfilesPage controls:PageTransition.IsEnabled="True"
-                                    Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Profiles}"/>
-                <views:SettingsPage DataContext="{Binding Settings}" controls:PageTransition.IsEnabled="True"
-                                    Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Settings}"/>
-            </Grid>
-        </Border>
-
         <!-- Модальные карточки поверх окна под заголовком: системные кнопки окна остаются видны -->
-        <controls:ModalHost x:Name="Modal" Grid.Row="1" Grid.ColumnSpan="2"/>
+        <controls:ModalHost x:Name="Modal" Grid.Row="1"/>
     </Grid>
 </Window>

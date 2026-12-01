@@ -40,7 +40,9 @@ public sealed class XamlTests
                     ShowEverything(window);
                 }
 
-                // Страница подключённого устройства и устройства, которого сейчас нет
+                // Страница подключённого устройства и устройства, которого сейчас нет; раздел поверх колонок закрыт
+                vm.CloseOverlayCommand.Execute(null);
+
                 foreach (var id in new[] { "a", "b" })
                 {
                     vm.SelectedDeviceId = id;
@@ -265,7 +267,7 @@ public sealed class XamlTests
     }
 
     [Fact]
-    public void SettingsKeepGlassSlidersFolded()
+    public void SettingsHideUpdateBannerWithoutUpdate()
     {
         UiThread.Invoke(() =>
         {
@@ -278,16 +280,6 @@ public sealed class XamlTests
                 UiThread.ShowOffscreen(window);
 
                 var page = UiThread.Descendants<SettingsPage>(window).Single();
-                var fineTuning = Assert.Single(UiThread.Descendants<Expander>(page));
-
-                Assert.Equal("Тонкая настройка", fineTuning.Header);
-                Assert.False(fineTuning.IsExpanded);
-                Assert.DoesNotContain(UiThread.Descendants<ValueSlider>(page), s => s.Label == "Прозрачность" && s.IsVisible);
-
-                fineTuning.IsExpanded = true;
-                window.UpdateLayout();
-
-                Assert.Contains(UiThread.Descendants<ValueSlider>(page), s => s.Label == "Прозрачность" && s.IsVisible);
 
                 // Без найденного обновления плашки «Скачать» не видно
                 Assert.DoesNotContain(UiThread.Descendants<Button>(page), b => b.Content as string == "Скачать" && b.IsVisible);

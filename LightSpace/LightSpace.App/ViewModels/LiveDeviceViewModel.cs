@@ -24,6 +24,12 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBuiltinPlaying;
 
+    /// <summary>
+    /// Что играет на устройстве и с какой яркостью, одной строкой под названием в списке устройств.
+    /// </summary>
+    [ObservableProperty]
+    private string _summary = "";
+
     public LiveDeviceViewModel(ManagedDevice device)
     {
         var capabilities = device.Capabilities;

@@ -5,22 +5,26 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- Радиусы скругления: чем крупнее и «внешнее» поверхность, тем больше радиус —
-         слой окна и модальная карточка 16, карточки, плитки и всплывающие меню 12, элементы управления 10 -->
+         карточка раздела 26, модальная карточка 24, карточки 22, плитки и всплывающие меню 16; кнопки и поля — «таблетки» -->
     <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
-    <CornerRadius x:Key="RadiusControl">10</CornerRadius>
+    <!-- Кнопки и поля — «таблетки»: при высоте поля 40 радиус 20 скругляет края целиком -->
+    <CornerRadius x:Key="RadiusControl">20</CornerRadius>
     <!-- Элемент внутри скруглённого контейнера с узким отступом, например вариант в сегментах или подсказка -->
-    <CornerRadius x:Key="RadiusInner">8</CornerRadius>
-    <CornerRadius x:Key="RadiusCard">12</CornerRadius>
+    <CornerRadius x:Key="RadiusInner">14</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">22</CornerRadius>
     <!-- Плитка галереи эффектов -->
-    <CornerRadius x:Key="RadiusTile">12</CornerRadius>
+    <CornerRadius x:Key="RadiusTile">16</CornerRadius>
     <!-- Всплывающая карточка: меню, выпадающие списки, меню трея -->
-    <CornerRadius x:Key="RadiusFlyout">12</CornerRadius>
-    <CornerRadius x:Key="RadiusOverlay">16</CornerRadius>
+    <CornerRadius x:Key="RadiusFlyout">16</CornerRadius>
+    <CornerRadius x:Key="RadiusOverlay">24</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
-    <!-- Слой содержимого окна: отдельная карточка на стекле, со всех сторон отступает от краёв окна;
-         он внешний для карточек страницы, поэтому скруглён сильнее их -->
-    <CornerRadius x:Key="RadiusLayer">16</CornerRadius>
-    <Thickness x:Key="LayerMargin">0,0,10,10</Thickness>
+    <!-- Карточка раздела поверх трёх колонок окна; она внешняя для карточек страницы, поэтому скруглена сильнее их -->
+    <CornerRadius x:Key="RadiusLayer">26</CornerRadius>
+    <Thickness x:Key="LayerMargin">14,0,14,14</Thickness>
+    <!-- Промежуток между колонками окна -->
+    <Thickness x:Key="ColumnGap">14,0,0,0</Thickness>
+    <!-- Поля большой карточки колонки -->
+    <Thickness x:Key="PaddingColumn">22</Thickness>
 
     <!-- Отступы по сетке 4/8 px -->
     <Thickness x:Key="SpaceNone">0</Thickness>
@@ -98,6 +102,11 @@
     <sys:Double x:Key="FontSizeSubtitle">15</sys:Double>
     <sys:Double x:Key="FontSizeTitle">18</sys:Double>
     <sys:Double x:Key="FontSizePageTitle">28</sys:Double>
+    <!-- Название приложения в левой колонке и название устройства в средней -->
+    <sys:Double x:Key="FontSizeDisplay">26</sys:Double>
+    <sys:Double x:Key="FontSizeDeviceTitle">22</sys:Double>
+    <!-- Яркость в центре кольца оттенка -->
+    <sys:Double x:Key="FontSizeHero">52</sys:Double>
     <sys:Double x:Key="FontSizeIcon">16</sys:Double>
     <sys:Double x:Key="FontSizeIconSmall">12</sys:Double>
     <sys:Double x:Key="FontSizeIconLarge">48</sys:Double>
@@ -107,9 +116,9 @@
     <sys:Double x:Key="CaptionHeight">44</sys:Double>
     <GridLength x:Key="CaptionRowHeight">44</GridLength>
     <sys:Double x:Key="IconButtonSize">34</sys:Double>
-    <sys:Double x:Key="ToggleWidth">40</sys:Double>
-    <sys:Double x:Key="ToggleHeight">20</sys:Double>
-    <Thickness x:Key="ToggleKnobMargin">4,0</Thickness>
+    <sys:Double x:Key="ToggleWidth">42</sys:Double>
+    <sys:Double x:Key="ToggleHeight">22</sys:Double>
+    <Thickness x:Key="ToggleKnobMargin">3,0</Thickness>
     <sys:Double x:Key="SliderTrackHeight">6</sys:Double>
     <sys:Double x:Key="SliderThumbSize">18</sys:Double>
     <Thickness x:Key="PaddingSearch">32,6,12,6</Thickness>
@@ -129,6 +138,22 @@
     <!-- Длинный поясняющий текст: строки не шире этого, чтобы их было удобно читать в широком окне -->
     <sys:Double x:Key="ContentMaxWidth">880</sys:Double>
     <sys:Double x:Key="ColorWheelSize">200</sys:Double>
+    <!-- Кольцо оттенка в средней колонке: растёт с окном, но не больше этого -->
+    <sys:Double x:Key="HueRingMaxSize">340</sys:Double>
+    <sys:Double x:Key="HueRingMinSize">180</sys:Double>
+    <!-- Образец цвета под кольцом оттенка -->
+    <sys:Double x:Key="RingSwatchSize">30</sys:Double>
+    <!-- Колонки окна: устройства слева, устройство посередине, сцены и эффекты справа -->
+    <GridLength x:Key="DevicesColumnWidth">19*</GridLength>
+    <GridLength x:Key="DeviceColumnWidth">52*</GridLength>
+    <GridLength x:Key="EffectsColumnWidth">29*</GridLength>
+    <sys:Double x:Key="DevicesColumnMinWidth">230</sys:Double>
+    <sys:Double x:Key="DeviceColumnMinWidth">360</sys:Double>
+    <sys:Double x:Key="EffectsColumnMinWidth">320</sys:Double>
+    <!-- Плашка-цвет сверху плитки сцены -->
+    <sys:Double x:Key="SceneStripeHeight">18</sys:Double>
+    <!-- Номер варианта встроенного эффекта в сетке -->
+    <sys:Double x:Key="VariantCellHeight">26</sys:Double>
     <!-- Холст сцены в профиле -->
     <sys:Double x:Key="SceneCanvasHeight">320</sys:Double>
     <sys:Double x:Key="SwatchSize">32</sys:Double>
