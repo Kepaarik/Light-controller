@@ -194,8 +194,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusInner}"
-                            BorderBrush="Transparent" BorderThickness="{StaticResource StrokeThin}">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusControl}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
                         <Grid>
                             <TextBlock Text="&#xE721;" FontFamily="{StaticResource FontIcon}" FontSize="{StaticResource FontSizeIconSmall}"
                                        Foreground="{DynamicResource MutedBrush}" Margin="{StaticResource SearchIconMargin}"

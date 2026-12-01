@@ -103,10 +103,10 @@
     <sys:Double x:Key="FontSizeTitle">18</sys:Double>
     <sys:Double x:Key="FontSizePageTitle">28</sys:Double>
     <!-- Название приложения в левой колонке и название устройства в средней -->
-    <sys:Double x:Key="FontSizeDisplay">26</sys:Double>
-    <sys:Double x:Key="FontSizeDeviceTitle">22</sys:Double>
+    <sys:Double x:Key="FontSizeDisplay">32</sys:Double>
+    <sys:Double x:Key="FontSizeDeviceTitle">26</sys:Double>
     <!-- Яркость в центре кольца оттенка -->
-    <sys:Double x:Key="FontSizeHero">52</sys:Double>
+    <sys:Double x:Key="FontSizeHero">68</sys:Double>
     <sys:Double x:Key="FontSizeIcon">16</sys:Double>
     <sys:Double x:Key="FontSizeIconSmall">12</sys:Double>
     <sys:Double x:Key="FontSizeIconLarge">48</sys:Double>
@@ -151,7 +151,7 @@
     <sys:Double x:Key="DeviceColumnMinWidth">360</sys:Double>
     <sys:Double x:Key="EffectsColumnMinWidth">320</sys:Double>
     <!-- Плашка-цвет сверху плитки сцены -->
-    <sys:Double x:Key="SceneStripeHeight">18</sys:Double>
+    <sys:Double x:Key="SceneStripeHeight">24</sys:Double>
     <!-- Номер варианта встроенного эффекта в сетке -->
     <sys:Double x:Key="VariantCellHeight">26</sys:Double>
     <!-- Холст сцены в профиле -->

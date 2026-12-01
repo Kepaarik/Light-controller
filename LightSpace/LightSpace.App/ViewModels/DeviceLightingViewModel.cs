@@ -274,9 +274,21 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Готовые цвета под кольцом оттенка.
+    /// Готовые цвета под кольцом оттенка: мягкие, по кругу оттенков.
     /// </summary>
-    public IReadOnlyList<ColorPreset> ColorPresets => ColorParameterViewModel.AllPresets;
+    public IReadOnlyList<ColorPreset> ColorPresets { get; } = new ColorPreset[]
+    {
+        new("Розовый", new RgbColor(255, 110, 170)),
+        new("Коралловый", new RgbColor(255, 110, 100)),
+        new("Оранжевый", new RgbColor(255, 130, 40)),
+        new("Оливковый", new RgbColor(155, 180, 0)),
+        new("Изумрудный", new RgbColor(0, 200, 140)),
+        new("Бирюзовый", new RgbColor(0, 195, 210)),
+        new("Голубой", new RgbColor(0, 175, 255)),
+        new("Васильковый", new RgbColor(125, 155, 255)),
+        new("Сиреневый", new RgbColor(180, 135, 255)),
+        new("Орхидея", new RgbColor(230, 120, 225))
+    };
 
     /// <summary>
     /// Название того, что играет на открытом устройстве, под яркостью в середине кольца.

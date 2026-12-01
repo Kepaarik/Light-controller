@@ -31,10 +31,10 @@ public sealed class HueRing : FrameworkElement
         new FrameworkPropertyMetadata(Brushes.Black, FrameworkPropertyMetadataOptions.AffectsRender));
 
     // Толщина кольца — доля радиуса, как у кольца в макете
-    private const double RingShare = 0.14;
+    private const double RingShare = 0.28;
 
     // Насыщенность и яркость цветов кольца: яркие, но не кислотные
-    private const double RingSaturation = 0.72;
+    private const double RingSaturation = 0.68;
 
     private BitmapSource? _ring;
     private int _ringSize;
@@ -111,14 +111,14 @@ public sealed class HueRing : FrameworkElement
 
         drawing.DrawImage(_ring, new Rect(center.X - radius, center.Y - radius, radius * 2, radius * 2));
 
-        // Ручка — посреди толщины кольца, на выбранном оттенке
+        // Ручка — пустое колечко посреди толщины кольца, на выбранном оттенке
         var thickness = radius * RingShare;
-        var thumbRadius = thickness * 0.75;
+        var thumbRadius = Math.Max(6, thickness * 0.17);
         var angle = Hue * Math.PI / 180;
         var distance = radius - thickness / 2;
         var thumb = new Point(center.X + Math.Sin(angle) * distance, center.Y - Math.Cos(angle) * distance);
 
-        drawing.DrawEllipse(ThumbBrush, new Pen(ThumbStroke, Math.Max(2, thumbRadius * 0.3)), thumb, thumbRadius, thumbRadius);
+        drawing.DrawEllipse(ThumbBrush, new Pen(ThumbStroke, Math.Max(2.5, thumbRadius * 0.4)), thumb, thumbRadius, thumbRadius);
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)

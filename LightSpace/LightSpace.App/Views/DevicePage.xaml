@@ -5,82 +5,16 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
              xmlns:controls="clr-namespace:LightSpace.App.Controls"
-             xmlns:views="clr-namespace:LightSpace.App.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:DeviceLightingViewModel}">
 
-    <!-- Устройство, открытое в списке слева: название и выключатель, кольцо оттенка с яркостью в середине,
-         ползунки оттенка и яркости, готовые цвета; ниже — настройки эффекта и монитор ленты -->
+    <!-- Устройство, открытое в списке слева: название и выключатель, кольцо оттенка во всю колонку с яркостью
+         в середине, ползунки оттенка и яркости, готовые цвета -->
     <DockPanel>
-        <!-- Шапка: значок (щелчок — выбрать другой), название с переименованием, тип и состояние связи, выключатель -->
+        <!-- Шапка: название с переименованием, тип и состояние связи, выключатель -->
         <DockPanel DockPanel.Dock="Top">
-            <Grid DockPanel.Dock="Left" VerticalAlignment="Center" Margin="{StaticResource GapRight12}">
-                <ToggleButton x:Name="IconOpener" Width="44" Height="44" Padding="{StaticResource SpaceNone}"
-                              ToolTip="Значок устройства"
-                              IsHitTestVisible="{Binding IsOpen, ElementName=IconFlyout, Converter={x:Static controls:InverseBooleanConverter.Instance}}">
-                    <TextBlock Text="{Binding Device.Icon}" Style="{StaticResource Icon}" FontSize="20"/>
-                </ToggleButton>
-
-                <Popup x:Name="IconFlyout" PlacementTarget="{Binding ElementName=IconOpener}" Placement="Bottom" StaysOpen="False"
-                       HorizontalOffset="{StaticResource FlyoutOffsetX}" VerticalOffset="{StaticResource FlyoutOffsetY}"
-                       AllowsTransparency="True" PopupAnimation="Fade"
-                       IsOpen="{Binding IsChecked, ElementName=IconOpener, Mode=TwoWay}">
-                    <Border Style="{StaticResource FlyoutCard}" Width="240">
-                        <StackPanel Margin="{StaticResource Space8}">
-                            <TextBlock Text="Значок устройства" Style="{StaticResource Caption}" Margin="{StaticResource GapBottom8}"/>
-                            <ListBox x:Name="IconList" ItemsSource="{x:Static vm:DeviceIcons.All}"
-                                     SelectedItem="{Binding Device.Icon, Mode=OneWay}"
-                                     SelectionChanged="OnIconSelected" FocusVisualStyle="{x:Null}">
-                                <ListBox.Template>
-                                    <ControlTemplate TargetType="ListBox">
-                                        <ItemsPresenter/>
-                                    </ControlTemplate>
-                                </ListBox.Template>
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel/>
-                                    </ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" Style="{StaticResource Icon}" HorizontalAlignment="Center"/>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem">
-                                        <Setter Property="Cursor" Value="Hand"/>
-                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="ListBoxItem">
-                                                    <Border x:Name="Root" Width="40" Height="40" Margin="{StaticResource GapTile}"
-                                                            CornerRadius="{StaticResource RadiusInner}" Background="Transparent"
-                                                            BorderBrush="Transparent" BorderThickness="{StaticResource StrokeThick}">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource ControlBrush}"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
-                                                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentGradientBrush}"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                            </ListBox>
-                        </StackPanel>
-                    </Border>
-                </Popup>
-            </Grid>
-
             <!-- Выключатель устройства — справа в шапке; у неподключённого тоже: оно останется выключенным, когда найдётся -->
-            <CheckBox x:Name="PowerSwitch" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="{StaticResource GapLeft16}"
+            <CheckBox x:Name="PowerSwitch" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="{StaticResource GapLeft16}"
                       ToolTip="Подсветка устройства" IsChecked="{Binding Device.IsOn, Mode=OneWay}"
                       Click="OnPowerClicked"/>
 
@@ -95,16 +29,14 @@
                                  KeyDown="OnNameKeyDown" LostKeyboardFocus="OnNameLostFocus"/>
                     </Grid>
                     <Button x:Name="RenameButton" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;"
-                            ToolTip="Переименовать" VerticalAlignment="Center" Margin="{StaticResource GapLeft8}" Click="OnRenameClicked"/>
+                            ToolTip="Переименовать" VerticalAlignment="Center" Margin="{StaticResource GapLeft8}" Click="OnRenameClicked"
+                            Opacity="0.6"/>
                 </StackPanel>
                 <TextBlock Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
                     <Run Text="{Binding Device.KindText, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Device.StatusTitle, Mode=OneWay}">
                         <Run.Style>
                             <Style TargetType="Run">
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Device.Status}" Value="Connected">
-                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding Device.Status}" Value="NeedsSetup">
                                         <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
                                     </DataTrigger>
@@ -140,105 +72,113 @@
                                  Command="{Binding DataContext.FindDevicesCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                  Visibility="{Binding Device.IsConnected, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}, FallbackValue=Visible}"/>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto"
-                          Visibility="{Binding Device.IsConnected, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
-                <StackPanel Margin="{StaticResource GapTop24}">
-                    <!-- Кольцо оттенка со свечением главного цвета; в середине яркость и что играет -->
-                    <Grid Width="{StaticResource HueRingMaxSize}" Height="{StaticResource HueRingMaxSize}" HorizontalAlignment="Center">
-                        <Ellipse Margin="36" Fill="{Binding MainBrush}" IsHitTestVisible="False">
-                            <Ellipse.Effect>
-                                <BlurEffect Radius="70"/>
-                            </Ellipse.Effect>
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Opacity" Value="0.45"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
-                                            <Setter Property="Opacity" Value="0"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
+            <Grid Visibility="{Binding Device.IsConnected, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                        <!-- Кольцо меняет главный цвет того, что играет; у чего цвета нет — кольцо приглушено -->
-                        <controls:HueRing Hue="{Binding Hue}" ThumbBrush="{Binding MainBrush}" ThumbStroke="{DynamicResource WindowBrush}"
-                                          IsEnabled="{Binding HasMainColor}" ToolTip="Оттенок главного цвета">
-                            <controls:HueRing.Style>
-                                <Style TargetType="controls:HueRing">
-                                    <Style.Triggers>
-                                        <Trigger Property="IsEnabled" Value="False">
-                                            <Setter Property="Opacity" Value="0.25"/>
-                                        </Trigger>
-                                        <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
-                                            <Setter Property="Opacity" Value="0.25"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </controls:HueRing.Style>
-                        </controls:HueRing>
+                <!-- Кольцо оттенка во всю колонку со свечением главного цвета; в середине яркость и что играет -->
+                <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
+                    <Ellipse Margin="24" Fill="{Binding MainBrush}" IsHitTestVisible="False">
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="90"/>
+                        </Ellipse.Effect>
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Opacity" Value="0.35"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
+                                        <Setter Property="Opacity" Value="0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
 
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                            <TextBlock Text="{Binding Brightness, StringFormat={}{0:0}%}" FontSize="{StaticResource FontSizeHero}"
-                                       FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
-                            <TextBlock Text="{Binding PlayingTitle}" Style="{StaticResource Hint}" HorizontalAlignment="Center"
-                                       TextAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                        </StackPanel>
-                    </Grid>
+                    <!-- Кольцо меняет главный цвет того, что играет; у чего цвета нет — кольцо приглушено -->
+                    <controls:HueRing Hue="{Binding Hue}" ThumbBrush="Transparent" ThumbStroke="{DynamicResource WindowBrush}"
+                                      MinWidth="{StaticResource HueRingMinSize}" MinHeight="{StaticResource HueRingMinSize}"
+                                      IsEnabled="{Binding HasMainColor}" ToolTip="Оттенок главного цвета">
+                        <controls:HueRing.Style>
+                            <Style TargetType="controls:HueRing">
+                                <Style.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Opacity" Value="0.3"/>
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
+                                        <Setter Property="Opacity" Value="0.3"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </controls:HueRing.Style>
+                    </controls:HueRing>
 
-                    <!-- Оттенок и яркость рядом -->
-                    <Grid Margin="{StaticResource GapTop24}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="24"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <controls:ValueSlider Label="Оттенок" Unit="°" Minimum="0" Maximum="359" Step="1"
-                                              Value="{Binding Hue}" IsEnabled="{Binding HasMainColor}"/>
-                        <controls:ValueSlider Grid.Column="2" Label="Яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                              Value="{Binding Brightness}"/>
-                    </Grid>
-
-                    <!-- Готовые цвета: щелчок ставит главный цвет того, что играет -->
-                    <ItemsControl ItemsSource="{Binding ColorPresets}" HorizontalAlignment="Center" Margin="{StaticResource GapTop24}"
-                                  IsEnabled="{Binding HasMainColor}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel HorizontalAlignment="Center"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="vm:ColorPreset">
-                                <Button Style="{StaticResource SwatchButton}" Background="{Binding Swatch}" ToolTip="{Binding Title}"
-                                        Margin="5"
-                                        Command="{Binding DataContext.SetMainColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                        CommandParameter="{Binding}"/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="У того, что играет сейчас, нет своего цвета — кольцо и образцы меняют цвет эффектов с цветом, музыки и встроенных эффектов с выбором цвета."
-                               Style="{StaticResource Hint}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="420"
-                               Margin="{StaticResource GapTop8}"
-                               Visibility="{Binding HasMainColor, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
-
-                    <!-- Настройки эффекта, который играет -->
-                    <StackPanel Margin="{StaticResource GapTop24}"
-                                Visibility="{Binding Editor.IsPlaying, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                        <TextBlock Text="НАСТРОЙКИ ЭФФЕКТА" Style="{StaticResource Eyebrow}"/>
-                        <views:EffectSettings DataContext="{Binding Editor}"/>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock Text="{Binding Brightness, StringFormat={}{0:0}%}" FontSize="{StaticResource FontSizeHero}"
+                                   FontWeight="Black" HorizontalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{Binding PlayingTitle}" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{DynamicResource MutedBrush}"
+                                   HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
+                </Grid>
 
-                    <!-- Лента за монитором: пока она играет «Экран», она берёт цвета краёв этого монитора -->
-                    <StackPanel Margin="{StaticResource GapTop24}"
-                                Visibility="{Binding IsStripSelected, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                        <TextBlock Text="МОНИТОР" Style="{StaticResource Eyebrow}"/>
-                        <ListBox Style="{StaticResource Segments}" HorizontalAlignment="Left"
-                                 ItemsSource="{Binding MonitorOptions}" SelectedItem="{Binding SelectedMonitor}"/>
-                        <TextBlock Text="Лента за монитором во вкладке «Экран» повторяет цвета его краёв. Раскладку ленты по краям настройте в разделе «Мониторы»."
-                                   Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                    </StackPanel>
-                </StackPanel>
-            </ScrollViewer>
+                <!-- Оттенок и яркость рядом: у оттенка дорожка — радуга, у яркости — от тёмного к акценту -->
+                <Grid Grid.Row="1" Margin="{StaticResource GapTop12}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="36"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <controls:ValueSlider Label="Оттенок" Unit="°" Minimum="0" Maximum="359" Step="1"
+                                          Value="{Binding Hue}" IsEnabled="{Binding HasMainColor}">
+                        <controls:ValueSlider.Track>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#FF6E9A" Offset="0"/>
+                                <GradientStop Color="#FFA040" Offset="0.17"/>
+                                <GradientStop Color="#B5C400" Offset="0.33"/>
+                                <GradientStop Color="#00CC88" Offset="0.5"/>
+                                <GradientStop Color="#00B4F0" Offset="0.67"/>
+                                <GradientStop Color="#B488FF" Offset="0.83"/>
+                                <GradientStop Color="#FF6E9A" Offset="1"/>
+                            </LinearGradientBrush>
+                        </controls:ValueSlider.Track>
+                    </controls:ValueSlider>
+                    <controls:ValueSlider Grid.Column="2" Label="Яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
+                                          Value="{Binding Brightness}">
+                        <controls:ValueSlider.Track>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#2A2735" Offset="0"/>
+                                <GradientStop Color="#9C8BFF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </controls:ValueSlider.Track>
+                    </controls:ValueSlider>
+                </Grid>
+
+                <!-- Готовые цвета одной строкой: щелчок ставит главный цвет того, что играет -->
+                <ItemsControl Grid.Row="2" ItemsSource="{Binding ColorPresets}" HorizontalAlignment="Center" Margin="{StaticResource GapTop16}"
+                              IsEnabled="{Binding HasMainColor}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel HorizontalAlignment="Center"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:ColorPreset">
+                            <Button Style="{StaticResource SwatchButton}" Background="{Binding Swatch}" ToolTip="{Binding Title}"
+                                    Margin="5,0"
+                                    Command="{Binding DataContext.SetMainColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Grid.Row="3" Text="У того, что играет сейчас, нет своего цвета — кольцо и образцы меняют цвет эффектов с цветом, музыки и встроенных эффектов с выбором цвета."
+                           Style="{StaticResource Hint}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="420"
+                           Margin="{StaticResource GapTop8}"
+                           Visibility="{Binding HasMainColor, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+            </Grid>
         </Grid>
     </DockPanel>
 </UserControl>

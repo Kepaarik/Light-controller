@@ -36,6 +36,9 @@ public partial class ValueSlider : UserControl
     public static readonly DependencyProperty FillProperty = DependencyProperty.Register(
         nameof(Fill), typeof(Brush), typeof(ValueSlider), new PropertyMetadata(null, OnFillChanged));
 
+    public static readonly DependencyProperty TrackProperty = DependencyProperty.Register(
+        nameof(Track), typeof(Brush), typeof(ValueSlider), new PropertyMetadata(null, OnTrackChanged));
+
     // Пока ползунку передаются значение или диапазон из кода, его изменения не считаются действием пользователя
     private bool _isSyncing;
 
@@ -111,6 +114,16 @@ public partial class ValueSlider : UserControl
         set => SetValue(FillProperty, value);
     }
 
+    /// <summary>
+    /// Кисть всей дорожки ползунка, например радуга оттенков; тогда дорожка не заливается до ручки.
+    /// null — обычная дорожка с заливкой.
+    /// </summary>
+    public Brush? Track
+    {
+        get => (Brush?)GetValue(TrackProperty);
+        set => SetValue(TrackProperty, value);
+    }
+
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var slider = (ValueSlider)d;
@@ -166,6 +179,21 @@ public partial class ValueSlider : UserControl
             slider.Inner.Foreground = brush;
         else
             slider.Inner.SetResourceReference(ForegroundProperty, "AccentBrush");
+    }
+
+    private static void OnTrackChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var slider = (ValueSlider)d;
+
+        if (e.NewValue is Brush brush)
+        {
+            slider.Inner.Background = brush;
+            slider.Inner.Foreground = Brushes.Transparent;
+            return;
+        }
+
+        slider.Inner.SetResourceReference(BackgroundProperty, "ControlBrush");
+        OnFillChanged(d, new DependencyPropertyChangedEventArgs(FillProperty, null, slider.Fill));
     }
 
     private void UpdateValueText()

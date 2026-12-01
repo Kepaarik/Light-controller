@@ -29,6 +29,14 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Пункт меню разделов выбран: меню закрывается, раздел открывается поверх колонок.
+    /// </summary>
+    private void OnMenuItemClick(object sender, RoutedEventArgs e)
+    {
+        MenuOpener.IsChecked = false;
+    }
+
+    /// <summary>
     /// Выключатель в строке устройства: включает или выключает подсветку этого устройства, не открывая его.
     /// </summary>
     private void OnDevicePowerClick(object sender, RoutedEventArgs e)

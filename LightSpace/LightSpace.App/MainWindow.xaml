@@ -40,28 +40,40 @@
             <!-- Устройства: название приложения, разделы значками, список устройств с выключателями -->
             <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top">
-                        <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
-                        <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}">
+                        <!-- Разделы — в меню за кнопкой «…»: открываются поверх колонок. Точка — найдена новая версия -->
+                        <Grid DockPanel.Dock="Right" VerticalAlignment="Top">
+                            <ToggleButton x:Name="MenuOpener" Width="{StaticResource IconButtonSize}" Height="{StaticResource IconButtonSize}"
+                                          Padding="{StaticResource SpaceNone}" Background="Transparent" BorderBrush="Transparent"
+                                          controls:Appearance.Icon="&#xE712;" ToolTip="Разделы"
+                                          IsHitTestVisible="{Binding IsOpen, ElementName=MenuFlyout, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
+                            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+                                     Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
+                                     Visibility="{Binding Settings.HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                            <Popup x:Name="MenuFlyout" PlacementTarget="{Binding ElementName=MenuOpener}" Placement="Bottom" StaysOpen="False"
+                                   HorizontalOffset="{StaticResource FlyoutOffsetX}" VerticalOffset="{StaticResource FlyoutOffsetY}"
+                                   AllowsTransparency="True" PopupAnimation="Fade"
+                                   IsOpen="{Binding IsChecked, ElementName=MenuOpener, Mode=TwoWay}">
+                                <Border Style="{StaticResource FlyoutCard}" MinWidth="{StaticResource FlyoutMinWidth}">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE721;" Content="Поиск устройств"
+                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Devices}" Click="OnMenuItemClick"/>
+                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
+                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}" Click="OnMenuItemClick"/>
+                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Профили"
+                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}" Click="OnMenuItemClick"/>
+                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
+                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}" Click="OnMenuItemClick"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
 
-                        <!-- Разделы открываются поверх колонок -->
-                        <StackPanel Orientation="Horizontal" Margin="{StaticResource GapVertical8}">
-                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE721;" ToolTip="Поиск устройств"
-                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Devices}"/>
-                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE7F4;" ToolTip="Мониторы"
-                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
-                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE81C;" ToolTip="Профили"
-                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
-                            <!-- У «Настроек» акцентная точка, когда найдена новая версия -->
-                            <Grid>
-                                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE713;" ToolTip="Настройки"
-                                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}"/>
-                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
-                                         Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
-                                         Visibility="{Binding Settings.HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                            </Grid>
+                        <StackPanel>
+                            <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
+                            <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                         </StackPanel>
-                    </StackPanel>
+                    </DockPanel>
 
                     <!-- Вся подсветка разом -->
                     <Button DockPanel.Dock="Bottom" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch"
@@ -92,13 +104,13 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <Grid Width="14" Height="14" VerticalAlignment="Center">
-                                            <Ellipse x:Name="Glow" Width="14" Height="14" Fill="{Binding Device.Preview}" Opacity="0.9">
+                                        <Grid Width="12" Height="12" VerticalAlignment="Center">
+                                            <Ellipse x:Name="Glow" Width="12" Height="12" Fill="{Binding Device.Preview}" Opacity="0.9">
                                                 <Ellipse.Effect>
                                                     <BlurEffect Radius="8"/>
                                                 </Ellipse.Effect>
                                             </Ellipse>
-                                            <Ellipse x:Name="Dot" Width="12" Height="12" Fill="{Binding Device.Preview}"/>
+                                            <Ellipse x:Name="Dot" Width="9" Height="9" Fill="{Binding Device.Preview}"/>
                                         </Grid>
 
                                         <StackPanel Grid.Column="1" Margin="{StaticResource GapHorizontal12}" VerticalAlignment="Center">
@@ -166,7 +178,11 @@
                                 <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Изменить сцены"
                                         Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
                             </StackPanel>
-                            <TextBlock Text="Сцены" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
+                                <TextBlock Text="Настройка сразу для нескольких устройств" Style="{StaticResource Hint}"
+                                           Margin="{StaticResource GapTop4}"/>
+                            </StackPanel>
                         </DockPanel>
 
                         <TextBlock Text="Сохраните то, что играет сейчас, кнопкой «+» — сцена вернёт это одним щелчком"
@@ -187,13 +203,13 @@
                                                 CommandParameter="{Binding}">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="Tile" Background="{DynamicResource ControlBrush}" CornerRadius="{StaticResource RadiusTile}"
-                                                            BorderBrush="Transparent" BorderThickness="{StaticResource StrokeThick}" Padding="12">
+                                                    <Border x:Name="Tile" Background="{DynamicResource WindowBrush}" CornerRadius="{StaticResource RadiusInner}"
+                                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
                                                         <ContentPresenter/>
                                                     </Border>
                                                     <ControlTemplate.Triggers>
                                                         <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                                                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource ControlBrush}"/>
                                                         </Trigger>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="True">
                                                             <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
@@ -202,19 +218,20 @@
                                                 </ControlTemplate>
                                             </Button.Template>
                                             <StackPanel>
-                                                <Border x:Name="Stripe" Height="{StaticResource SceneStripeHeight}" CornerRadius="6"
-                                                        Margin="{StaticResource GapBottom8}">
+                                                <Border x:Name="Stripe" Height="{StaticResource SceneStripeHeight}" CornerRadius="13,13,0,0">
                                                     <Border.Background>
                                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#C69CFF" Offset="0"/>
-                                                            <GradientStop Color="#FF7AC6" Offset="1"/>
+                                                            <GradientStop Color="#B488FF" Offset="0"/>
+                                                            <GradientStop Color="#00B4B0" Offset="1"/>
                                                         </LinearGradientBrush>
                                                     </Border.Background>
                                                 </Border>
-                                                <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
-                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding DevicesText}" Style="{StaticResource Caption}"
-                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                <StackPanel Margin="12,8,12,10">
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
+                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding DevicesText}" Style="{StaticResource Caption}"
+                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
                                             </StackPanel>
                                         </Button>
                                         <!-- Полоса сцены — свой градиент у каждой из четырёх подряд -->
@@ -223,8 +240,8 @@
                                                 <Setter TargetName="Stripe" Property="Background">
                                                     <Setter.Value>
                                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#5EC8FF" Offset="0"/>
-                                                            <GradientStop Color="#5FD99A" Offset="1"/>
+                                                            <GradientStop Color="#FF7A1A" Offset="0"/>
+                                                            <GradientStop Color="#D9481A" Offset="1"/>
                                                         </LinearGradientBrush>
                                                     </Setter.Value>
                                                 </Setter>
@@ -233,8 +250,8 @@
                                                 <Setter TargetName="Stripe" Property="Background">
                                                     <Setter.Value>
                                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#FFB45F" Offset="0"/>
-                                                            <GradientStop Color="#FF5F7A" Offset="1"/>
+                                                            <GradientStop Color="#4AA8FF" Offset="0"/>
+                                                            <GradientStop Color="#E04A5A" Offset="1"/>
                                                         </LinearGradientBrush>
                                                     </Setter.Value>
                                                 </Setter>
@@ -243,8 +260,8 @@
                                                 <Setter TargetName="Stripe" Property="Background">
                                                     <Setter.Value>
                                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#7A8CFF" Offset="0"/>
-                                                            <GradientStop Color="#C69CFF" Offset="1"/>
+                                                            <GradientStop Color="#2EA0FF" Offset="0"/>
+                                                            <GradientStop Color="#5A6BFF" Offset="1"/>
                                                         </LinearGradientBrush>
                                                     </Setter.Value>
                                                 </Setter>

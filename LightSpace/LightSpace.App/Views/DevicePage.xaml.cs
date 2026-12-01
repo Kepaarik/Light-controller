@@ -20,16 +20,6 @@ public partial class DevicePage : UserControl
 
     private MainViewModel? Main => Window.GetWindow(this)?.DataContext as MainViewModel;
 
-    private void OnIconSelected(object sender, SelectionChangedEventArgs e)
-    {
-        // Выбор приходит и от привязки, когда страница показывает значок устройства, — его не сохраняем
-        if (IconList.SelectedItem is not string icon || OpenedDevice is not { } device || icon == device.Icon)
-            return;
-
-        IconOpener.IsChecked = false;
-        Main?.SetDeviceIcon(device.Id, icon);
-    }
-
     private void OnPowerClicked(object sender, RoutedEventArgs e)
     {
         if (OpenedDevice is { } device)
