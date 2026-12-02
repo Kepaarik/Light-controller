@@ -35,8 +35,20 @@ public sealed partial class DeviceLogViewModel : ObservableObject
         DeviceLog.Changed += (_, _) => _isDirty = true;
 
         UpdateTabs();
+
+        // ВРЕМЕННО: вкладка проверки отдельных светодиодов
+        Tabs.Add(new LogTab(LedTestTabId, "Тест диодов"));
+
         SelectedTab = Tabs[0];
     }
+
+    // ВРЕМЕННО: идентификатор вкладки «Тест диодов» — вместо строк журнала на ней проверка светодиодов
+    public const string LedTestTabId = "led-test";
+
+    /// <summary>
+    /// ВРЕМЕННО: открыта вкладка «Тест диодов».
+    /// </summary>
+    public bool IsLedTest => SelectedTab?.Id == LedTestTabId;
 
     /// <summary>
     /// Вкладки: приложение, поиск и по одной на каждое устройство, которое писало в журнал.
@@ -60,6 +72,8 @@ public sealed partial class DeviceLogViewModel : ObservableObject
 
     partial void OnSelectedTabChanged(LogTab? value)
     {
+        OnPropertyChanged(nameof(IsLedTest));
+
         _isDirty = true;
         Refresh();
     }

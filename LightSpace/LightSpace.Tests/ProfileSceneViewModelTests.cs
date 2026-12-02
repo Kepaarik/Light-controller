@@ -378,6 +378,30 @@ public sealed class ProfileSceneViewModelTests
     }
 
     [Fact]
+    public void SceneSwitchesToMusicAndBackToEffect()
+    {
+        var (scene, profile, _) = SceneOf("a", "b");
+
+        scene.BuildCommand.Execute(null);
+        scene.ContentTab = 1;
+
+        Assert.True(scene.IsMusic);
+        Assert.Equal(ContentKind.Music, profile.Scene!.Effect.Kind);
+        Assert.Contains("Сцена: Музыка", scene.SummaryText);
+
+        // Холст перерисован музыкой: у каждого устройства есть цвета
+        Assert.All(scene.Devices, d => Assert.NotEmpty(d.Colors));
+
+        // Выбор эффекта в галерее возвращает сцену к эффекту
+        scene.Editor.SelectedTile = scene.Editor.Tiles.First(t => t.Definition.Id == "fire");
+
+        Assert.False(scene.IsMusic);
+        Assert.Equal(0, scene.ContentTab);
+        Assert.Equal(ContentKind.Effect, profile.Scene.Effect.Kind);
+        Assert.Equal("fire", profile.Scene.Effect.EffectId);
+    }
+
+    [Fact]
     public void RemovedSceneLeavesProfile()
     {
         var (scene, profile, edits) = SceneOf("a");

@@ -91,7 +91,43 @@
                     <TextBox Text="{Binding Log.Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap"
                              FontFamily="Consolas" Height="320" Margin="{StaticResource GapTop16}"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                             TextChanged="OnLogTextChanged"/>
+                             TextChanged="OnLogTextChanged"
+                             Visibility="{Binding Log.IsLedTest, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+
+                    <!-- ВРЕМЕННО: тест диодов — умеет ли лента зажигать отдельные светодиоды. Пока идёт тест, эффект на ней приостановлен;
+                         каждое действие пишется во вкладку устройства -->
+                    <StackPanel Margin="{StaticResource GapTop16}"
+                                DataContext="{Binding DataContext.LedTest, RelativeSource={RelativeSource AncestorType=Window}}"
+                                Visibility="{Binding DataContext.Log.IsLedTest, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                        <TextBlock Text="Устройство" Style="{StaticResource SectionLabel}"/>
+                        <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
+                                 DisplayMemberPath="Name"/>
+                        <TextBlock Text="Нет подключённых устройств — найдите их значком поиска на главной странице." Style="{StaticResource Hint}"
+                                   Visibility="{Binding Devices.Count, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=0}"/>
+
+                        <TextBlock Text="{Binding InfoText}" Style="{StaticResource Body}" Margin="{StaticResource GapTop12}"/>
+
+                        <controls:ValueSlider Label="Номер светодиода (с нуля)" Minimum="0" Maximum="{Binding MaxLedIndex}" Step="1"
+                                              Value="{Binding LedIndex}" Margin="{StaticResource GapTop16}"/>
+                        <controls:ValueSlider Label="Яркость" Unit="%" Minimum="1" Maximum="100" Step="1"
+                                              Value="{Binding Brightness}" Margin="{StaticResource GapTop16}"/>
+
+                        <WrapPanel Margin="{StaticResource GapTop16}">
+                            <Button Style="{StaticResource AccentButton}" Content="Зажечь один" controls:Appearance.Icon="&#xE781;"
+                                    Margin="{StaticResource GapWrap}" Command="{Binding LightOneCommand}"/>
+                            <Button Content="Бегущий огонёк" controls:Appearance.Icon="&#xE768;" Margin="{StaticResource GapWrap}"
+                                    Command="{Binding ChaseCommand}"/>
+                            <Button Content="Красный · зелёный · синий" Margin="{StaticResource GapWrap}" Command="{Binding ThirdsCommand}"/>
+                            <Button Content="Через один" Margin="{StaticResource GapWrap}" Command="{Binding EveryOtherCommand}"/>
+                            <Button Content="Погасить" Margin="{StaticResource GapWrap}" Command="{Binding AllOffCommand}"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="Закончить тест" controls:Appearance.Icon="&#xE711;"
+                                    Margin="{StaticResource GapWrap}" Command="{Binding StopCommand}"
+                                    IsEnabled="{Binding IsTesting}"/>
+                        </WrapPanel>
+
+                        <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"
+                                   Text="Если при «Зажечь один» горит вся лента или горят не те диоды — пришлите вкладку этого устройства из журнала (кнопка «Скопировать» на его вкладке): в ней видно, что ушло на ленту."/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

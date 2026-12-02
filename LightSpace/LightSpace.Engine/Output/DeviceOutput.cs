@@ -51,6 +51,9 @@ public sealed class DeviceOutput : IDisposable
     private bool _isFailing;
     private DateTime? _failingSince;
 
+    // ВРЕМЕННО: идёт тест светодиодов из журнала — кадры и встроенные эффекты запоминаются, но не уходят на устройство
+    private bool _isTesting;
+
     // Встроенный эффект, который сейчас играет устройство, и его ещё не отправленный запуск; null — устройство показывает кадры
     private BuiltinEffectStart? _builtin;
     private BuiltinEffectStart? _pendingBuiltin;
@@ -119,7 +122,7 @@ public sealed class DeviceOutput : IDisposable
             _builtin = null;
             _pendingBuiltin = null;
 
-            if (!_isEnabled)
+            if (!_isEnabled || _isTesting)
                 return;
 
             // Повтор кадра для сглаживания — не потеря: его место просто занял более свежий кадр
@@ -151,7 +154,7 @@ public sealed class DeviceOutput : IDisposable
             _pending = null;
             _isPendingRepeat = false;
 
-            if (!_isEnabled)
+            if (!_isEnabled || _isTesting)
                 return;
 
             _pendingBuiltin = start;
@@ -175,7 +178,7 @@ public sealed class DeviceOutput : IDisposable
             _builtin = null;
             _pendingBuiltin = null;
 
-            if (!_isEnabled)
+            if (!_isEnabled || _isTesting)
                 return;
 
             _isPendingReset = true;
@@ -212,6 +215,74 @@ public sealed class DeviceOutput : IDisposable
             if (_builtin != null)
                 _pending = null;
 
+            // ВРЕМЕННО: во время теста эффект вернётся только после его окончания
+            if (_isTesting)
+            {
+                _pending = null;
+                _pendingBuiltin = null;
+            }
+
+            Signal();
+        }
+    }
+
+    /// <summary>
+    /// ВРЕМЕННО, для теста светодиодов из журнала: устройство показывает только тестовые кадры, кадры эффектов
+    /// запоминаются, но не уходят.
+    /// </summary>
+    public void BeginTest()
+    {
+        lock (_sync)
+        {
+            if (_isTesting)
+                return;
+
+            _device.WriteLog($"«{_device.Name}»: тест светодиодов — эффект приостановлен");
+
+            _isTesting = true;
+            _pending = null;
+            _isPendingRepeat = false;
+            _pendingBuiltin = null;
+            _isPendingReset = false;
+        }
+    }
+
+    /// <summary>
+    /// ВРЕМЕННО: отправляет тестовый кадр; без начатого теста ничего не делает.
+    /// </summary>
+    public void SubmitTest(OutputFrame frame)
+    {
+        lock (_sync)
+        {
+            if (!_isTesting)
+                return;
+
+            _pending = frame;
+            _isPendingRepeat = false;
+            Signal();
+        }
+    }
+
+    /// <summary>
+    /// ВРЕМЕННО: заканчивает тест — устройство снова показывает эффект: последний кадр или встроенный эффект.
+    /// </summary>
+    public void EndTest()
+    {
+        lock (_sync)
+        {
+            if (!_isTesting)
+                return;
+
+            _device.WriteLog($"«{_device.Name}»: тест светодиодов закончен — эффект возвращён");
+
+            _isTesting = false;
+
+            if (!_isEnabled)
+                return;
+
+            _pending = _builtin == null ? _latest : null;
+            _isPendingRepeat = true;
+            _pendingBuiltin = _builtin;
             Signal();
         }
     }

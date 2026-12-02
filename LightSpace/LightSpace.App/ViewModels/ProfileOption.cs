@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LightSpace.Core.Config;
 using LightSpace.Engine;
+using LightSpace.Engine.Sources;
 
 namespace LightSpace.App.ViewModels;
 
@@ -20,11 +21,11 @@ public sealed partial class ProfileOption : ObservableObject
     /// findDevice находит известное устройство по идентификатору; changed вызывается после каждой правки профиля.
     /// findMonitor находит монитор, за которым висит лента, — для вида «Монитор» в сцене.
     /// devices — подключённые устройства, currentLighting — что играет на устройстве сейчас: подключённые устройства,
-    /// которых в профиле нет, можно добавить в него с их текущей подсветкой.
+    /// которых в профиле нет, можно добавить в него с их текущей подсветкой. sources — откуда превью музыки сцены берёт звук.
     /// </summary>
     public ProfileOption(ProfileConfig settings, Func<string, ManagedDevice?> findDevice, Action changed,
         Func<string, MonitorConfig?>? findMonitor = null, Func<IEnumerable<ManagedDevice>>? devices = null,
-        Func<string, DeviceLightingConfig?>? currentLighting = null)
+        Func<string, DeviceLightingConfig?>? currentLighting = null, SourceHub? sources = null)
     {
         Settings = settings;
         _findDevice = findDevice;
@@ -33,7 +34,7 @@ public sealed partial class ProfileOption : ObservableObject
         _currentLighting = currentLighting ?? (_ => null);
 
         Content = new DeviceContentViewModel(findDevice, OnContentChanged);
-        Scene = new ProfileSceneViewModel(settings, findDevice, OnSceneChanged, findMonitor);
+        Scene = new ProfileSceneViewModel(settings, findDevice, OnSceneChanged, findMonitor, sources);
 
         // Щелчок по устройству на холсте открывает его настройки справа, щелчок мимо — эффект сцены
         Scene.DevicePicked += deviceId => EditedDevice = Devices.FirstOrDefault(d => d.Lighting.DeviceId == deviceId);

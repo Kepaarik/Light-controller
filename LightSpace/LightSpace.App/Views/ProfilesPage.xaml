@@ -199,8 +199,13 @@
                         <!-- Ничего не выбрано: эффект сцены, а без сцены — подсказка -->
                         <StackPanel Visibility="{Binding HasEditedDevice, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
                             <StackPanel Visibility="{Binding Scene.HasScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                                <TextBlock Text="Эффект сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"
-                                           Margin="{StaticResource GapBottom12}"/>
+                                <!-- Что играет сцена: эффект из галереи или музыка; вкладка сразу меняет это -->
+                                <TextBlock Text="Эффект сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
+                                <ListBox Style="{StaticResource TabStrip}" HorizontalAlignment="Left" Margin="0,10,0,14"
+                                         SelectedIndex="{Binding Scene.ContentTab}">
+                                    <ListBoxItem Content="Эффекты"/>
+                                    <ListBoxItem Content="Музыка"/>
+                                </ListBox>
 
                                 <!-- На всю сцену: эффект сцены на всех устройствах, свои эффекты устройств молчат -->
                                 <CheckBox Content="На всю сцену" IsChecked="{Binding Scene.IsWholeScene}"/>
@@ -213,7 +218,12 @@
                                 <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"
                                            Text="Растянуть — эффект идёт по холсту с устройства на устройство. Каждому отдельно — каждое играет его целиком, все в такт."/>
 
-                                <views:EffectEditor DataContext="{Binding Scene.Editor}" ShowsSettings="{Binding IsPlaying}" Margin="{StaticResource GapTop16}"/>
+                                <views:EffectEditor DataContext="{Binding Scene.Editor}" ShowsSettings="{Binding IsPlaying}" Margin="{StaticResource GapTop16}"
+                                                    Visibility="{Binding DataContext.Scene.IsMusic, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+
+                                <!-- Музыка сцены: спектр ложится по холсту через все устройства, как эффект -->
+                                <views:MusicEditor DataContext="{Binding Scene.Music}"
+                                                   Visibility="{Binding DataContext.Scene.IsMusic, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Hint}"
                                        Visibility="{Binding Scene.HasScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"

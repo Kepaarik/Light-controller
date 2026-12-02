@@ -65,7 +65,7 @@ public sealed class SceneCanvas : FrameworkElement
         _timer.Tick += OnTick;
 
         IsVisibleChanged += (_, _) => UpdateTimer();
-        Unloaded += (_, _) => _timer.Stop();
+        Unloaded += (_, _) => UpdateTimer();
         Loaded += (_, _) => UpdateTimer();
 
         Focusable = false;
@@ -104,6 +104,9 @@ public sealed class SceneCanvas : FrameworkElement
         else
         {
             _timer.Stop();
+
+            // Превью музыки сцены не видно — звук для него больше не слушается
+            Scene?.StopPreview();
         }
     }
 

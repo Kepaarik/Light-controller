@@ -120,7 +120,10 @@ public sealed class SceneConfig
 
         Effect ??= new ContentConfig();
         Effect.Normalize();
-        Effect.Kind = ContentKind.Effect;
+
+        // Сцена играет эффект из галереи или музыку; экран и встроенные эффекты — только на своих устройствах
+        if (Effect.Kind is not (ContentKind.Effect or ContentKind.Music))
+            Effect.Kind = ContentKind.Effect;
 
         // Устройство входит в сцену один раз
         Devices = (Devices ?? new List<SceneDeviceConfig>())

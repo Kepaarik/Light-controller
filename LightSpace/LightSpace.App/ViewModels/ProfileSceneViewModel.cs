@@ -6,6 +6,7 @@ using LightSpace.Core.Config;
 using LightSpace.Engine;
 using LightSpace.Engine.Effects;
 using LightSpace.Engine.Scene;
+using LightSpace.Engine.Sources;
 using LightSpace.Engine.Space;
 
 namespace LightSpace.App.ViewModels;
@@ -29,22 +30,29 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
     private readonly Func<string, ManagedDevice?> _findDevice;
     private readonly Func<string, MonitorConfig?> _findMonitor;
     private readonly Action _changed;
+    private readonly SourceHub _sources;
 
     private double _time = PreviewStartTime;
+
+    // Музыка сцены на холсте: свой отклик на звук, как у потока кадров
+    private MusicPlayback _music = new();
 
     /// <summary>
     /// findDevice находит известное устройство по идентификатору; changed вызывается после каждой правки сцены.
     /// findMonitor находит монитор, за которым висит лента; без него вид «Монитор» берёт раскладку по умолчанию.
+    /// sources — откуда превью музыки берёт звук.
     /// </summary>
     public ProfileSceneViewModel(ProfileConfig profile, Func<string, ManagedDevice?> findDevice, Action changed,
-        Func<string, MonitorConfig?>? findMonitor = null)
+        Func<string, MonitorConfig?>? findMonitor = null, SourceHub? sources = null)
     {
         _profile = profile;
         _findDevice = findDevice;
         _findMonitor = findMonitor ?? (_ => null);
         _changed = changed;
+        _sources = sources ?? new SourceHub();
 
         Editor = new EffectEditorViewModel(OnEditorChanged);
+        Music = new MusicEditorViewModel(_sources, OnMusicChanged);
 
         Reload();
     }
@@ -53,6 +61,47 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
     /// Галерея эффектов сцены.
     /// </summary>
     public EffectEditorViewModel Editor { get; }
+
+    /// <summary>
+    /// Музыка сцены: источник звука, режим, цвета и отклик.
+    /// </summary>
+    public MusicEditorViewModel Music { get; }
+
+    /// <summary>
+    /// Сцена играет музыку, а не эффект из галереи.
+    /// </summary>
+    public bool IsMusic => _profile.Scene?.Effect.Kind == ContentKind.Music;
+
+    /// <summary>
+    /// Вкладка эффекта сцены: 0 — «Эффекты», 1 — «Музыка». Смена вкладки сразу меняет то, что играет сцена.
+    /// </summary>
+    public int ContentTab
+    {
+        get => IsMusic ? 1 : 0;
+        set
+        {
+            var kind = value == 1 ? ContentKind.Music : ContentKind.Effect;
+
+            if (_profile.Scene is not { } scene || scene.Effect.Kind == kind)
+                return;
+
+            scene.Effect.Kind = kind;
+            _music = new MusicPlayback();
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsMusic));
+            OnPropertyChanged(nameof(SummaryText));
+            OnSceneChanged();
+        }
+    }
+
+    /// <summary>
+    /// Холст больше не виден: звук для превью музыки больше не нужен.
+    /// </summary>
+    public void StopPreview()
+    {
+        Music.StopPreview();
+    }
 
     /// <summary>
     /// Куда идёт эффект сцены.
@@ -219,7 +268,8 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
     /// Короткое описание сцены для подсказки в меню трея; null — сцены нет.
     /// </summary>
     public string? SummaryText => _profile.Scene is { } scene
-        ? $"Сцена: {EffectLibrary.FindOrSolid(scene.Effect.EffectId).Title}, устройств {scene.Devices.Count}, {scene.Brightness} %"
+        ? $"Сцена: {(scene.Effect.Kind == ContentKind.Music ? "Музыка" : EffectLibrary.FindOrSolid(scene.Effect.EffectId).Title)}, "
+          + $"устройств {scene.Devices.Count}, {scene.Brightness} %"
         : null;
 
     /// <summary>
@@ -361,6 +411,19 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
         if (_profile.Scene is not { } scene)
             return;
 
+        // Музыка на холсте следует за звуком тем же откликом, что и на устройствах; превью в редакторе — тоже
+        if (scene.Effect.Kind == ContentKind.Music)
+        {
+            var settings = MusicSettings.From(scene.Effect.Music);
+
+            Music.Advance(seconds);
+            _music.Advance(settings, _sources.LevelsOf(settings.Input), seconds);
+        }
+        else
+        {
+            Music.StopPreview();
+        }
+
         var effect = EffectLibrary.FindOrSolid(scene.Effect.EffectId);
 
         _time += seconds * effect.Number(ValuesOf(scene.Effect, effect), "speed");
@@ -384,8 +447,12 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
 
         Editor.Edit(scene?.Effect);
         Editor.IsPlaying = scene != null;
+        Music.Edit(scene?.Effect);
+        _music = new MusicPlayback();
 
         OnPropertyChanged(nameof(HasScene));
+        OnPropertyChanged(nameof(IsMusic));
+        OnPropertyChanged(nameof(ContentTab));
         OnPropertyChanged(nameof(HasDevices));
         OnPropertyChanged(nameof(IsWholeScene));
         OnPropertyChanged(nameof(IsSynced));
@@ -474,6 +541,23 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
     {
         Editor.IsPlaying = true;
 
+        // Выбрали эффект из галереи — сцена играет его, а не музыку
+        if (_profile.Scene is { Effect.Kind: not ContentKind.Effect } scene)
+        {
+            scene.Effect.Kind = ContentKind.Effect;
+            OnPropertyChanged(nameof(IsMusic));
+            OnPropertyChanged(nameof(ContentTab));
+        }
+
+        OnPropertyChanged(nameof(SummaryText));
+        OnSceneChanged();
+    }
+
+    /// <summary>
+    /// Поменяли источник звука, режим, цвета или отклик музыки сцены.
+    /// </summary>
+    private void OnMusicChanged()
+    {
         OnPropertyChanged(nameof(SummaryText));
         OnSceneChanged();
     }
@@ -495,6 +579,7 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
 
         var effect = EffectLibrary.FindOrSolid(scene.Effect.EffectId);
         var values = ValuesOf(scene.Effect, effect);
+        var music = scene.Effect.Kind == ContentKind.Music ? MusicSettings.From(scene.Effect.Music) : null;
 
         foreach (var device in Devices)
         {
@@ -507,8 +592,9 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
                 continue;
             }
 
-            device.Colors = EffectRenderer.Render(effect, values,
-                SceneSpace.Of(device.Own, device.Placement, scene.Spread, scene.Direction, device.Monitor), _time);
+            var space = SceneSpace.Of(device.Own, device.Placement, scene.Spread, scene.Direction, device.Monitor);
+
+            device.Colors = music != null ? _music.Render(music, space) : EffectRenderer.Render(effect, values, space, _time);
         }
 
         Rendered?.Invoke();

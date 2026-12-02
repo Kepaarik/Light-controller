@@ -123,12 +123,22 @@ public sealed class SceneTests
     }
 
     [Fact]
+    public void SceneKeepsMusic()
+    {
+        var scene = new SceneConfig { Effect = new ContentConfig { Kind = ContentKind.Music } };
+
+        scene.Normalize();
+
+        Assert.Equal(ContentKind.Music, scene.Effect.Kind);
+    }
+
+    [Fact]
     public void NormalizeKeepsSceneValid()
     {
         var scene = new SceneConfig
         {
             Brightness = 140,
-            Effect = new ContentConfig { Kind = ContentKind.Music, EffectId = "wave" },
+            Effect = new ContentConfig { Kind = ContentKind.Screen, EffectId = "wave" },
             Devices = new List<SceneDeviceConfig>
             {
                 new() { DeviceId = "a", X = 2, Y = double.NaN, Size = 0, Angle = -90, Shape = (SceneDeviceShape)99, Panels = 500, Brightness = -5 },
@@ -139,7 +149,7 @@ public sealed class SceneTests
 
         scene.Normalize();
 
-        // Сцена играет только эффект, устройство входит в неё один раз
+        // Экран сцена не играет — только эффект или музыку; устройство входит в неё один раз
         Assert.Equal(100, scene.Brightness);
         Assert.Equal(ContentKind.Effect, scene.Effect.Kind);
         Assert.Equal("wave", scene.Effect.EffectId);
