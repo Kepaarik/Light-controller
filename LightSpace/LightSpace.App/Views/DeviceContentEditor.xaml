@@ -9,20 +9,32 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:DeviceContentViewModel}">
 
-    <!-- Эффект устройства в профиле или в сцене: сверху встроенные эффекты устройства и их настройки, ниже галерея
-         эффектов приложения с настройками выбранного -->
+    <!-- Эффект устройства в профиле или в сцене, как в правой колонке главного окна: вкладки «Мои · Контроллер»,
+         эффекты таблетками и настройки выбранного. Без встроенных эффектов у устройства вкладок нет — только «Мои» -->
     <StackPanel>
-        <StackPanel Visibility="{Binding Builtin.HasTiles, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-            <TextBlock Text="Встроенные эффекты устройства" Style="{StaticResource SectionLabel}"/>
-            <ListBox Style="{StaticResource TileGallery}" ItemsSource="{Binding Builtin.Tiles}"
-                     SelectedItem="{Binding Builtin.SelectedTile}"/>
+        <ListBox x:Name="Tabs" Style="{StaticResource TabStrip}" SelectedIndex="0" Margin="{StaticResource GapBottom12}"
+                 Visibility="{Binding Builtin.HasTiles, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+            <ListBoxItem Content="Мои"/>
+            <ListBoxItem Content="Контроллер"/>
+        </ListBox>
 
-            <views:BuiltinSettings DataContext="{Binding Builtin}" Margin="{StaticResource GapTop8}"
+        <!-- Мои: эффекты приложения -->
+        <views:EffectEditor DataContext="{Binding Editor}" ShowsSettings="{Binding IsPlaying}"
+                            Visibility="{Binding SelectedIndex, ElementName=Tabs, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=0}"/>
+
+        <!-- Контроллер: эффекты, которые устройство играет само, и их настройки -->
+        <StackPanel Visibility="{Binding SelectedIndex, ElementName=Tabs, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=1}">
+            <ListBox Style="{StaticResource ChipList}" DisplayMemberPath="Title"
+                     ItemsSource="{Binding Builtin.Tiles}" SelectedItem="{Binding Builtin.SelectedTile}">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
+
+            <views:BuiltinSettings DataContext="{Binding Builtin}" Margin="{StaticResource GapTop16}"
                                    Visibility="{Binding DataContext.IsBuiltinPlaying, RelativeSource={RelativeSource AncestorType=views:DeviceContentEditor}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-
-            <TextBlock Text="Эффекты приложения" Style="{StaticResource SectionLabel}"/>
         </StackPanel>
-
-        <views:EffectEditor DataContext="{Binding Editor}" ShowsSettings="{Binding IsPlaying}"/>
     </StackPanel>
 </UserControl>

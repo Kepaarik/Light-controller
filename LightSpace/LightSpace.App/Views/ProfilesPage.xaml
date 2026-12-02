@@ -146,6 +146,26 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
 
+                            <!-- Подключённые устройства, которых в сцене нет: щелчок добавляет устройство с тем, что на нём играет сейчас -->
+                            <StackPanel Visibility="{Binding HasNewDevices, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                <TextBlock Text="ПОДКЛЮЧЕНЫ, НО НЕ В СЦЕНЕ" Style="{StaticResource Eyebrow}" Margin="0,16,0,8"/>
+                                <ItemsControl ItemsSource="{Binding NewDevices}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource OutlineButton}" Content="{Binding Name}" controls:Appearance.Icon="&#xE710;"
+                                                    Margin="0,0,8,8" ToolTip="Добавить в сцену"
+                                                    Command="{Binding DataContext.AddDeviceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
                             <!-- Общей сцены ещё нет: что это и как собрать -->
                             <StackPanel Margin="{StaticResource GapTop16}"
                                         Visibility="{Binding Scene.HasScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">

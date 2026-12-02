@@ -416,6 +416,39 @@ public sealed class ProfileSceneViewModelTests
     }
 
     [Fact]
+    public void NewDeviceJoinsOldSceneWithWhatItPlays()
+    {
+        var config = ConfigWithDevices("a");
+        var profile = config.SaveProfile("Вечер");
+
+        // Устройство «b» нашлось после того, как сцену сохранили
+        config.Devices.Add(new DeviceConfig { Id = "b", Name = "b" });
+        config.EnsureDeviceLighting("b").Brightness = 40;
+
+        var devices = config.Devices.Select(d => new ManagedDevice(d)).ToList();
+        var option = new ProfileOption(profile, id => devices.FirstOrDefault(d => d.Id == id), () => { }, null, () => devices,
+            id => config.DeviceLighting.FirstOrDefault(l => l.DeviceId == id));
+
+        option.OpenSceneCommand.Execute(null);
+
+        Assert.Equal("b", Assert.Single(option.NewDevices).Id);
+
+        option.AddDeviceCommand.Execute(option.NewDevices[0]);
+
+        Assert.False(option.HasNewDevices);
+        Assert.Equal(new[] { "a", "b" }, profile.DeviceLighting.Select(l => l.DeviceId));
+        Assert.Equal(40, profile.DeviceLighting[1].Brightness);
+        Assert.Contains(profile.Scene!.Devices, d => d.DeviceId == "b");
+        Assert.Equal("b", option.EditedDevice?.Lighting.DeviceId);
+        Assert.True(option.IsEditedInScene);
+
+        // Профиль хранит копию: то, что играет, правки профиля не меняют
+        profile.DeviceLighting[1].Brightness = 70;
+
+        Assert.Equal(40, config.DeviceLighting.Single(l => l.DeviceId == "b").Brightness);
+    }
+
+    [Fact]
     public void CanvasPickAndDeviceSelectionStayInStep()
     {
         var config = ConfigWithDevices("a", "b");

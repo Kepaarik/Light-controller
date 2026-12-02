@@ -13,17 +13,24 @@ public sealed partial class ProfileOption : ObservableObject
 {
     private readonly Func<string, ManagedDevice?> _findDevice;
     private readonly Action _changed;
+    private readonly Func<IEnumerable<ManagedDevice>> _devices;
+    private readonly Func<string, DeviceLightingConfig?> _currentLighting;
 
     /// <summary>
     /// findDevice находит известное устройство по идентификатору; changed вызывается после каждой правки профиля.
     /// findMonitor находит монитор, за которым висит лента, — для вида «Монитор» в сцене.
+    /// devices — подключённые устройства, currentLighting — что играет на устройстве сейчас: подключённые устройства,
+    /// которых в профиле нет, можно добавить в него с их текущей подсветкой.
     /// </summary>
     public ProfileOption(ProfileConfig settings, Func<string, ManagedDevice?> findDevice, Action changed,
-        Func<string, MonitorConfig?>? findMonitor = null)
+        Func<string, MonitorConfig?>? findMonitor = null, Func<IEnumerable<ManagedDevice>>? devices = null,
+        Func<string, DeviceLightingConfig?>? currentLighting = null)
     {
         Settings = settings;
         _findDevice = findDevice;
         _changed = changed;
+        _devices = devices ?? Enumerable.Empty<ManagedDevice>;
+        _currentLighting = currentLighting ?? (_ => null);
 
         Content = new DeviceContentViewModel(findDevice, OnContentChanged);
         Scene = new ProfileSceneViewModel(settings, findDevice, OnSceneChanged, findMonitor);
@@ -169,6 +176,54 @@ public sealed partial class ProfileOption : ObservableObject
     public ObservableCollection<ProfileDeviceViewModel> Devices { get; } = new();
 
     /// <summary>
+    /// Подключённые устройства, которых в профиле нет: их можно добавить в него.
+    /// </summary>
+    public ObservableCollection<ManagedDevice> NewDevices { get; } = new();
+
+    public bool HasNewDevices => NewDevices.Count > 0;
+
+    /// <summary>
+    /// Добавляет подключённое устройство в профиль с тем, что на нём играет сейчас; если у профиля собрана сцена,
+    /// устройство встаёт и в неё. Справа открываются его настройки.
+    /// </summary>
+    [RelayCommand]
+    private void AddDevice(ManagedDevice? device)
+    {
+        if (device == null || Settings.DeviceLighting.Any(l => l.DeviceId == device.Id))
+            return;
+
+        var lighting = _currentLighting(device.Id)?.Clone() ?? DeviceLightingConfig.For(device.Id, new ContentConfig(), 100);
+        var added = new ProfileDeviceViewModel(lighting, device, OnDeviceChanged, Remove, Edit);
+
+        Settings.DeviceLighting.Add(lighting);
+        Devices.Add(added);
+        Scene.IncludeDevice(device.Id);
+        ReloadNewDevices();
+
+        EditedDevice = added;
+
+        OnPropertyChanged(nameof(DevicesText));
+        OnPropertyChanged(nameof(SummaryText));
+        _changed();
+    }
+
+    /// <summary>
+    /// Пересобирает подключённые устройства, которых в профиле нет.
+    /// </summary>
+    private void ReloadNewDevices()
+    {
+        NewDevices.Clear();
+
+        foreach (var device in _devices())
+        {
+            if (Settings.DeviceLighting.All(l => l.DeviceId != device.Id))
+                NewDevices.Add(device);
+        }
+
+        OnPropertyChanged(nameof(HasNewDevices));
+    }
+
+    /// <summary>
     /// Сколько устройств помнит профиль.
     /// </summary>
     public string DevicesText => $"Устройств: {Settings.DeviceLighting.Count}";
@@ -198,6 +253,7 @@ public sealed partial class ProfileOption : ObservableObject
             Devices.Add(new ProfileDeviceViewModel(lighting, _findDevice(lighting.DeviceId), OnDeviceChanged, Remove, Edit));
 
         Scene.Reload();
+        ReloadNewDevices();
 
         OnPropertyChanged(nameof(IsSceneOpen));
         OnPropertyChanged(nameof(DevicesText));
@@ -267,6 +323,7 @@ public sealed partial class ProfileOption : ObservableObject
         Settings.DeviceLighting.Remove(device.Lighting);
         Devices.Remove(device);
         Scene.RemoveDevice(device.Lighting.DeviceId);
+        ReloadNewDevices();
         OnEditedSceneChanged();
 
         OnPropertyChanged(nameof(DevicesText));

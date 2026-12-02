@@ -9,15 +9,24 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:EffectEditorViewModel}">
 
-    <!-- Содержимое-эффект: галерея плиток с живыми превью, ниже настройки выбранного эффекта.
-         Один и тот же редактор правит «По умолчанию» группы на сцене и содержимое сценария -->
+    <!-- Содержимое-эффект, как в правой колонке главного окна: поиск, эффекты таблетками, ниже описание и настройки
+         выбранного эффекта. Один и тот же редактор правит эффект сцены и эффект устройства в ней -->
     <StackPanel>
-        <TextBlock Text="{Binding SelectedTile.Description}" Style="{StaticResource Hint}"/>
+        <TextBox x:Name="Search" Style="{StaticResource SearchField}" Tag="Поиск эффекта…" TextChanged="OnSearchChanged"/>
 
-        <ListBox Style="{StaticResource TileGallery}" ItemsSource="{Binding Tiles}" SelectedItem="{Binding SelectedTile}"
-                 Margin="{StaticResource GapTop16}"/>
+        <ListBox x:Name="EffectList" Style="{StaticResource ChipList}" DisplayMemberPath="Title"
+                 ItemsSource="{Binding Tiles}" SelectedItem="{Binding SelectedTile}" Margin="{StaticResource GapTop12}">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel/>
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+        </ListBox>
 
-        <!-- Настройки под галереей; страница устройства показывает их в боковой панели -->
-        <views:EffectSettings Visibility="{Binding ShowsSettings, RelativeSource={RelativeSource AncestorType=views:EffectEditor}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+        <TextBlock Text="{Binding SelectedTile.Description}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"/>
+
+        <!-- Настройки под таблетками -->
+        <views:EffectSettings Margin="{StaticResource GapTop16}"
+                              Visibility="{Binding ShowsSettings, RelativeSource={RelativeSource AncestorType=views:EffectEditor}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
     </StackPanel>
 </UserControl>

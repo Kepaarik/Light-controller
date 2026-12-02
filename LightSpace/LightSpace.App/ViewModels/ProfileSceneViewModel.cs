@@ -343,6 +343,17 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Устройство добавили в профиль: если сцена собрана, оно встаёт и в неё, в середину холста.
+    /// </summary>
+    public void IncludeDevice(string deviceId)
+    {
+        ReloadMembers();
+
+        if (Members.FirstOrDefault(m => m.DeviceId == deviceId) is { IsIncluded: false } member)
+            member.IsIncluded = true;
+    }
+
+    /// <summary>
     /// Продвигает превью на seconds секунд с учётом скорости эффекта и пересчитывает цвета устройств.
     /// </summary>
     public void Advance(double seconds)

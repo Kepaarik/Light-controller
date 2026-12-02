@@ -338,7 +338,8 @@ public sealed partial class MainViewModel : ObservableObject
     private ProfileOption NewProfileOption(ProfileConfig profile)
     {
         return new ProfileOption(profile, id => _deviceManager.Devices.FirstOrDefault(d => d.Id == id), OnProfileEdited,
-            id => _config.Monitors.FirstOrDefault(m => m.DeviceId == id));
+            id => _config.Monitors.FirstOrDefault(m => m.DeviceId == id), () => _deviceManager.Devices.Where(d => d.Device != null),
+            id => _config.DeviceLighting.FirstOrDefault(l => l.DeviceId == id));
     }
 
     /// <summary>
