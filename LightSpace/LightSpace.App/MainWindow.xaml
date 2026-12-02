@@ -17,9 +17,9 @@
         FontFamily="{StaticResource FontText}"
         FontSize="{StaticResource FontSizeBody}">
 
-    <!-- Своя рамка: полоса заголовка сливается с окном, кнопки свернуть/закрыть остаются системными -->
+    <!-- Своя рамка: полоса заголовка сливается с окном. Кнопки свернуть/закрыть — свои: системные закрыла бы сплошная заливка окна -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="{StaticResource CaptionHeight}" GlassFrameThickness="-1" UseAeroCaptionButtons="True"
+        <WindowChrome CaptionHeight="{StaticResource CaptionHeight}" GlassFrameThickness="-1" UseAeroCaptionButtons="False"
                       ResizeBorderThickness="6" CornerRadius="0"/>
     </WindowChrome.WindowChrome>
 
@@ -28,6 +28,14 @@
             <RowDefinition Height="{StaticResource CaptionRowHeight}"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+
+        <!-- Кнопки окна справа в заголовке: свернуть, развернуть или вернуть, закрыть -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <Button Style="{StaticResource CaptionButton}" controls:Appearance.Icon="&#xE921;" ToolTip="Свернуть" Click="OnMinimizeClick"/>
+            <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" controls:Appearance.Icon="&#xE922;" ToolTip="Развернуть"
+                    Click="OnMaximizeClick"/>
+            <Button Style="{StaticResource CaptionCloseButton}" controls:Appearance.Icon="&#xE8BB;" ToolTip="Закрыть" Click="OnCloseClick"/>
+        </StackPanel>
 
         <!-- Три колонки: устройства, открытое устройство, сцены и эффекты -->
         <Grid Grid.Row="1" Margin="{StaticResource LayerMargin}">
@@ -43,36 +51,45 @@
                     <!-- Кнопка «…» лежит в углу поверх строки названия, а не рядом с ним: название получает всю ширину -->
                     <Grid DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}">
                         <!-- Разделы — в меню за кнопкой «…»: открываются поверх колонок. Точка — найдена новая версия -->
-                        <Grid HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-12,0" Panel.ZIndex="1">
-                            <ToggleButton x:Name="MenuOpener" Width="{StaticResource IconButtonSize}" Height="{StaticResource IconButtonSize}"
-                                          Padding="{StaticResource SpaceNone}" Background="Transparent" BorderBrush="Transparent"
-                                          controls:Appearance.Icon="&#xE712;" ToolTip="Разделы"
-                                          IsHitTestVisible="{Binding IsOpen, ElementName=MenuFlyout, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
-                            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
-                                     Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
-                                     Visibility="{Binding Settings.HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                            <Popup x:Name="MenuFlyout" PlacementTarget="{Binding ElementName=MenuOpener}" Placement="Bottom" StaysOpen="False"
-                                   HorizontalOffset="{StaticResource FlyoutOffsetX}" VerticalOffset="{StaticResource FlyoutOffsetY}"
-                                   AllowsTransparency="True" PopupAnimation="Fade"
-                                   IsOpen="{Binding IsChecked, ElementName=MenuOpener, Mode=TwoWay}">
-                                <Border Style="{StaticResource FlyoutCard}" MinWidth="{StaticResource FlyoutMinWidth}">
-                                    <StackPanel>
-                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE721;" Content="Поиск устройств"
-                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Devices}" Click="OnMenuItemClick"/>
-                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
-                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}" Click="OnMenuItemClick"/>
-                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Профили"
-                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}" Click="OnMenuItemClick"/>
-                                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
-                                                Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}" Click="OnMenuItemClick"/>
-                                    </StackPanel>
-                                </Border>
-                            </Popup>
-                        </Grid>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-12,0" Panel.ZIndex="1">
+                            <!-- Поиск устройств прямо здесь: найденные появляются в списке ниже. Во время поиска кнопка недоступна -->
+                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE721;" ToolTip="Найти устройства"
+                                    Command="{Binding FindDevicesCommand}"
+                                    IsEnabled="{Binding Devices.IsSearching, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
+                            <Grid>
+                                <ToggleButton x:Name="MenuOpener" Width="{StaticResource IconButtonSize}" Height="{StaticResource IconButtonSize}"
+                                              Padding="{StaticResource SpaceNone}" Background="Transparent" BorderBrush="Transparent"
+                                              controls:Appearance.Icon="&#xE712;" ToolTip="Разделы"
+                                              IsHitTestVisible="{Binding IsOpen, ElementName=MenuFlyout, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
+                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+                                         Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
+                                         Visibility="{Binding Settings.HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                <Popup x:Name="MenuFlyout" PlacementTarget="{Binding ElementName=MenuOpener}" Placement="Bottom" StaysOpen="False"
+                                       HorizontalOffset="{StaticResource FlyoutOffsetX}" VerticalOffset="{StaticResource FlyoutOffsetY}"
+                                       AllowsTransparency="True" PopupAnimation="Fade"
+                                       IsOpen="{Binding IsChecked, ElementName=MenuOpener, Mode=TwoWay}">
+                                    <Border Style="{StaticResource FlyoutCard}" MinWidth="{StaticResource FlyoutMinWidth}">
+                                        <StackPanel>
+                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE772;" Content="Устройства"
+                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Devices}" Click="OnMenuItemClick"/>
+                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
+                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}" Click="OnMenuItemClick"/>
+                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Сцены"
+                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}" Click="OnMenuItemClick"/>
+                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
+                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}" Click="OnMenuItemClick"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </StackPanel>
 
                         <StackPanel>
                             <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
                             <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                            <TextBlock Text="Идёт поиск устройств…" Style="{StaticResource Hint}" Foreground="{DynamicResource AccentBrush}"
+                                       Margin="{StaticResource GapTop4}"
+                                       Visibility="{Binding Devices.IsSearching, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
                         </StackPanel>
                     </Grid>
 

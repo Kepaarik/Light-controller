@@ -204,6 +204,19 @@ public sealed partial class ProfileOption : ObservableObject
         OnPropertyChanged(nameof(SummaryText));
     }
 
+    /// <summary>
+    /// Устройства нашлись, подключились или пропали: профиль и сцена показывают их заново, открытое устройство остаётся открытым.
+    /// </summary>
+    public void RefreshDevices()
+    {
+        var editedId = EditedDevice?.Lighting.DeviceId;
+
+        Reload();
+
+        if (editedId != null)
+            EditedDevice = Devices.FirstOrDefault(d => d.Lighting.DeviceId == editedId);
+    }
+
     private void OnDeviceChanged()
     {
         OnPropertyChanged(nameof(SummaryText));

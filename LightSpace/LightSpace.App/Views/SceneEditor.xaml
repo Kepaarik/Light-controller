@@ -10,8 +10,8 @@
              d:DataContext="{d:DesignInstance vm:ProfileSceneViewModel}">
 
     <!-- Сцена одной карточкой: холст с живым превью, место выбранного устройства, режим, направление и яркость.
-         Эффект сцены и настройки устройств — в панели справа от сцены -->
-    <Border Style="{StaticResource Card}">
+         Эффект сцены и настройки устройств — в панели справа от сцены. Своей карточки нет: сцена лежит в карточке колонки -->
+    <Border>
         <StackPanel>
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="Удалить сцену" controls:Appearance.Icon="&#xE74D;"

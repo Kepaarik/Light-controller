@@ -406,13 +406,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Поиск устройств: открывает вкладку «Устройства» и запускает поиск.
+    /// Поиск устройств прямо с главной страницы: найденные появляются в списке слева, раздел «Устройства» не открывается.
     /// </summary>
     [RelayCommand]
     private async Task FindDevicesAsync()
     {
-        SelectedPage = AppPage.Devices;
-
         await Devices.FindCommand.ExecuteAsync(null);
     }
 
@@ -434,6 +432,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         UpdateFrames();
         RefreshDeviceNav();
+
+        // В профилях и сценах видны только что найденные и подключённые устройства
+        foreach (var profile in Profiles)
+            profile.RefreshDevices();
 
         // Устройства включили или выключили по отдельности — меню трея предлагает включить всё
         OnPropertyChanged(nameof(IsLightingOff));

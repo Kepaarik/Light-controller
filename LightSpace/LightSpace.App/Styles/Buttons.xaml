@@ -128,6 +128,21 @@
         <Setter Property="Padding" Value="{StaticResource SpaceNone}"/>
     </Style>
 
+    <!-- Кнопка заголовка окна: свернуть, развернуть, закрыть — прямоугольная, во всю высоту заголовка, светлый значок -->
+    <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="Width" Value="46"/>
+        <Setter Property="Height" Value="{StaticResource CaptionHeight}"/>
+        <Setter Property="Padding" Value="{StaticResource SpaceNone}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="controls:Appearance.CornerRadius" Value="0"/>
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+    </Style>
+
+    <!-- Закрыть окно: под курсором — красная подложка, как у системной кнопки -->
+    <Style x:Key="CaptionCloseButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+        <Setter Property="controls:Appearance.HoverBrush" Value="#C42B1C"/>
+    </Style>
+
     <!-- Пункт меню из кнопок: во всю ширину, значок и подпись слева -->
     <Style x:Key="MenuButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>

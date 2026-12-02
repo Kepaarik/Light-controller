@@ -29,6 +29,33 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Кнопка «Свернуть» в заголовке окна.
+    /// </summary>
+    private void OnMinimizeClick(object sender, RoutedEventArgs e)
+    {
+        SystemCommands.MinimizeWindow(this);
+    }
+
+    /// <summary>
+    /// Кнопка «Развернуть» в заголовке окна: разворачивает окно или возвращает его прежний размер.
+    /// </summary>
+    private void OnMaximizeClick(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized)
+            SystemCommands.RestoreWindow(this);
+        else
+            SystemCommands.MaximizeWindow(this);
+    }
+
+    /// <summary>
+    /// Кнопка «Закрыть» в заголовке окна: то же, что системная кнопка закрытия.
+    /// </summary>
+    private void OnCloseClick(object sender, RoutedEventArgs e)
+    {
+        SystemCommands.CloseWindow(this);
+    }
+
+    /// <summary>
     /// Пункт меню разделов выбран: меню закрывается, раздел открывается поверх колонок.
     /// </summary>
     private void OnMenuItemClick(object sender, RoutedEventArgs e)
@@ -63,5 +90,11 @@ public partial class MainWindow : Window
         Root.Margin = WindowState == WindowState.Maximized
             ? new Thickness(frame.Left + 4, frame.Top + 4, frame.Right + 4, frame.Bottom + 4)
             : new Thickness(0);
+
+        // Кнопка в заголовке: у развёрнутого окна — «Вернуть прежний размер»
+        var maximized = WindowState == WindowState.Maximized;
+
+        Controls.Appearance.SetIcon(MaximizeButton, maximized ? "" : "");
+        MaximizeButton.ToolTip = maximized ? "Вернуть размер" : "Развернуть";
     }
 }
