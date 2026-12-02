@@ -98,6 +98,8 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
+            <!-- Список — в карточке, как список устройств в левой колонке главного окна -->
+            <Border Style="{StaticResource Card}" Padding="10" VerticalAlignment="Top">
             <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
                 <ListBox.ItemTemplate>
                     <!-- Значок с точкой состояния связи (подсказка — словами), название и способ подключения -->
@@ -118,6 +120,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            </Border>
 
             <Grid Grid.Column="1" Margin="{StaticResource GapLeft24}">
                 <controls:EmptyState Icon="&#xE772;" Title="Выберите устройство"

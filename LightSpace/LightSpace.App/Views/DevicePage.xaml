@@ -82,13 +82,14 @@
 
                 <!-- Кольцо оттенка во всю колонку со свечением главного цвета; в середине яркость и что играет -->
                 <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
-                    <Ellipse Margin="24" Fill="{Binding MainBrush}" IsHitTestVisible="False">
+                    <!-- Свечение — ореол за кольцом, шире него; середину кольца закрывает его заливка -->
+                    <Ellipse Margin="-6" Fill="{Binding MainBrush}" IsHitTestVisible="False">
                         <Ellipse.Effect>
-                            <BlurEffect Radius="90"/>
+                            <BlurEffect Radius="56"/>
                         </Ellipse.Effect>
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
-                                <Setter Property="Opacity" Value="0.35"/>
+                                <Setter Property="Opacity" Value="0.3"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
                                         <Setter Property="Opacity" Value="0"/>
@@ -100,6 +101,7 @@
 
                     <!-- Кольцо меняет главный цвет того, что играет; у чего цвета нет — кольцо приглушено -->
                     <controls:HueRing Hue="{Binding Hue}" ThumbBrush="Transparent" ThumbStroke="{DynamicResource WindowBrush}"
+                                      HoleBrush="{DynamicResource CardBrush}"
                                       MinWidth="{StaticResource HueRingMinSize}" MinHeight="{StaticResource HueRingMinSize}"
                                       IsEnabled="{Binding HasMainColor}" ToolTip="Оттенок главного цвета">
                         <controls:HueRing.Style>

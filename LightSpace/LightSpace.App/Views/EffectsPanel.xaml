@@ -42,12 +42,6 @@
                      Visibility="{Binding IsBuiltinContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
         </Grid>
 
-        <!-- Низ карточки: настройки выбранного эффекта приложения -->
-        <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="280" VerticalScrollBarVisibility="Auto" Margin="{StaticResource GapTop16}"
-                      Visibility="{Binding IsEffectContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-            <views:EffectSettings DataContext="{Binding Editor}"/>
-        </ScrollViewer>
-
         <!-- Низ карточки у встроенных эффектов: варианты свечения, свой цвет и скорость -->
         <StackPanel DockPanel.Dock="Bottom" Margin="{StaticResource GapTop16}"
                     Visibility="{Binding IsBuiltinContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
@@ -85,6 +79,10 @@
                         </ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
                 </ListBox>
+
+                <!-- Настройки выбранного эффекта приложения — под таблетками -->
+                <views:EffectSettings DataContext="{Binding Editor}" Margin="{StaticResource GapTop16}"
+                                      Visibility="{Binding DataContext.IsEffectContent, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
 
                 <!-- Контроллер: эффекты, которые устройство играет само -->
                 <ListBox x:Name="BuiltinList" Style="{StaticResource ChipList}" DisplayMemberPath="Title"

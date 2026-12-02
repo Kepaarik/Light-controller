@@ -30,6 +30,12 @@ public sealed class HueRing : FrameworkElement
         typeof(HueRing),
         new FrameworkPropertyMetadata(Brushes.Black, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty HoleBrushProperty = DependencyProperty.Register(
+        nameof(HoleBrush),
+        typeof(Brush),
+        typeof(HueRing),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     // Толщина кольца — доля радиуса, как у кольца в макете
     private const double RingShare = 0.28;
 
@@ -77,6 +83,15 @@ public sealed class HueRing : FrameworkElement
         set => SetValue(ThumbStrokeProperty, value);
     }
 
+    /// <summary>
+    /// Заливка середины кольца: перекрывает то, что под кольцом, например свечение; null — середина прозрачна.
+    /// </summary>
+    public Brush? HoleBrush
+    {
+        get => (Brush?)GetValue(HoleBrushProperty);
+        set => SetValue(HoleBrushProperty, value);
+    }
+
     private double Radius => Math.Min(ActualWidth, ActualHeight) / 2;
 
     private Point Center => new(ActualWidth / 2, ActualHeight / 2);
@@ -107,6 +122,14 @@ public sealed class HueRing : FrameworkElement
         {
             _ring = RenderRing(size);
             _ringSize = size;
+        }
+
+        // Середина — чуть заходит под кольцо, чтобы между ними не просвечивал край
+        if (HoleBrush != null)
+        {
+            var hole = radius * (1 - RingShare) + 1;
+
+            drawing.DrawEllipse(HoleBrush, null, center, hole, hole);
         }
 
         drawing.DrawImage(_ring, new Rect(center.X - radius, center.Y - radius, radius * 2, radius * 2));

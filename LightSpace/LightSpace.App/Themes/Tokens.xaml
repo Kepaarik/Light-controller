@@ -103,7 +103,7 @@
     <sys:Double x:Key="FontSizeTitle">18</sys:Double>
     <sys:Double x:Key="FontSizePageTitle">28</sys:Double>
     <!-- Название приложения в левой колонке и название устройства в средней -->
-    <sys:Double x:Key="FontSizeDisplay">32</sys:Double>
+    <sys:Double x:Key="FontSizeDisplay">30</sys:Double>
     <sys:Double x:Key="FontSizeDeviceTitle">26</sys:Double>
     <!-- Яркость в центре кольца оттенка -->
     <sys:Double x:Key="FontSizeHero">68</sys:Double>
@@ -144,8 +144,8 @@
     <!-- Образец цвета под кольцом оттенка -->
     <sys:Double x:Key="RingSwatchSize">30</sys:Double>
     <!-- Колонки окна: устройства слева, устройство посередине, сцены и эффекты справа -->
-    <GridLength x:Key="DevicesColumnWidth">19*</GridLength>
-    <GridLength x:Key="DeviceColumnWidth">52*</GridLength>
+    <GridLength x:Key="DevicesColumnWidth">21*</GridLength>
+    <GridLength x:Key="DeviceColumnWidth">50*</GridLength>
     <GridLength x:Key="EffectsColumnWidth">29*</GridLength>
     <sys:Double x:Key="DevicesColumnMinWidth">230</sys:Double>
     <sys:Double x:Key="DeviceColumnMinWidth">360</sys:Double>
