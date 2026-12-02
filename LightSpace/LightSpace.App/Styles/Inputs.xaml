@@ -1,6 +1,7 @@
 <!-- Ввод: переключатель, сегмент-радио, ползунок, поле с подсказкой, поле поиска, кнопка выпадающей панели -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:LightSpace.App.Controls">
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/LightSpace;component/Themes/Tokens.xaml"/>
@@ -194,8 +195,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusControl}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}"
+                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusPill}}">
                         <Grid>
                             <TextBlock Text="&#xE721;" FontFamily="{StaticResource FontIcon}" FontSize="{StaticResource FontSizeIconSmall}"
                                        Foreground="{DynamicResource MutedBrush}" Margin="{StaticResource SearchIconMargin}"

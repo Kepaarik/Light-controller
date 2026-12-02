@@ -1,6 +1,7 @@
 <!-- Всплывающие карточки вместо системных: подсказки, контекстные меню и их пункты -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:LightSpace.App.Controls">
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/LightSpace;component/Themes/Tokens.xaml"/>
@@ -17,7 +18,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
                     <Border Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="{StaticResource StrokeThin}" CornerRadius="{StaticResource RadiusInner}"
+                            BorderThickness="{StaticResource StrokeThin}"
+                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusInner}}"
                             Padding="{StaticResource PaddingTooltip}" Margin="{StaticResource ShadowRoom}"
                             Effect="{DynamicResource ShadowFlyout}">
                         <ContentPresenter/>
@@ -70,8 +72,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
                     <Grid>
-                        <Border x:Name="Root" Background="Transparent" CornerRadius="{StaticResource RadiusControl}"
-                                Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <Border x:Name="Root" Background="Transparent" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True"
+                                CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusControl}}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" SharedSizeGroup="MenuIcon"/>

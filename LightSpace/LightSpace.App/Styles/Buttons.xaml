@@ -12,14 +12,21 @@
     <ControlTemplate x:Key="ButtonTemplate" TargetType="ButtonBase">
         <Grid x:Name="Root" SnapsToDevicePixels="True">
             <!-- Обычный фон и фон под курсором лежат друг на друге: под курсором один быстро сменяется другим -->
-            <Border x:Name="Base" Background="{TemplateBinding Background}"
-                    CornerRadius="{Binding (controls:Appearance.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"/>
+            <!-- Скругление не больше половины высоты кнопки: края — ровные полукруги, а не овал -->
+            <Border x:Name="Base" Background="{TemplateBinding Background}">
+                <Border.CornerRadius>
+                    <MultiBinding Converter="{x:Static controls:PillRadiusConverter.Instance}">
+                        <Binding Path="(controls:Appearance.CornerRadius)" RelativeSource="{RelativeSource TemplatedParent}"/>
+                        <Binding Path="ActualHeight" ElementName="Root"/>
+                    </MultiBinding>
+                </Border.CornerRadius>
+            </Border>
             <Border x:Name="Hover" Opacity="0"
                     Background="{Binding (controls:Appearance.HoverBrush), RelativeSource={RelativeSource TemplatedParent}}"
-                    CornerRadius="{Binding (controls:Appearance.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    CornerRadius="{Binding CornerRadius, ElementName=Base}"/>
             <Border BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="{Binding (controls:Appearance.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+                    CornerRadius="{Binding CornerRadius, ElementName=Base}"
                     Padding="{TemplateBinding Padding}">
                 <Grid HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
