@@ -30,44 +30,6 @@ public sealed class DeviceOutputTests
         Assert.Equal(3, sent);
     }
 
-    [Fact]
-    public void LedTestHoldsEffectFramesAndReturnsThemAfterwards()
-    {
-        var device = new RecordingLed("a");
-        using var output = new DeviceOutput(device, isEnabled: true);
-
-        var effect = new RgbColor(255, 0, 0);
-        var test = new RgbColor(0, 0, 255);
-        var later = new RgbColor(0, 255, 0);
-
-        output.Submit(OutputFrame.Solid(effect, 100));
-        WaitForColor(device, effect);
-
-        // Во время теста кадры эффекта не перебивают тестовые
-        output.BeginTest();
-        output.SubmitTest(OutputFrame.Solid(test, 100));
-        WaitForColor(device, test);
-
-        output.Submit(OutputFrame.Solid(later, 100));
-        Thread.Sleep(200);
-
-        Assert.Equal(test, device.LastColor);
-
-        // После теста устройство показывает последний кадр эффекта
-        output.EndTest();
-        WaitForColor(device, later);
-    }
-
-    private static void WaitForColor(RecordingLed device, RgbColor color)
-    {
-        var deadline = DateTime.UtcNow + WaitLimit;
-
-        while (device.LastColor != color && DateTime.UtcNow < deadline)
-            Thread.Sleep(5);
-
-        Assert.Equal(color, device.LastColor);
-    }
-
     /// <summary>
     /// Кладёт один и тот же кадр три раза, каждый раз дожидаясь, пока ящик опустеет. Возвращает, сколько кадров ушло.
     /// </summary>
@@ -101,35 +63,5 @@ public sealed class DeviceOutputTests
         }
 
         public override bool CanSkipSameFrames => false;
-    }
-
-    /// <summary>
-    /// Устройство, которое запоминает последний показанный цвет.
-    /// </summary>
-    private sealed class RecordingLed : FakeLed
-    {
-        private readonly object _sync = new();
-        private RgbColor _lastColor;
-
-        public RecordingLed(string id) : base(id)
-        {
-        }
-
-        public RgbColor LastColor
-        {
-            get
-            {
-                lock (_sync)
-                    return _lastColor;
-            }
-        }
-
-        public override Task SetColorAsync(RgbColor color, int brightness, CancellationToken ct = default)
-        {
-            lock (_sync)
-                _lastColor = color;
-
-            return Task.CompletedTask;
-        }
     }
 }

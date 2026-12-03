@@ -56,14 +56,6 @@ public sealed partial class MainViewModel : ObservableObject
         Devices = new DevicesViewModel(_deviceManager, _frameLoop, Settings.ScheduleSave, OpenDevice);
         Lighting = new DeviceLightingViewModel(config, _deviceManager, _frameLoop, _sources, OnLightingEdited);
         Monitors = new MonitorsViewModel(config, _deviceManager, OnContentChanged);
-        LedTest = new LedTestViewModel(_deviceManager);
-
-        // ВРЕМЕННО: тест диодов заканчивается, когда уходят с его вкладки журнала
-        Settings.Log.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(DeviceLogViewModel.IsLedTest) && !Settings.Log.IsLedTest)
-                LedTest.Stop();
-        };
 
         Settings.PropertyChanged += OnSettingsChanged;
         _deviceManager.DevicesChanged += OnDevicesChanged;
@@ -160,11 +152,6 @@ public sealed partial class MainViewModel : ObservableObject
     public DeviceLightingViewModel Lighting { get; }
 
     public MonitorsViewModel Monitors { get; }
-
-    /// <summary>
-    /// ВРЕМЕННАЯ вкладка журнала «Тест диодов».
-    /// </summary>
-    public LedTestViewModel LedTest { get; }
 
     /// <summary>
     /// Сообщает, видно ли окно: живые цвета и превью считаются, только пока на них можно посмотреть.
@@ -606,10 +593,6 @@ public sealed partial class MainViewModel : ObservableObject
         // Мониторы и устройства могли подключить или отключить, пока страница была закрыта
         if (value == AppPage.Monitors)
             Monitors.Refresh();
-
-        // ВРЕМЕННО: из настроек ушли — тест диодов закончен, на ленте снова её эффект
-        if (value != AppPage.Settings)
-            LedTest.Stop();
 
         // Раздел открывается поверх колонок: устройство в средней колонке остаётся открытым
         OnPropertyChanged(nameof(IsOverlayOpen));
