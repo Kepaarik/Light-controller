@@ -589,6 +589,32 @@ public sealed class ProfileSceneViewModelTests
     }
 
     [Fact]
+    public void SceneTileOpensItsSettings()
+    {
+        UiThread.Invoke(() =>
+        {
+            var config = ConfigWithDevices("a");
+
+            config.SaveProfile("Вечер");
+            config.SaveProfile("Утро");
+
+            var vm = new MainViewModel(config);
+
+            try
+            {
+                vm.EditProfileCommand.Execute(vm.Profiles[1]);
+
+                Assert.Equal(AppPage.Profiles, vm.SelectedPage);
+                Assert.Same(vm.Profiles[1], vm.SelectedProfile);
+            }
+            finally
+            {
+                vm.Shutdown();
+            }
+        });
+    }
+
+    [Fact]
     public void RingShowsAndChangesSceneEffectOfDeviceInScene()
     {
         UiThread.Invoke(() =>

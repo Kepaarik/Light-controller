@@ -191,8 +191,6 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE710;"
                                         ToolTip="Сохранить то, что играет сейчас, новой сценой" Command="{Binding NewProfileCommand}"/>
-                                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Изменить сцены"
-                                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
@@ -214,7 +212,8 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="vm:ProfileOption">
-                                        <Button Margin="0,0,8,8" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                        <Grid Margin="0,0,8,8">
+                                        <Button Cursor="Hand" FocusVisualStyle="{x:Null}"
                                                 Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding}">
                                             <Button.Template>
@@ -250,6 +249,13 @@
                                                 </StackPanel>
                                             </StackPanel>
                                         </Button>
+
+                                        <!-- Настройки этой сцены: значок в углу плитки, щелчок по самой плитке применяет сцену -->
+                                        <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Настроить сцену"
+                                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4"
+                                                Command="{Binding DataContext.EditProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"/>
+                                        </Grid>
                                         <!-- Полоса сцены — свой градиент у каждой из четырёх подряд -->
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="1">
@@ -302,8 +308,19 @@
         <Border Grid.Row="1" Background="{DynamicResource WindowBrush}"
                 Visibility="{Binding IsOverlayOpen, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
             <DockPanel>
-                <Button DockPanel.Dock="Top" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="38,0,0,0"
-                        controls:Appearance.Icon="&#xE72B;" Content="Назад" Command="{Binding CloseOverlayCommand}"/>
+                <!-- В настройках «Назад» не нужен: на главный экран ведёт «Подсветка» в их боковой панели -->
+                <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="38,0,0,0"
+                        controls:Appearance.Icon="&#xE72B;" Content="Назад" Command="{Binding CloseOverlayCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static vm:AppPage.Settings}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
 
                 <!-- Страница, которая становится видимой, плавно проявляется -->
                 <Grid>

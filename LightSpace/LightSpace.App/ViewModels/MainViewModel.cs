@@ -94,6 +94,19 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Открывает настройки сцены profile: страница сцен с этой сценой.
+    /// </summary>
+    [RelayCommand]
+    private void EditProfile(ProfileOption? profile)
+    {
+        if (profile == null)
+            return;
+
+        SelectedProfile = profile;
+        SelectedPage = AppPage.Profiles;
+    }
+
+    /// <summary>
     /// Закрывает раздел поверх колонок: снова видно открытое устройство.
     /// </summary>
     [RelayCommand]

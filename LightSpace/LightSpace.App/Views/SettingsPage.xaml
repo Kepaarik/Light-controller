@@ -55,7 +55,8 @@
             <!-- Заголовок страницы; справа — что журнал пишется всегда -->
             <DockPanel>
                 <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="{DynamicResource ControlBrush}"
-                        CornerRadius="{StaticResource RadiusPill}" Padding="12,6">
+                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusPill}}"
+                        Padding="12,6">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center"
                                  Margin="{StaticResource GapRight8}"/>
