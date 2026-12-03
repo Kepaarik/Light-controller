@@ -5,7 +5,6 @@ namespace LightSpace.App.ViewModels;
 /// </summary>
 public enum AppPage
 {
-    Devices,
     Monitors,
 
     /// <summary>

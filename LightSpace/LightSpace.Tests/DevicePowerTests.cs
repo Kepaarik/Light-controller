@@ -259,7 +259,7 @@ public sealed class DevicePowerTests
             try
             {
                 vm.SetDeviceOn("b", false);
-                vm.SelectedPage = AppPage.Devices;
+                vm.SelectedPage = AppPage.Settings;
                 UiThread.ShowOffscreen(window);
 
                 var page = UiThread.Descendants<DevicesPage>(window).Single();

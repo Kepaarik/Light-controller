@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
              xmlns:controls="clr-namespace:LightSpace.App.Controls"
+             xmlns:views="clr-namespace:LightSpace.App.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
 
@@ -94,6 +95,10 @@
                              TextChanged="OnLogTextChanged"/>
                 </StackPanel>
             </Border>
+
+            <!-- ВРЕМЕННО: бывшая страница «Устройства» — забыть устройство, ключ Tuya, возможности и диагностика -->
+            <views:DevicesPage DataContext="{Binding DataContext.Devices, RelativeSource={RelativeSource AncestorType=Window}}"
+                               Margin="{StaticResource GapTop24}"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

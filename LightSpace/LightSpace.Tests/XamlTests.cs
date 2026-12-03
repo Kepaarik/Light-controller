@@ -31,7 +31,7 @@ public sealed class XamlTests
             {
                 UiThread.ShowOffscreen(window);
 
-                foreach (var page in new[] { AppPage.Devices, AppPage.Monitors, AppPage.Profiles, AppPage.Settings })
+                foreach (var page in new[] { AppPage.Monitors, AppPage.Profiles, AppPage.Settings })
                 {
                     vm.SelectedPage = page;
                     vm.Devices.SelectedItem = connected;
@@ -72,7 +72,7 @@ public sealed class XamlTests
         // Проверка самой проверки: привязка к несуществующему свойству должна попасть в ошибки
         var errors = UiThread.InvokeCollectingBindingErrors(() =>
         {
-            var text = new TextBlock { DataContext = new PageOption(AppPage.Devices, "Устройства", "") };
+            var text = new TextBlock { DataContext = new PageOption(AppPage.Monitors, "Мониторы", "") };
             var window = new Window { Content = text, Width = 200, Height = 200 };
 
             text.SetBinding(TextBlock.TextProperty, "НетТакогоСвойства");
@@ -100,7 +100,7 @@ public sealed class XamlTests
 
             try
             {
-                vm.SelectedPage = AppPage.Devices;
+                vm.SelectedPage = AppPage.Settings;
                 vm.Devices.SelectedItem = vm.Devices.Items[0];
                 UiThread.ShowOffscreen(window);
 
@@ -141,7 +141,7 @@ public sealed class XamlTests
             try
             {
                 vm.SetDeviceIcon("a", DeviceIcons.All[3]);
-                vm.SelectedPage = AppPage.Devices;
+                vm.SelectedPage = AppPage.Settings;
                 UiThread.ShowOffscreen(window);
 
                 var page = UiThread.Descendants<DevicesPage>(window).Single();

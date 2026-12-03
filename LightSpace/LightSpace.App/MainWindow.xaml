@@ -70,8 +70,6 @@
                                        IsOpen="{Binding IsChecked, ElementName=MenuOpener, Mode=TwoWay}">
                                     <Border Style="{StaticResource FlyoutCard}" MinWidth="{StaticResource FlyoutMinWidth}">
                                         <StackPanel>
-                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE772;" Content="Устройства"
-                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Devices}" Click="OnMenuItemClick"/>
                                             <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
                                                     Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}" Click="OnMenuItemClick"/>
                                             <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Сцены"
@@ -309,8 +307,6 @@
 
                 <!-- Страница, которая становится видимой, плавно проявляется -->
                 <Grid>
-                    <views:DevicesPage DataContext="{Binding Devices}" controls:PageTransition.IsEnabled="True"
-                                       Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Devices}"/>
                     <views:MonitorsPage DataContext="{Binding Monitors}" controls:PageTransition.IsEnabled="True"
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Monitors}"/>
                     <views:ProfilesPage controls:PageTransition.IsEnabled="True"

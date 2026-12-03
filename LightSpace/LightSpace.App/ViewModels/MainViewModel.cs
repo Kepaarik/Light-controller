@@ -112,7 +112,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<PageOption> Pages { get; } = new PageOption[]
     {
-        new(AppPage.Devices, "Устройства", ""),
         new(AppPage.Monitors, "Мониторы", ""),
         new(AppPage.Profiles, "Профили", "")
     };
