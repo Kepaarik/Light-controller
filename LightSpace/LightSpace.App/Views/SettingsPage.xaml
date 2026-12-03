@@ -11,10 +11,23 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PaddingPage}">
-            <TextBlock Text="Настройки" Style="{StaticResource PageTitle}"/>
-            <TextBlock Text="Подсветка, запуск и версия приложения" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+            <!-- Заголовок страницы; справа — что журнал пишется всегда -->
+            <DockPanel>
+                <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="{DynamicResource ControlBrush}"
+                        CornerRadius="{StaticResource RadiusPill}" Padding="12,6">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center"
+                                 Margin="{StaticResource GapRight8}"/>
+                        <TextBlock Text="Запись включена" Style="{StaticResource Caption}" Foreground="{DynamicResource TextBrush}"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel>
+                    <TextBlock Text="Настройки" Style="{StaticResource DisplayTitle}"/>
+                    <TextBlock Text="Программа и журнал событий" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                </StackPanel>
+            </DockPanel>
 
-            <!-- Найдена новая версия: заметная плашка над карточками, а не только строка в «О приложении» -->
+            <!-- Найдена новая версия: заметная плашка над колонками, а не только строка в «О приложении» -->
             <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
                     Padding="{StaticResource PaddingBanner}" Margin="{StaticResource GapTop24}"
                     Visibility="{Binding HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
@@ -26,79 +39,103 @@
                 </DockPanel>
             </Border>
 
-            <!-- Карточки колонками, сколько влезает по ширине окна. Сначала то, чем пользуются чаще, — подсветка;
-                 дальше запуск и версия -->
-            <controls:CardColumnsPanel MinColumnWidth="{StaticResource SettingsCardMinWidth}" Margin="{StaticResource GapTop24}">
-            <!-- Подсветка -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Подсветка" Style="{StaticResource CardTitle}"/>
-                    <CheckBox IsChecked="{Binding LightingEnabled}">
-                        <StackPanel>
-                            <TextBlock Text="Подсветка включена" Style="{StaticResource Body}"/>
-                            <TextBlock Text="Выключает свет на всех устройствах сразу; то же есть в меню значка в трее"
-                                       Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
-                        </StackPanel>
-                    </CheckBox>
+            <!-- Две колонки: слева параметры программы, справа журнал; между ними тонкая линия -->
+            <Grid Margin="{StaticResource GapTop24}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MinWidth="320"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="3*"/>
+                </Grid.ColumnDefinitions>
 
-                    <controls:ValueSlider Label="Общая яркость" Unit="%" Minimum="0" Maximum="100" Step="1" Margin="{StaticResource GapTop16}"
-                                          Value="{Binding DataContext.MasterBrightness, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                    <TextBlock Text="Приглушает все устройства разом, их собственная яркость не меняется"
-                               Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"/>
-                </StackPanel>
-            </Border>
-
-            <!-- Приложение -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Запуск" Style="{StaticResource CardTitle}"/>
-                    <CheckBox IsChecked="{Binding StartWithWindows}">
-                        <StackPanel>
-                            <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Body}"/>
-                            <TextBlock Text="Light Space стартует сразу в трей, без окна" Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
-                        </StackPanel>
-                    </CheckBox>
-                    <TextBlock Text="Свернуть — окно прячется в трей, подсветка продолжает работать. Закрыть — приложение завершается."
-                               Style="{StaticResource Hint}" Margin="{StaticResource GapTop16}"/>
-                </StackPanel>
-            </Border>
-
-            <!-- О приложении: версия; найденное обновление — в плашке наверху страницы -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="О приложении" Style="{StaticResource CardTitle}"/>
-                    <TextBlock Text="{Binding VersionText}" Style="{StaticResource Body}"/>
-                </StackPanel>
-            </Border>
-            </controls:CardColumnsPanel>
-
-            <!-- Журнал для разбора неполадок: пишется всегда; вкладки приложения, поиска и каждого устройства -->
-            <Border Style="{StaticResource Card}" Margin="{StaticResource GapTop16}">
-                <StackPanel>
-                    <TextBlock Text="Журнал" Style="{StaticResource CardTitle}"/>
-                    <TextBlock Text="Пишется всегда: сообщения приложения, поиск устройств и у каждого устройства своя вкладка — подключение, ошибки и каждая ушедшая на него команда. Всё целиком — в файле log.txt в папке журнала."
-                               Style="{StaticResource Hint}"/>
-
-                    <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"
-                             DisplayMemberPath="Name" Margin="{StaticResource GapTop16}"/>
-
-                    <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTop16}">
-                        <Button Content="Скопировать" controls:Appearance.Icon="&#xE8C8;" Command="{Binding Log.CopyCommand}"/>
-                        <Button Content="Открыть папку" controls:Appearance.Icon="&#xE838;" Command="{Binding Log.OpenFolderCommand}"
-                                Style="{StaticResource GhostButton}" Margin="{StaticResource GapLeft8}"/>
-                        <Button Content="Очистить" Command="{Binding Log.ClearCommand}" Style="{StaticResource DangerButton}" Margin="{StaticResource GapLeft8}"/>
+                <!-- Программа -->
+                <StackPanel Margin="0,0,32,0">
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource GapBottom16}">
+                        <TextBlock Text="&#xE9E9;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentBrush}"
+                                   VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
+                        <TextBlock Text="Программа" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
                     </StackPanel>
 
+                    <!-- Подсветка -->
+                    <TextBlock Text="ПОДСВЕТКА" Style="{StaticResource Eyebrow}"/>
+                    <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                        <CheckBox IsChecked="{Binding LightingEnabled}">
+                            <StackPanel>
+                                <TextBlock Text="Подсветка включена" Style="{StaticResource Body}"/>
+                                <TextBlock Text="Выключает свет на всех устройствах сразу; то же есть в меню значка в трее"
+                                           Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                    <Border Style="{StaticResource SettingRow}">
+                        <StackPanel>
+                            <controls:ValueSlider Label="Общая яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
+                                                  Value="{Binding DataContext.MasterBrightness, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            <TextBlock Text="Приглушает все устройства разом, их собственная яркость не меняется"
+                                       Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Запуск -->
+                    <TextBlock Text="ЗАПУСК" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                    <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                        <CheckBox IsChecked="{Binding StartWithWindows}">
+                            <StackPanel>
+                                <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Body}"/>
+                                <TextBlock Text="Light Space стартует сразу в трей, без окна" Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                    <Border Style="{StaticResource SettingRow}">
+                        <TextBlock Text="Свернуть — окно прячется в трей, подсветка продолжает работать. Закрыть — приложение завершается."
+                                   Style="{StaticResource Hint}"/>
+                    </Border>
+
+                    <!-- О приложении: версия; найденное обновление — в плашке наверху страницы -->
+                    <TextBlock Text="О ПРИЛОЖЕНИИ" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                    <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
+
+                <Border Grid.Column="1" Width="{StaticResource StrokeWidth}" Background="{DynamicResource BorderBrush}"/>
+
+                <!-- Журнал для разбора неполадок: пишется всегда; вкладки приложения, поиска и каждого устройства -->
+                <DockPanel Grid.Column="2" Margin="32,0,0,0">
+                    <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom16}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE8C8;" ToolTip="Скопировать вкладку"
+                                    Command="{Binding Log.CopyCommand}"/>
+                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE838;" ToolTip="Открыть папку журнала"
+                                    Command="{Binding Log.OpenFolderCommand}"/>
+                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Очистить"
+                                    Command="{Binding Log.ClearCommand}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Foreground="{DynamicResource SuccessBrush}"
+                                       VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
+                            <TextBlock Text="Логи" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
+                               Text="Сообщения приложения, поиск устройств и у каждого устройства своя вкладка — подключение, ошибки и каждая ушедшая на него команда. Всё целиком — в файле log.txt в папке журнала."/>
+
+                    <ListBox DockPanel.Dock="Top" Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"
+                             DisplayMemberPath="Name" Margin="{StaticResource GapTop16}"/>
+
+                    <TextBlock DockPanel.Dock="Bottom" Text="Последние события снизу" Style="{StaticResource Caption}"
+                               Margin="{StaticResource GapTop8}"/>
+
                     <TextBox Text="{Binding Log.Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap"
-                             FontFamily="Consolas" Height="320" Margin="{StaticResource GapTop16}"
+                             FontFamily="Consolas" Height="420" Margin="{StaticResource GapTop16}"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                              TextChanged="OnLogTextChanged"/>
-                </StackPanel>
-            </Border>
+                </DockPanel>
+            </Grid>
 
             <!-- ВРЕМЕННО: бывшая страница «Устройства» — забыть устройство, ключ Tuya, возможности и диагностика -->
             <views:DevicesPage DataContext="{Binding DataContext.Devices, RelativeSource={RelativeSource AncestorType=Window}}"
-                               Margin="{StaticResource GapTop24}"/>
+                               Margin="0,40,0,0"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
