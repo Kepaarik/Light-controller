@@ -9,7 +9,48 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <Grid Margin="{StaticResource LayerMargin}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Боковая панель как на главном экране: название, разделы, внизу — журнал текущего сеанса -->
+        <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}"
+                DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
+                    <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
+                    <TextBlock Text="Управление подсветкой ПК" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Style="{StaticResource Divider}" Margin="{StaticResource GapBottom16}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentBrush}"
+                                   Margin="{StaticResource GapRight8}"/>
+                        <TextBlock Text="Текущий сеанс" Style="{StaticResource BodyStrong}"/>
+                    </StackPanel>
+                    <TextBlock Text="Журнал действий приложения" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                </StackPanel>
+
+                <!-- Разделы: «Подсветка» возвращает к колонкам, текущий раздел подсвечен -->
+                <StackPanel>
+                    <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE781;" Content="Подсветка"
+                            HorizontalAlignment="Stretch" Command="{Binding CloseOverlayCommand}"/>
+                    <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
+                            HorizontalAlignment="Stretch" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
+                    <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Сцены"
+                            HorizontalAlignment="Stretch" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
+                    <Border Background="{DynamicResource SelectedBrush}" CornerRadius="{StaticResource RadiusControl}" Margin="{StaticResource GapTop4}">
+                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
+                                HorizontalAlignment="Stretch" IsHitTestVisible="False"/>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PaddingPage}">
             <!-- Заголовок страницы; справа — что журнал пишется всегда -->
             <DockPanel>
@@ -138,4 +179,5 @@
                                Margin="0,40,0,0"/>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </UserControl>
