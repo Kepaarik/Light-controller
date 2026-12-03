@@ -97,17 +97,14 @@
                         </Ellipse.Style>
                     </Ellipse>
 
-                    <!-- Кольцо меняет главный цвет того, что играет; у чего цвета нет — кольцо приглушено -->
+                    <!-- Кольцо всегда показывает и меняет главный цвет того, что играет, и в сцене тоже; у чего цвета нет — кольцо не крутится -->
                     <controls:HueRing Hue="{Binding Hue}" ThumbBrush="Transparent" ThumbStroke="{DynamicResource WindowBrush}"
                                       HoleBrush="{DynamicResource CardBrush}"
                                       MinWidth="{StaticResource HueRingMinSize}" MinHeight="{StaticResource HueRingMinSize}"
-                                      IsEnabled="{Binding HasMainColor}" ToolTip="Оттенок главного цвета">
+                                      IsHitTestVisible="{Binding HasMainColor}" ToolTip="Оттенок главного цвета">
                         <controls:HueRing.Style>
                             <Style TargetType="controls:HueRing">
                                 <Style.Triggers>
-                                    <Trigger Property="IsEnabled" Value="False">
-                                        <Setter Property="Opacity" Value="0.3"/>
-                                    </Trigger>
                                     <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
                                         <Setter Property="Opacity" Value="0.3"/>
                                     </DataTrigger>

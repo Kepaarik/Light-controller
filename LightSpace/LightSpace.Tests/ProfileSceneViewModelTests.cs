@@ -1,6 +1,7 @@
 using LightSpace.App.ViewModels;
 using LightSpace.Core.Config;
 using LightSpace.Engine;
+using LightSpace.Engine.Effects;
 
 namespace LightSpace.Tests;
 
@@ -579,6 +580,46 @@ public sealed class ProfileSceneViewModelTests
                 Assert.Equal("b", Assert.Single(config.Scene!.Devices).DeviceId);
                 Assert.Equal(2, config.Profiles[0].Scene!.Devices.Count);
                 Assert.False(vm.Profiles[0].IsActive);
+            }
+            finally
+            {
+                vm.Shutdown();
+            }
+        });
+    }
+
+    [Fact]
+    public void RingShowsAndChangesSceneEffectOfDeviceInScene()
+    {
+        UiThread.Invoke(() =>
+        {
+            var config = ConfigWithDevices("a", "b");
+
+            config.SaveProfile("Вечер");
+
+            var vm = new MainViewModel(config);
+
+            try
+            {
+                var scene = vm.Profiles[0].Scene;
+
+                vm.Profiles[0].OpenSceneCommand.Execute(null);
+                scene.Editor.SelectedTile = scene.Editor.Tiles.First(t => t.Definition.Id == EffectLibrary.Solid.Id);
+                vm.ApplyProfileCommand.Execute(vm.Profiles[0]);
+                vm.SelectedDeviceId = "a";
+
+                // В середине кольца — эффект сцены, кольцо крутится
+                Assert.Equal(EffectLibrary.Solid.Title, vm.Lighting.PlayingTitle);
+                Assert.True(vm.Lighting.HasMainColor);
+
+                var own = config.DeviceLighting.Single(l => l.DeviceId == "a").Content.Clone();
+
+                vm.Lighting.Hue = 200;
+
+                // Поменялся цвет эффекта сцены, своя подсветка устройства прежняя
+                Assert.InRange(vm.Lighting.Hue, 199, 201);
+                Assert.Equal(System.Text.Json.JsonSerializer.Serialize(own),
+                    System.Text.Json.JsonSerializer.Serialize(config.DeviceLighting.Single(l => l.DeviceId == "a").Content));
             }
             finally
             {
