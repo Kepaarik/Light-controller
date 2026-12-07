@@ -257,9 +257,14 @@ public sealed partial class MainViewModel : ObservableObject
         var profile = NewProfileOption(_config.SaveProfile($"Профиль {Profiles.Count + 1}"));
 
         Profiles.Add(profile);
+        Lighting.RefreshSummaries();
         OnPropertyChanged(nameof(HasProfiles));
         SetActiveProfile(profile);
         SelectedProfile = profile;
+
+        // Новая сцена сразу открывается для правки, в том числе с главного экрана
+        SelectedPage = AppPage.Profiles;
+
         Settings.ScheduleSave();
     }
 
@@ -326,6 +331,10 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnProfileEdited()
     {
         SetActiveProfile(null);
+
+        // В сцену могли добавить или убрать устройство, сцену могли переименовать
+        Lighting.RefreshSummaries();
+
         Settings.ScheduleSave();
     }
 
@@ -352,6 +361,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         _config.Profiles.Remove(profile.Settings);
         Profiles.Remove(profile);
+        Lighting.RefreshSummaries();
 
         if (SelectedProfile == profile)
             SelectedProfile = Profiles.FirstOrDefault();

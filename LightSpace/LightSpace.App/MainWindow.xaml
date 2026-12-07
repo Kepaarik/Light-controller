@@ -197,7 +197,7 @@
                         </DockPanel>
 
                         <ScrollViewer MaxHeight="232" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding Profiles}" AlternationCount="4">
+                            <ItemsControl ItemsSource="{Binding Profiles}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <UniformGrid Columns="2"/>
@@ -226,14 +226,8 @@
                                                 </ControlTemplate>
                                             </Button.Template>
                                             <StackPanel>
-                                                <Border x:Name="Stripe" Height="{StaticResource SceneStripeHeight}" CornerRadius="13,13,0,0">
-                                                    <Border.Background>
-                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#B488FF" Offset="0"/>
-                                                            <GradientStop Color="#00B4B0" Offset="1"/>
-                                                        </LinearGradientBrush>
-                                                    </Border.Background>
-                                                </Border>
+                                                <!-- Полоса — цвет, который в сцене преобладает -->
+                                                <Border Height="{StaticResource SceneStripeHeight}" CornerRadius="13,13,0,0" Background="{Binding SceneBrush}"/>
                                                 <StackPanel Margin="12,8,12,10">
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
                                                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
@@ -243,45 +237,16 @@
                                             </StackPanel>
                                         </Button>
 
-                                        <!-- Настройки этой сцены: значок в углу плитки, щелчок по самой плитке применяет сцену -->
-                                        <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Настроить сцену"
-                                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4"
-                                                Command="{Binding DataContext.EditProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding}"/>
+                                        <!-- Настройки и удаление этой сцены: значки в углу плитки, щелчок по самой плитке применяет сцену -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4">
+                                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить сцену"
+                                                    Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Настроить сцену"
+                                                    Command="{Binding DataContext.EditProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </StackPanel>
                                         </Grid>
-                                        <!-- Полоса сцены — свой градиент у каждой из четырёх подряд -->
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="1">
-                                                <Setter TargetName="Stripe" Property="Background">
-                                                    <Setter.Value>
-                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#FF7A1A" Offset="0"/>
-                                                            <GradientStop Color="#D9481A" Offset="1"/>
-                                                        </LinearGradientBrush>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="2">
-                                                <Setter TargetName="Stripe" Property="Background">
-                                                    <Setter.Value>
-                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#4AA8FF" Offset="0"/>
-                                                            <GradientStop Color="#E04A5A" Offset="1"/>
-                                                        </LinearGradientBrush>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="3">
-                                                <Setter TargetName="Stripe" Property="Background">
-                                                    <Setter.Value>
-                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                            <GradientStop Color="#2EA0FF" Offset="0"/>
-                                                            <GradientStop Color="#5A6BFF" Offset="1"/>
-                                                        </LinearGradientBrush>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

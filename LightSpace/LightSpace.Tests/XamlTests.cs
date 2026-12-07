@@ -159,7 +159,7 @@ public sealed class XamlTests
 
                 Assert.Same(vm.Profiles[0].Scene, editor.DataContext);
                 Assert.False(build.IsVisible);
-                Assert.Contains(UiThread.Descendants<Button>(page), b => b.Content as string == "Удалить сцену" && b.IsVisible);
+                Assert.Contains(UiThread.Descendants<Button>(page), b => b.ToolTip as string == "Удалить сцену" && b.IsVisible);
                 Assert.Contains(UiThread.Descendants<SceneCanvas>(editor), c => c.IsVisible);
 
                 // Выбранное на холсте устройство: видны поворот, размер и выход из сцены

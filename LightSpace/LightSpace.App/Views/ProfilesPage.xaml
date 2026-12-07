@@ -56,6 +56,9 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                         DataContext="{Binding SelectedProfile}"
                         Visibility="{Binding DataContext.HasSelectedProfile, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" Margin="{StaticResource GapRight8}"
+                        ToolTip="Удалить сцену" CommandParameter="{Binding}"
+                        Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                 <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE72C;" Margin="{StaticResource GapRight8}"
                         ToolTip="Записать текущую подсветку" CommandParameter="{Binding}"
                         Command="{Binding DataContext.UpdateProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
@@ -92,7 +95,7 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" ItemContainerStyle="{StaticResource SceneTile}"
-                             Background="Transparent" BorderThickness="0" AlternationCount="4">
+                             Background="Transparent" BorderThickness="0">
                         <ListBox.Template>
                             <ControlTemplate TargetType="ListBox">
                                 <ItemsPresenter/>
@@ -106,14 +109,8 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="vm:ProfileOption">
                                 <StackPanel>
-                                    <Border x:Name="Stripe" Height="56" CornerRadius="{StaticResource RadiusSmall}">
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="#B488FF" Offset="0"/>
-                                                <GradientStop Color="#00B4B0" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
-                                    </Border>
+                                    <!-- Полоса — цвет, который в сцене преобладает, как на главном экране -->
+                                    <Border Height="56" CornerRadius="{StaticResource RadiusSmall}" Background="{Binding SceneBrush}"/>
                                     <DockPanel Margin="0,10,0,0">
                                         <!-- Сцена, которая сейчас играет -->
                                         <TextBlock DockPanel.Dock="Right" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12"
@@ -127,39 +124,6 @@
                                         </StackPanel>
                                     </DockPanel>
                                 </StackPanel>
-                                <!-- Полоса сцены — свой градиент у каждой из четырёх подряд, как на главном экране -->
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="1">
-                                        <Setter TargetName="Stripe" Property="Background">
-                                            <Setter.Value>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                    <GradientStop Color="#FF7A1A" Offset="0"/>
-                                                    <GradientStop Color="#D9481A" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="2">
-                                        <Setter TargetName="Stripe" Property="Background">
-                                            <Setter.Value>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                    <GradientStop Color="#4AA8FF" Offset="0"/>
-                                                    <GradientStop Color="#E04A5A" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="3">
-                                        <Setter TargetName="Stripe" Property="Background">
-                                            <Setter.Value>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                    <GradientStop Color="#2EA0FF" Offset="0"/>
-                                                    <GradientStop Color="#5A6BFF" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
@@ -251,15 +215,6 @@
                         <ListBoxItem Content="Сцена"/>
                         <ListBoxItem Content="Устройство"/>
                     </ListBox>
-
-                    <!-- Удалить сцену — внизу и отдельно, чтобы не нажать случайно -->
-                    <StackPanel DockPanel.Dock="Bottom"
-                                Visibility="{Binding HasEditedDevice, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
-                        <Border Style="{StaticResource Divider}" Margin="0,12,0,8"/>
-                        <Button Style="{StaticResource GhostButton}" Content="Удалить сцену" controls:Appearance.Icon="&#xE74D;"
-                                HorizontalAlignment="Left" CommandParameter="{Binding}"
-                                Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                    </StackPanel>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <Grid>

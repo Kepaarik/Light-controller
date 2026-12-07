@@ -42,7 +42,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     // Открытая вкладка типа содержимого; null — та, что играет
     private ContentKindOption? _viewedKind;
 
-    // Цвет эффекта и музыки, которые открытое устройство играет в сцене: через них кольцо оттенка меняет сцену
+    // Цвет эффекта и музыки, которые открытое устройство играет в сцене: по ним кольцо оттенка показывает цвет сцены
     private readonly EffectEditorViewModel _sceneEditor;
     private readonly MusicEditorViewModel _sceneMusic;
 
@@ -219,20 +219,11 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
             if (value is not { } color || _lighting == null)
                 return;
 
-            // Устройство играет сцену: меняется цвет того, что оно в ней играет
-            if (SceneContent is { } scene)
+            // Устройство играет сцену: кольцо только показывает её цвет, менять цвет можно после «Убрать из сцены».
+            // Кольцо и ползунок возвращаются к цвету сцены
+            if (SceneContent != null)
             {
-                if (scene.Kind == ContentKind.Effect)
-                {
-                    if (_sceneEditor.Parameters.OfType<ColorParameterViewModel>().FirstOrDefault() is { } sceneParameter)
-                        sceneParameter.Color = color;
-                }
-                else if (scene.Kind == ContentKind.Music)
-                {
-                    _sceneMusic.IsSingleColor = true;
-                    _sceneMusic.Color = color;
-                }
-
+                OnMainColorChanged();
                 return;
             }
 
@@ -601,18 +592,20 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Подписи устройств в списке: что на каждом играет и с какой яркостью.
+    /// Подписи устройств в списке: сцены, в которых стоит каждое устройство.
     /// </summary>
-    private void RefreshSummaries()
+    public void RefreshSummaries()
     {
         foreach (var device in Devices)
         {
-            var lighting = _config.DeviceLighting.FirstOrDefault(l => l.DeviceId == device.Id);
+            // Под устройством — сцены, в которых оно стоит
+            var scenes = _config.Profiles
+                .Where(p => p.Scene?.Devices.Any(d => d.DeviceId == device.Id) == true)
+                .Select(p => p.Name);
 
             device.Summary = !device.IsConnected ? device.StatusTitle
                 : !device.IsOn ? "Выкл"
-                : lighting == null ? ""
-                : $"{ContentTitle(lighting.Content, device.Id)} · {lighting.Brightness}%";
+                : string.Join(", ", scenes);
         }
     }
 

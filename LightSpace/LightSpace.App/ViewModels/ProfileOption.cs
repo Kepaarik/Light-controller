@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LightSpace.Core;
 using LightSpace.Core.Config;
 using LightSpace.Engine;
+using LightSpace.Engine.Effects;
 using LightSpace.Engine.Sources;
 
 namespace LightSpace.App.ViewModels;
@@ -215,6 +218,7 @@ public sealed partial class ProfileOption : ObservableObject
         EditedDevice = added;
 
         OnPropertyChanged(nameof(DevicesText));
+        OnPropertyChanged(nameof(SceneBrush));
         OnPropertyChanged(nameof(SummaryText));
         _changed();
     }
@@ -239,6 +243,75 @@ public sealed partial class ProfileOption : ObservableObject
     /// Сколько устройств помнит профиль.
     /// </summary>
     public string DevicesText => $"Устройств: {Settings.DeviceLighting.Count}";
+
+    /// <summary>
+    /// Полоса плитки сцены: цвет, который в сцене преобладает; радуга — у того, что в сцене играет, своего цвета нет.
+    /// </summary>
+    public Brush SceneBrush
+    {
+        get
+        {
+            Brush brush = SceneColor() is { } color
+                ? new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B))
+                : new LinearGradientBrush(new GradientStopCollection
+                {
+                    new(Color.FromRgb(0xFF, 0x4D, 0x4D), 0),
+                    new(Color.FromRgb(0xFF, 0xD2, 0x3F), 0.25),
+                    new(Color.FromRgb(0x3F, 0xE0, 0x7A), 0.5),
+                    new(Color.FromRgb(0x3F, 0x9C, 0xFF), 0.75),
+                    new(Color.FromRgb(0xB4, 0x5C, 0xFF), 1)
+                }, 0);
+
+            brush.Freeze();
+
+            return brush;
+        }
+    }
+
+    /// <summary>
+    /// Самый частый главный цвет среди того, что играют устройства сцены; без сцены — устройства профиля.
+    /// </summary>
+    private RgbColor? SceneColor()
+    {
+        var contents = Settings.Scene is { } scene
+            ? scene.Devices.Select(d => scene.PlayedOwnEffect(d) ?? scene.Effect).DefaultIfEmpty(scene.Effect)
+            : Settings.DeviceLighting.Select(l => l.Content);
+
+        return contents
+            .Select(MainColorOf)
+            .OfType<RgbColor>()
+            .GroupBy(c => c)
+            .OrderByDescending(g => g.Count())
+            .Select(g => (RgbColor?)g.Key)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Главный цвет содержимого: первый цвет эффекта, цвет музыки или встроенного эффекта одним цветом; null — своего
+    /// цвета нет.
+    /// </summary>
+    private static RgbColor? MainColorOf(ContentConfig content)
+    {
+        switch (content.Kind)
+        {
+            case ContentKind.Effect:
+                if (EffectLibrary.Find(content.EffectId) is not { } effect)
+                    return null;
+
+                var parameter = effect.Parameters.FirstOrDefault(p => p.Kind == EffectParameterKind.Color);
+
+                return parameter == null ? null : effect.Color(EffectValues.From(content.Effects.GetValueOrDefault(effect.Id)), parameter.Key);
+
+            case ContentKind.Music when content.Music.Colors == MusicColors.Single:
+                return RgbColor.TryParse(content.Music.Color, out var music) ? music : null;
+
+            case ContentKind.Builtin when content.Builtin.UseColor:
+                return RgbColor.TryParse(content.Builtin.Color, out var builtin) ? builtin : null;
+
+            default:
+                return null;
+        }
+    }
 
     /// <summary>
     /// Что профиль включает на каждом устройстве, по строке на устройство — для подсказки в меню трея.
@@ -269,6 +342,7 @@ public sealed partial class ProfileOption : ObservableObject
 
         OnPropertyChanged(nameof(IsSceneOpen));
         OnPropertyChanged(nameof(DevicesText));
+        OnPropertyChanged(nameof(SceneBrush));
         OnPropertyChanged(nameof(SummaryText));
     }
 
@@ -288,6 +362,7 @@ public sealed partial class ProfileOption : ObservableObject
     private void OnDeviceChanged()
     {
         OnPropertyChanged(nameof(SummaryText));
+        OnPropertyChanged(nameof(SceneBrush));
         _changed();
     }
 
@@ -297,6 +372,7 @@ public sealed partial class ProfileOption : ObservableObject
     private void OnSceneChanged()
     {
         OnPropertyChanged(nameof(SummaryText));
+        OnPropertyChanged(nameof(SceneBrush));
         OnPropertyChanged(nameof(IsSceneOpen));
         OnEditedSceneChanged();
         _changed();
@@ -328,6 +404,7 @@ public sealed partial class ProfileOption : ObservableObject
         OnEditedSceneChanged();
 
         OnPropertyChanged(nameof(DevicesText));
+        OnPropertyChanged(nameof(SceneBrush));
         OnPropertyChanged(nameof(SummaryText));
         _changed();
     }

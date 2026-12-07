@@ -607,7 +607,7 @@ public sealed class ProfileSceneViewModelTests
     }
 
     [Fact]
-    public void RingShowsAndChangesSceneEffectOfDeviceInScene()
+    public void RingShowsSceneColorButDoesNotChangeItInScene()
     {
         UiThread.Invoke(() =>
         {
@@ -626,16 +626,19 @@ public sealed class ProfileSceneViewModelTests
                 vm.ApplyProfileCommand.Execute(vm.Profiles[0]);
                 vm.SelectedDeviceId = "a";
 
-                // В середине кольца — эффект сцены, кольцо крутится
+                // В середине кольца — эффект сцены, кольцо показывает его цвет
                 Assert.Equal(EffectLibrary.Solid.Title, vm.Lighting.PlayingTitle);
                 Assert.True(vm.Lighting.HasMainColor);
 
+                var hue = vm.Lighting.Hue;
+                var sceneEffect = System.Text.Json.JsonSerializer.Serialize(config.Scene!.Effect);
                 var own = config.DeviceLighting.Single(l => l.DeviceId == "a").Content.Clone();
 
-                vm.Lighting.Hue = 200;
+                vm.Lighting.Hue = (hue + 180) % 360;
 
-                // Поменялся цвет эффекта сцены, своя подсветка устройства прежняя
-                Assert.InRange(vm.Lighting.Hue, 199, 201);
+                // Пока устройство в сцене, кольцо ничего не меняет: ни сцену, ни свою подсветку устройства
+                Assert.Equal(hue, vm.Lighting.Hue);
+                Assert.Equal(sceneEffect, System.Text.Json.JsonSerializer.Serialize(config.Scene!.Effect));
                 Assert.Equal(System.Text.Json.JsonSerializer.Serialize(own),
                     System.Text.Json.JsonSerializer.Serialize(config.DeviceLighting.Single(l => l.DeviceId == "a").Content));
             }
