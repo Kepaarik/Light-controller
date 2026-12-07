@@ -5,15 +5,37 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
              xmlns:controls="clr-namespace:LightSpace.App.Controls"
+             xmlns:views="clr-namespace:LightSpace.App.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:MonitorsViewModel}">
 
     <!-- Подсветка мониторов: у каждого монитора своя лента, ориентация и раскладка -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="{StaticResource PaddingPage}">
-            <TextBlock Text="Мониторы" Style="{StaticResource PageTitle}"/>
+    <Grid Margin="{StaticResource LayerMargin}">
+        <Grid.ColumnDefinitions>
+            <!-- Те же колонки, что на главном экране: боковая панель везде одной ширины -->
+            <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Боковая панель как на остальных разделах -->
+        <Border Grid.RowSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
+            <views:AppNav VerticalAlignment="Top"/>
+        </Border>
+
+        <!-- Шапка в карточке -->
+        <Border Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="14,0,0,14">
+            <TextBlock Text="Мониторы" Style="{StaticResource DisplayTitle}"/>
+        </Border>
+
+    <ScrollViewer Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="{StaticResource ColumnGap}" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
             <!-- Карточки мониторов колонками, сколько влезает по ширине окна -->
-            <ItemsControl ItemsSource="{Binding Items}" Margin="{StaticResource GapTop16}">
+            <ItemsControl ItemsSource="{Binding Items}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <controls:CardColumnsPanel MinColumnWidth="{StaticResource MonitorCardMinWidth}"/>
@@ -147,4 +169,5 @@
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </UserControl>

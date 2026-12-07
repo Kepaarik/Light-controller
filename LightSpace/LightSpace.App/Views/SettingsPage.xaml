@@ -21,10 +21,7 @@
         <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}"
                 DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
-                    <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
-                    <TextBlock Text="Управление подсветкой ПК" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
+                <views:AppNav DockPanel.Dock="Top"/>
 
                 <StackPanel DockPanel.Dock="Bottom">
                     <Border Style="{StaticResource Divider}" Margin="{StaticResource GapBottom16}"/>
@@ -36,24 +33,14 @@
                     <TextBlock Text="Журнал действий приложения" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                 </StackPanel>
 
-                <!-- Разделы: «Подсветка» возвращает к колонкам, текущий раздел подсвечен -->
-                <StackPanel>
-                    <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE781;" Content="Подсветка"
-                            HorizontalAlignment="Stretch" Command="{Binding CloseOverlayCommand}"/>
-                    <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
-                            HorizontalAlignment="Stretch" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
-                    <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Сцены"
-                            HorizontalAlignment="Stretch" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
-                    <Border Background="{DynamicResource SelectedBrush}" CornerRadius="{StaticResource RadiusControl}" Margin="{StaticResource GapTop4}">
-                        <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
-                                HorizontalAlignment="Stretch" IsHitTestVisible="False"/>
-                    </Border>
-                </StackPanel>
+                <Border/>
             </DockPanel>
         </Border>
 
-    <ScrollViewer Grid.Column="1" Grid.ColumnSpan="2" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="{StaticResource PaddingPage}">
+    <!-- Содержимое в карточке, как колонки главного экрана -->
+    <Border Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
             <!-- Заголовок страницы; справа — что журнал пишется всегда -->
             <DockPanel>
                 <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="{DynamicResource ControlBrush}"
@@ -164,5 +151,6 @@
                                Margin="0,40,0,0"/>
         </StackPanel>
     </ScrollViewer>
+    </Border>
     </Grid>
 </UserControl>

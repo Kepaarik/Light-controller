@@ -296,28 +296,12 @@
             </DockPanel>
         </Grid>
 
-        <!-- Разделы поверх колонок: поиск устройств, мониторы, профили, настройки. «Назад» возвращает к колонкам -->
+        <!-- Разделы поверх колонок: поиск устройств, мониторы, профили, настройки -->
         <!-- Раздел лежит прямо на фоне окна, как колонки: его карточки выглядят так же, как карточки колонок -->
         <Border Grid.Row="1" Background="{DynamicResource WindowBrush}"
                 Visibility="{Binding IsOverlayOpen, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
             <DockPanel>
-                <!-- В настройках «Назад» не нужен: на главный экран ведёт «Подсветка» в их боковой панели -->
-                <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="38,0,0,0"
-                        controls:Appearance.Icon="&#xE72B;" Content="Назад" Command="{Binding CloseOverlayCommand}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static vm:AppPage.Settings}">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                                <!-- У сцен своя шапка со стрелкой назад -->
-                                <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static vm:AppPage.Profiles}">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
+                <!-- «Назад» не нужен: на главный экран ведёт «Подсветка» в меню боковой панели каждого раздела -->
 
                 <!-- Страница, которая становится видимой, плавно проявляется -->
                 <Grid>

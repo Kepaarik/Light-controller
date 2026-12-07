@@ -50,7 +50,9 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="14,0,0,14">
+        <!-- Шапка в карточке: название сцены и действия -->
+        <Border Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="14,0,0,14">
+        <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                         DataContext="{Binding SelectedProfile}"
                         Visibility="{Binding DataContext.HasSelectedProfile, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
@@ -63,12 +65,9 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE72B;" ToolTip="Назад"
-                        Command="{Binding CloseOverlayCommand}" Margin="{StaticResource GapRight8}"/>
-                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}" VerticalAlignment="Center"/>
-                <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" Foreground="{DynamicResource MutedBrush}" FontSize="12"
-                           VerticalAlignment="Center" Margin="14,0"
-                           Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                <!-- Сцена не выбрана: в шапке название раздела -->
+                <TextBlock Text="Сцены" Style="{StaticResource DisplayTitle}" VerticalAlignment="Center"
+                           Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
                 <!-- Название выбранной сцены правится прямо в шапке -->
                 <TextBox Text="{Binding SelectedProfile.Name}" KeyDown="OnNameKeyDown" ToolTip="Название сцены"
                          FontSize="{StaticResource FontSizePageTitle}" FontWeight="Bold" MinWidth="160"
@@ -76,14 +75,12 @@
                          Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
             </StackPanel>
         </DockPanel>
+        </Border>
 
             <!-- Боковая панель как на главном экране и в настройках: название, список сцен, внизу новая сцена -->
             <Border Grid.RowSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
-                    <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
-                    <TextBlock Text="Управление подсветкой ПК" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
+                <views:AppNav DockPanel.Dock="Top" Margin="{StaticResource GapBottom16}"/>
 
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Eyebrow}">
                     <Run Text="СЦЕНЫ ·"/> <Run Text="{Binding Profiles.Count, Mode=OneWay}"/>
