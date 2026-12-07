@@ -50,11 +50,6 @@ public sealed class XamlTests
                     Assert.Equal(AppPage.Device, vm.SelectedPage);
                     ShowEverything(window);
                 }
-
-                // Меню, свёрнутое до значков
-                vm.ToggleMenuCommand.Execute(null);
-                ShowEverything(window);
-                vm.ToggleMenuCommand.Execute(null);
             }
             finally
             {
@@ -72,7 +67,7 @@ public sealed class XamlTests
         // Проверка самой проверки: привязка к несуществующему свойству должна попасть в ошибки
         var errors = UiThread.InvokeCollectingBindingErrors(() =>
         {
-            var text = new TextBlock { DataContext = new PageOption(AppPage.Monitors, "Мониторы", "") };
+            var text = new TextBlock { DataContext = new object() };
             var window = new Window { Content = text, Width = 200, Height = 200 };
 
             text.SetBinding(TextBlock.TextProperty, "НетТакогоСвойства");
@@ -184,7 +179,7 @@ public sealed class XamlTests
 
                 Assert.DoesNotContain(UiThread.Descendants<EffectEditor>(page), e => e.IsVisible);
 
-                vm.Profiles[0].Devices[0].EditCommand.Execute(null);
+                vm.Profiles[0].EditedDevice = vm.Profiles[0].Devices[0];
                 window.UpdateLayout();
 
                 var editor = Assert.Single(UiThread.Descendants<EffectEditor>(page), e => e.IsVisible);
@@ -198,7 +193,7 @@ public sealed class XamlTests
                 Assert.Equal($"Эффект в профиле: {vm.Profiles[0].Devices[0].Name}", RunsText(title));
                 Assert.True(title.IsVisible);
 
-                vm.Profiles[0].Devices[0].EditCommand.Execute(null);
+                vm.Profiles[0].PanelTab = 0;
                 window.UpdateLayout();
 
                 Assert.DoesNotContain(UiThread.Descendants<EffectEditor>(page), e => e.IsVisible);
@@ -250,7 +245,7 @@ public sealed class XamlTests
                 Assert.Contains(UiThread.Descendants<ValueSlider>(editor), s => s.Label == "Размер" && s.IsVisible);
                 Assert.Contains(UiThread.Descendants<Button>(editor), b => b.ToolTip as string == "Убрать из сцены" && b.IsVisible);
 
-                vm.Profiles[0].RemoveSceneCommand.Execute(null);
+                vm.Profiles[0].Scene.RemoveCommand.Execute(null);
                 window.UpdateLayout();
 
                 Assert.DoesNotContain(UiThread.Descendants<SceneEditor>(page), e => e.IsVisible);
@@ -391,10 +386,9 @@ public sealed class XamlTests
 
             foreach (var key in new[]
                      {
-                         "MotionFast", "MotionNormal", "MotionSlow", "RadiusTile", "RadiusFlyout", "GapTop12", "GapTop24", "GapTop64",
-                         "GapLeft16", "GapBottom12", "GapVertical4", "GapVertical8", "GapHorizontal12", "FieldLabelMargin", "GapTextPair",
-                         "PageSubtitleMargin", "GapWrap", "IconLabelGap", "PaddingBanner", "SliderIconMargin", "PaddingCardBody",
-                         "EffectPanelMargin", "HeaderIconMargin", "Disclosure"
+                         "MotionFast", "MotionNormal", "MotionSlow", "RadiusTile", "RadiusFlyout", "GapTop12", "GapTop24",
+                         "GapLeft16", "GapBottom12", "GapVertical4", "GapVertical8", "GapHorizontal12", "FieldLabelMargin",
+                         "IconLabelGap", "PaddingBanner", "SliderIconMargin", "Disclosure"
                      })
                 Assert.NotNull(resources[key]);
 

@@ -15,21 +15,17 @@ public sealed partial class ProfileDeviceViewModel : ObservableObject
     private readonly ManagedDevice? _device;
     private readonly Action _changed;
     private readonly Action<ProfileDeviceViewModel> _remove;
-    private readonly Action<ProfileDeviceViewModel>? _edit;
 
     /// <summary>
     /// device — устройство из списка известных; null, если его с тех пор забыли.
-    /// changed вызывается после каждой правки, remove — по просьбе убрать устройство из профиля,
-    /// edit — по просьбе выбрать эффект устройства в профиле.
+    /// changed вызывается после каждой правки, remove — по просьбе убрать устройство из профиля.
     /// </summary>
-    public ProfileDeviceViewModel(DeviceLightingConfig lighting, ManagedDevice? device, Action changed, Action<ProfileDeviceViewModel> remove,
-        Action<ProfileDeviceViewModel>? edit = null)
+    public ProfileDeviceViewModel(DeviceLightingConfig lighting, ManagedDevice? device, Action changed, Action<ProfileDeviceViewModel> remove)
     {
         Lighting = lighting;
         _device = device;
         _changed = changed;
         _remove = remove;
-        _edit = edit;
 
         Name = device?.Name ?? "Забытое устройство";
         Icon = device?.Settings.Icon ?? (device?.Capabilities?.IsKeyboard == true ? DeviceIcons.Keyboard : DeviceIcons.Strip);
@@ -86,12 +82,6 @@ public sealed partial class ProfileDeviceViewModel : ObservableObject
     private void Remove()
     {
         _remove(this);
-    }
-
-    [RelayCommand]
-    private void Edit()
-    {
-        _edit?.Invoke(this);
     }
 
     /// <summary>

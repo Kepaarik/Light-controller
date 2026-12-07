@@ -283,20 +283,12 @@ public sealed class ProfileSceneViewModelTests
     public void WholeSceneGetsSceneEffectBack()
     {
         var (scene, profile, edits) = SceneOf("a", "b");
-        var picked = new List<string?>();
         var gray = new LightSpace.Core.RgbColor(0x60, 0x64, 0x70);
 
         scene.BuildCommand.Execute(null);
-        scene.DevicePicked += picked.Add;
         profile.Scene!.Devices[0].Effect = new ContentConfig { Kind = ContentKind.Builtin };
         scene.Reload();
 
-        // «Эффект сцены» снимает выбор устройства
-        scene.SelectedDevice = scene.Devices[0];
-        scene.ShowEffectCommand.Execute(null);
-
-        Assert.Null(scene.SelectedDevice);
-        Assert.Equal(new string?[] { null }, picked);
         Assert.False(scene.IsWholeScene);
         Assert.Equal(gray, Assert.Single(scene.Devices[0].Colors));
 
@@ -434,7 +426,7 @@ public sealed class ProfileSceneViewModelTests
         Assert.Equal("b", Assert.Single(option.Scene.Members).DeviceId);
         Assert.Contains("Сцена: Радуга", option.SummaryText);
 
-        option.RemoveSceneCommand.Execute(null);
+        option.Scene.RemoveCommand.Execute(null);
 
         Assert.False(option.IsSceneOpen);
         Assert.Null(profile.Scene);
@@ -484,7 +476,7 @@ public sealed class ProfileSceneViewModelTests
         Assert.False(option.HasEditedDevice);
 
         // Без сцены устройство открывается со своим эффектом в профиле
-        option.Devices[0].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[0];
 
         Assert.Same(option.Devices[0], option.EditedDevice);
         Assert.False(option.IsEditedInScene);
@@ -520,7 +512,7 @@ public sealed class ProfileSceneViewModelTests
 
         Assert.Same(option.EditedSceneDevice, option.Scene.SelectedDevice);
 
-        option.CloseDeviceCommand.Execute(null);
+        option.PanelTab = 0;
 
         Assert.False(option.HasEditedDevice);
         Assert.Null(option.Scene.SelectedDevice);

@@ -331,15 +331,6 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Открывает эффект всей сцены: выбор устройства снимается, справа — галерея эффекта сцены.
-    /// </summary>
-    [RelayCommand]
-    private void ShowEffect()
-    {
-        Pick(null);
-    }
-
-    /// <summary>
     /// Поворачивает выбранное устройство на четверть оборота.
     /// </summary>
     [RelayCommand]

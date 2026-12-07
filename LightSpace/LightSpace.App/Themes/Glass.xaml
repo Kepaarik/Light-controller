@@ -41,10 +41,6 @@
         <GradientStop Offset="0" Color="#D4B3FF"/>
         <GradientStop Offset="1" Color="#C69CFF"/>
     </LinearGradientBrush>
-    <!-- Слой под страницами раздела: карточки лежат прямо на фоне окна -->
-    <SolidColorBrush x:Key="LayerBrush" Color="Transparent"/>
-    <!-- Фон под всем окном -->
-    <SolidColorBrush x:Key="GlassTintBrush" Color="#0E0D16"/>
 
     <!-- Тени всплывающих карточек, ручек и модальных окон -->
     <DropShadowEffect x:Key="ShadowFlyout" po:Freeze="True" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.55" Color="#000000"/>

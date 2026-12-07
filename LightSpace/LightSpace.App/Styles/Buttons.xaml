@@ -151,12 +151,6 @@
         <Setter Property="Padding" Value="{StaticResource PaddingMenuItem}"/>
     </Style>
 
-    <!-- Небольшая кнопка-чип, например пресет стекла -->
-    <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Padding" Value="{StaticResource PaddingChip}"/>
-        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
-    </Style>
-
     <!-- Кнопка с обводкой во всю ширину, например «Выключить всё» внизу левой колонки -->
     <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="Transparent"/>

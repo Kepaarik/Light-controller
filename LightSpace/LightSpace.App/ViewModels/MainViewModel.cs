@@ -120,40 +120,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public ObservableCollection<DeviceNavOption> DeviceNav { get; } = new();
 
-    /// <summary>
-    /// Разделы в левом меню окна.
-    /// </summary>
-    public IReadOnlyList<PageOption> Pages { get; } = new PageOption[]
-    {
-        new(AppPage.Monitors, "Мониторы", ""),
-        new(AppPage.Profiles, "Профили", "")
-    };
-
-    /// <summary>
-    /// Разделы внизу левого меню.
-    /// </summary>
-    public IReadOnlyList<PageOption> BottomPages { get; } = new PageOption[]
-    {
-        new(AppPage.Settings, "Настройки", "")
-    };
-
-    /// <summary>
-    /// Левое меню свёрнуто до значков.
-    /// </summary>
-    public bool IsMenuCollapsed
-    {
-        get => _config.IsMenuCollapsed;
-        set
-        {
-            if (_config.IsMenuCollapsed == value)
-                return;
-
-            _config.IsMenuCollapsed = value;
-            OnPropertyChanged();
-            Settings.ScheduleSave();
-        }
-    }
-
     public SettingsViewModel Settings { get; }
 
     public DevicesViewModel Devices { get; }
@@ -407,15 +373,6 @@ public sealed partial class MainViewModel : ObservableObject
             if (lighting.Content.Kind == ContentKind.Screen && !isOnMonitor)
                 lighting.Content.Kind = ContentKind.Effect;
         }
-    }
-
-    /// <summary>
-    /// Сворачивает левое меню до значков или разворачивает обратно.
-    /// </summary>
-    [RelayCommand]
-    private void ToggleMenu()
-    {
-        IsMenuCollapsed = !IsMenuCollapsed;
     }
 
     /// <summary>

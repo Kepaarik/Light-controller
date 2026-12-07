@@ -217,20 +217,21 @@ public sealed class ProfileViewModelTests
     }
 
     [Fact]
-    public void EditOpensGalleryForDeviceAndSecondEditClosesIt()
+    public void EditedDeviceOpensGalleryAndSceneTabClosesIt()
     {
         var option = new ProfileOption(Profile(("a", 30), ("b", 80)), id => Device(id), () => { });
 
         Assert.False(option.HasEditedDevice);
 
-        option.Devices[1].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[1];
 
         Assert.Same(option.Devices[1], option.EditedDevice);
         Assert.True(option.HasEditedDevice);
+        Assert.Equal(1, option.PanelTab);
         Assert.True(option.Editor.IsPlaying);
         Assert.Equal("solid", option.Editor.SelectedTile?.Definition.Id);
 
-        option.Devices[1].EditCommand.Execute(null);
+        option.PanelTab = 0;
 
         Assert.Null(option.EditedDevice);
         Assert.False(option.HasEditedDevice);
@@ -246,8 +247,8 @@ public sealed class ProfileViewModelTests
 
         var option = new ProfileOption(profile, id => Device(id), () => { });
 
-        option.Devices[0].EditCommand.Execute(null);
-        option.Devices[1].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[0];
+        option.EditedDevice = option.Devices[1];
 
         Assert.Same(option.Devices[1], option.EditedDevice);
         Assert.Equal(other.Id, option.Editor.SelectedTile?.Definition.Id);
@@ -262,7 +263,7 @@ public sealed class ProfileViewModelTests
         var other = EffectLibrary.All.First(e => e.Id != "solid");
         var changed = new List<string?>();
 
-        option.Devices[0].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[0];
         option.Devices[0].PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         option.Editor.SelectedTile = option.Editor.Tiles.Single(t => t.Definition.Id == other.Id);
 
@@ -286,7 +287,7 @@ public sealed class ProfileViewModelTests
 
         var option = new ProfileOption(profile, id => Device(id), () => changes++);
 
-        option.Devices[0].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[0];
 
         // Пока в профиле музыка, ни одна плитка не выделена и настроек эффекта не видно
         Assert.False(option.Editor.IsPlaying);
@@ -311,7 +312,7 @@ public sealed class ProfileViewModelTests
 
         try
         {
-            option.Devices[0].EditCommand.Execute(null);
+            option.EditedDevice = option.Devices[0];
 
             // У подключённого устройства со встроенными эффектами они видны рядом с галереей
             Assert.Equal(new[] { "Радуга", "Пульс" }, option.Content.Builtin.Tiles.Select(t => t.Title));
@@ -345,7 +346,7 @@ public sealed class ProfileViewModelTests
     {
         var option = new ProfileOption(Profile(("a", 30)), id => Device(id), () => { });
 
-        option.Devices[0].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[0];
 
         Assert.False(option.Content.Builtin.HasTiles);
     }
@@ -355,7 +356,7 @@ public sealed class ProfileViewModelTests
     {
         var option = new ProfileOption(Profile(("a", 30), ("b", 80)), id => Device(id), () => { });
 
-        option.Devices[0].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[0];
         option.Devices[0].RemoveCommand.Execute(null);
 
         Assert.Null(option.EditedDevice);
@@ -367,7 +368,7 @@ public sealed class ProfileViewModelTests
         var option = new ProfileOption(Profile(("a", 30), ("b", 80)), id => Device(id), () => { });
         var edited = option.Devices[1];
 
-        edited.EditCommand.Execute(null);
+        option.EditedDevice = edited;
         option.Devices[0].RemoveCommand.Execute(null);
 
         Assert.Same(edited, option.EditedDevice);
@@ -378,7 +379,7 @@ public sealed class ProfileViewModelTests
     {
         var option = new ProfileOption(Profile(("a", 30)), id => Device(id), () => { });
 
-        option.Devices[0].EditCommand.Execute(null);
+        option.EditedDevice = option.Devices[0];
         option.Reload();
 
         Assert.Null(option.EditedDevice);

@@ -5,13 +5,12 @@
              x:Name="Root"
              HorizontalAlignment="Center" VerticalAlignment="Center">
 
-    <!-- Пустое состояние страницы: большой значок, заголовок, пояснение и главное действие -->
+    <!-- Пустое состояние страницы: большой значок, заголовок и главное действие -->
     <StackPanel MaxWidth="{StaticResource EmptyStateMaxWidth}">
         <TextBlock Text="{Binding Icon, ElementName=Root}" Style="{StaticResource Icon}" FontSize="{StaticResource FontSizeIconLarge}"
                    Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="{StaticResource GapBottom16}"/>
         <TextBlock Text="{Binding Title, ElementName=Root}" Style="{StaticResource Subtitle}" TextAlignment="Center"
                    Margin="{StaticResource GapBottom8}"/>
-        <TextBlock Text="{Binding Hint, ElementName=Root}" Style="{StaticResource Hint}" TextAlignment="Center"/>
         <Button x:Name="ActionButton" Style="{StaticResource AccentButton}" HorizontalAlignment="Center" Margin="{StaticResource GapTop16}"
                 Content="{Binding ActionText, ElementName=Root}" Command="{Binding Command, ElementName=Root}"
                 controls:Appearance.Icon="{Binding ActionIcon, ElementName=Root}"/>

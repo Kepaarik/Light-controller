@@ -26,16 +26,6 @@ public sealed class AppConfig
     public bool StartWithWindows { get; set; }
 
     /// <summary>
-    /// Окно из прозрачного стекла (Acrylic); иначе — матовое (Mica).
-    /// </summary>
-    public bool UseAcrylic { get; set; } = true;
-
-    /// <summary>
-    /// Левое меню окна свёрнуто до значков.
-    /// </summary>
-    public bool IsMenuCollapsed { get; set; }
-
-    /// <summary>
     /// Тонировка и прозрачность стекла окна.
     /// </summary>
     public GlassConfig Glass { get; set; } = new();

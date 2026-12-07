@@ -34,8 +34,6 @@ public sealed class EffectTileViewModel
 
     public string Title => Definition.Title;
 
-    public string Description => Definition.Description;
-
     /// <summary>
     /// Кисть с текущим кадром превью.
     /// </summary>

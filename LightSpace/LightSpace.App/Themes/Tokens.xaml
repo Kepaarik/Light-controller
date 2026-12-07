@@ -48,20 +48,11 @@
     <Thickness x:Key="GapTop12">0,12,0,0</Thickness>
     <Thickness x:Key="GapTop16">0,16,0,0</Thickness>
     <Thickness x:Key="GapTop24">0,24,0,0</Thickness>
-    <!-- Отступ большого пустого состояния от того, что над ним -->
-    <Thickness x:Key="GapTop64">0,64,0,0</Thickness>
     <Thickness x:Key="GapVertical4">0,4</Thickness>
     <Thickness x:Key="GapVertical8">0,8</Thickness>
     <Thickness x:Key="GapHorizontal12">12,0</Thickness>
     <!-- Подпись над полем или переключателем: отступ от того, что выше, и небольшой — до самого поля -->
     <Thickness x:Key="FieldLabelMargin">0,16,0,8</Thickness>
-    <!-- Пояснение сразу под подписью, к которой оно относится: на полшага сетки, чтобы пара читалась как одно целое -->
-    <Thickness x:Key="GapTextPair">0,2,0,0</Thickness>
-    <!-- Пояснение под заголовком страницы, когда за ним сразу идёт содержимое -->
-    <Thickness x:Key="PageSubtitleMargin">0,4,0,16</Thickness>
-    <Thickness x:Key="GapTile">0,0,8,8</Thickness>
-    <!-- Промежуток между элементами в переносящемся ряду: чипы, кнопки -->
-    <Thickness x:Key="GapWrap">0,0,8,8</Thickness>
     <!-- Подпись справа от значка: в левом меню, в списке устройств -->
     <Thickness x:Key="IconLabelGap">12,0,0,0</Thickness>
     <!-- Плашка с сообщением и кнопкой справа: слева место под текст, справа кнопка ближе к краю -->
@@ -70,16 +61,11 @@
     <Thickness x:Key="SliderIconMargin">0,0,12,4</Thickness>
     <Thickness x:Key="PaddingControl">14,9</Thickness>
     <Thickness x:Key="PaddingCompact">8,6</Thickness>
-    <Thickness x:Key="PaddingChip">10,5</Thickness>
     <Thickness x:Key="PaddingField">10,8</Thickness>
     <Thickness x:Key="PaddingCard">22</Thickness>
-    <!-- Содержимое карточки под отдельным заголовком: поля карточки без верхнего -->
-    <Thickness x:Key="PaddingCardBody">22,0,22,22</Thickness>
     <Thickness x:Key="PaddingOverlay">22</Thickness>
     <Thickness x:Key="PaddingFlyout">4</Thickness>
     <Thickness x:Key="PaddingListItem">10,9</Thickness>
-    <Thickness x:Key="PaddingTile">6</Thickness>
-    <Thickness x:Key="TileTitleMargin">4,8,4,2</Thickness>
     <Thickness x:Key="PaddingPage">32,28,32,24</Thickness>
     <Thickness x:Key="PaddingTooltip">8,4</Thickness>
     <Thickness x:Key="PaddingMenuItem">12,8</Thickness>
@@ -125,21 +111,13 @@
     <Thickness x:Key="SearchIconMargin">10,0,0,0</Thickness>
     <sys:Double x:Key="SliderHeight">26</sys:Double>
     <sys:Double x:Key="ScrollBarSize">10</sys:Double>
-    <sys:Double x:Key="TileWidth">132</sys:Double>
-    <sys:Double x:Key="TilePreviewHeight">50</sys:Double>
     <sys:Double x:Key="FlyoutMinWidth">200</sys:Double>
     <sys:Double x:Key="PickerMinWidth">240</sys:Double>
     <sys:Double x:Key="PickerListMaxHeight">280</sys:Double>
-    <!-- Поле для короткого числа, например угла поворота -->
-    <sys:Double x:Key="NumberFieldWidth">104</sys:Double>
     <!-- Живое превью содержимого в редакторе -->
     <sys:Double x:Key="ScenarioPreviewHeight">96</sys:Double>
     <sys:Double x:Key="DialogMaxWidth">440</sys:Double>
-    <!-- Длинный поясняющий текст: строки не шире этого, чтобы их было удобно читать в широком окне -->
-    <sys:Double x:Key="ContentMaxWidth">880</sys:Double>
     <sys:Double x:Key="ColorWheelSize">200</sys:Double>
-    <!-- Кольцо оттенка в средней колонке: растёт с окном, но не больше этого -->
-    <sys:Double x:Key="HueRingMaxSize">340</sys:Double>
     <sys:Double x:Key="HueRingMinSize">180</sys:Double>
     <!-- Образец цвета под кольцом оттенка -->
     <sys:Double x:Key="RingSwatchSize">30</sys:Double>
@@ -156,21 +134,12 @@
     <sys:Double x:Key="VariantCellHeight">26</sys:Double>
     <!-- Холст сцены в профиле -->
     <sys:Double x:Key="SceneCanvasHeight">320</sys:Double>
-    <sys:Double x:Key="SwatchSize">32</sys:Double>
     <!-- Образец цвета внутри кнопки выбора цвета -->
     <sys:Double x:Key="SwatchSmallSize">16</sys:Double>
-    <!-- Выезжающая панель настроек эффекта справа на странице устройства -->
-    <sys:Double x:Key="EffectPanelWidth">340</sys:Double>
-    <Thickness x:Key="EffectPanelMargin">0,16,16,16</Thickness>
-    <!-- Крупный значок слева от заголовка страницы: чуть ниже, вровень с буквами заголовка, и с промежутком до него -->
-    <Thickness x:Key="HeaderIconMargin">0,2,16,0</Thickness>
     <sys:Double x:Key="EmptyStateMaxWidth">360</sys:Double>
     <!-- Колонка списка слева от панели выбранного элемента -->
     <GridLength x:Key="ListPaneWidth">300</GridLength>
-    <!-- Панель эффекта сцены или выбранного устройства справа от сцены профиля растёт с окном, но не уже галереи в три плитки -->
-    <sys:Double x:Key="ProfilePanelMinWidth">460</sys:Double>
     <!-- Самые узкие колонки карточек: уже них колонок становится меньше. Карточка монитора шире — в ней две колонки полей -->
-    <sys:Double x:Key="SettingsCardMinWidth">380</sys:Double>
     <sys:Double x:Key="MonitorCardMinWidth">640</sys:Double>
     <!-- Раскладка клавиатуры: сторона стандартной клавиши и зазор между клавишами -->
     <sys:Double x:Key="KeyUnitSize">32</sys:Double>

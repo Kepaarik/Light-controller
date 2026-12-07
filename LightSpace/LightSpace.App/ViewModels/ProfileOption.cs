@@ -76,15 +76,6 @@ public sealed partial class ProfileOption : ObservableObject
     }
 
     /// <summary>
-    /// Убирает сцену из профиля; слева снова предложение собрать её.
-    /// </summary>
-    [RelayCommand]
-    private void RemoveScene()
-    {
-        Scene.RemoveCommand.Execute(null);
-    }
-
-    /// <summary>
     /// Устройство, открытое справа: его яркость, место в сцене и эффект; null — справа эффект сцены.
     /// </summary>
     [ObservableProperty]
@@ -124,7 +115,6 @@ public sealed partial class ProfileOption : ObservableObject
     /// <summary>
     /// Закрывает настройки устройства: справа снова эффект сцены.
     /// </summary>
-    [RelayCommand]
     private void CloseDevice()
     {
         EditedDevice = null;
@@ -215,7 +205,7 @@ public sealed partial class ProfileOption : ObservableObject
             return;
 
         var lighting = _currentLighting(device.Id)?.Clone() ?? DeviceLightingConfig.For(device.Id, new ContentConfig(), 100);
-        var added = new ProfileDeviceViewModel(lighting, device, OnDeviceChanged, Remove, Edit);
+        var added = new ProfileDeviceViewModel(lighting, device, OnDeviceChanged, Remove);
 
         Settings.DeviceLighting.Add(lighting);
         Devices.Add(added);
@@ -272,7 +262,7 @@ public sealed partial class ProfileOption : ObservableObject
         Devices.Clear();
 
         foreach (var lighting in Settings.DeviceLighting)
-            Devices.Add(new ProfileDeviceViewModel(lighting, _findDevice(lighting.DeviceId), OnDeviceChanged, Remove, Edit));
+            Devices.Add(new ProfileDeviceViewModel(lighting, _findDevice(lighting.DeviceId), OnDeviceChanged, Remove));
 
         Scene.Reload();
         ReloadNewDevices();
@@ -310,17 +300,6 @@ public sealed partial class ProfileOption : ObservableObject
         OnPropertyChanged(nameof(IsSceneOpen));
         OnEditedSceneChanged();
         _changed();
-    }
-
-    /// <summary>
-    /// Открывает настройки устройства справа; повторно — закрывает их.
-    /// </summary>
-    private void Edit(ProfileDeviceViewModel device)
-    {
-        if (EditedDevice == device)
-            CloseDevice();
-        else
-            EditedDevice = device;
     }
 
     /// <summary>
