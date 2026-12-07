@@ -35,12 +35,17 @@ public static class SceneShapes
     private const double PanelScale = 0.92;
 
     /// <summary>
-    /// Вид устройства: выбранный в сцене или по самому устройству — клавиатура клавиатурой, остальное лентой.
+    /// Вид устройства: выбранный в сцене или по самому устройству — клавиатура клавиатурой, лента за монитором
+    /// монитором, остальное лентой.
     /// </summary>
-    public static SceneDeviceShape KindOf(DeviceGeometry own, SceneDeviceConfig placement)
+    public static SceneDeviceShape KindOf(DeviceGeometry own, SceneDeviceConfig placement, MonitorConfig? monitor = null)
     {
         if (placement.Shape != SceneDeviceShape.Auto)
             return placement.Shape;
+
+        // Лента за монитором — монитором с её раскладкой со страницы «Мониторы»
+        if (monitor != null)
+            return SceneDeviceShape.Monitor;
 
         return own.IsLinear ? SceneDeviceShape.Strip : SceneDeviceShape.Keyboard;
     }
@@ -50,7 +55,7 @@ public static class SceneShapes
     /// </summary>
     public static SceneShape Of(DeviceGeometry own, SceneDeviceConfig placement, MonitorConfig? monitor = null)
     {
-        return KindOf(own, placement) switch
+        return KindOf(own, placement, monitor) switch
         {
             SceneDeviceShape.Keyboard => Keyboard(own, placement),
             SceneDeviceShape.Monitor => Monitor(own, placement, monitor),

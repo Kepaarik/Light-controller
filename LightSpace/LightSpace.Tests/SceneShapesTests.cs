@@ -26,6 +26,25 @@ public sealed class SceneShapesTests
         Assert.Equal(SceneDeviceShape.Monitor, SceneShapes.KindOf(DeviceGeometry.Strip("a", 10), placement));
     }
 
+    [Fact]
+    public void StripBehindMonitorIsMonitorWithItsLayout()
+    {
+        var placement = new SceneDeviceConfig { DeviceId = "a" };
+        var monitor = new MonitorConfig
+        {
+            DeviceId = "a",
+            Layout = new ScreenLayoutConfig { UseLeft = false, UseTop = true, UseRight = false, UseBottom = false }
+        };
+
+        Assert.Equal(SceneDeviceShape.Monitor, SceneShapes.KindOf(DeviceGeometry.Strip("a", 10), placement, monitor));
+
+        // Лента только сверху: все светодиоды на верхнем краю экрана
+        var shape = SceneShapes.Of(DeviceGeometry.Strip("a", 10), placement, monitor);
+
+        Assert.Equal(SceneDeviceShape.Monitor, shape.Kind);
+        Assert.All(shape.Local.Points, p => Assert.Equal(0, p!.Value.Y, Precision));
+    }
+
     [Theory]
     [InlineData(SceneDeviceShape.Strip)]
     [InlineData(SceneDeviceShape.Keyboard)]

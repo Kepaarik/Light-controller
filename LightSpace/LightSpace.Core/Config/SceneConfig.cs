@@ -30,7 +30,7 @@ public enum SceneDirection
 /// </summary>
 public enum SceneDeviceShape
 {
-    /// <summary>По самому устройству: клавиатура — клавиатурой, остальное — лентой.</summary>
+    /// <summary>По самому устройству: клавиатура — клавиатурой, лента за монитором — монитором, остальное — лентой.</summary>
     Auto,
 
     /// <summary>Полоса: светодиоды идут вдоль линии.</summary>
