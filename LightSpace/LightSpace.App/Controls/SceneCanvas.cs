@@ -47,6 +47,11 @@ public sealed class SceneCanvas : FrameworkElement
         EndLineCap = PenLineCap.Round,
         LineJoin = PenLineJoin.Round
     });
+    private static readonly Pen ChinPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x4A, 0x4F, 0x60))), 8)
+    {
+        StartLineCap = PenLineCap.Round,
+        EndLineCap = PenLineCap.Round
+    });
     private static readonly Pen SelectedPen = Freeze(new Pen(Brushes.White, 1.5) { DashStyle = DashStyles.Dash });
     private static readonly Brush LabelFill = Freeze(new SolidColorBrush(Color.FromArgb(0xC0, 0x10, 0x11, 0x16)));
     private static readonly Brush LabelText = Freeze(new SolidColorBrush(Color.FromRgb(0xE4, 0xE7, 0xEF)));
@@ -265,34 +270,66 @@ public sealed class SceneCanvas : FrameworkElement
         var screen = Polygon(shape.Body, canvas);
         var corners = shape.Body.Select(c => ToScreen(c, canvas)).ToList();
 
-        // Подставка: от середины нижнего края вниз, перпендикулярно экрану
-        var bottom = corners[3] + (corners[2] - corners[3]) / 2;
-        var down = corners[3] - corners[0];
-        var stand = down.Length > 0 ? down / down.Length * Math.Max((corners[1] - corners[0]).Length * 0.12, 6) : new Vector(0, 6);
-        var foot = corners[2] - corners[3];
-        var footHalf = foot.Length > 0 ? foot / foot.Length * Math.Max(foot.Length * 0.15, 6) : new Vector(6, 0);
-
-        dc.DrawLine(BezelPen, bottom, bottom + stand);
-        dc.DrawLine(BezelPen, bottom + stand - footHalf, bottom + stand + footHalf);
-
         if (points.Count == 0)
             dc.DrawGeometry(null, RoundPen(BrushOf(device.Colors, 0, level), 8), screen);
 
         dc.DrawGeometry(ScreenFill, BezelPen, screen);
 
-        var radius = Math.Clamp(canvas.Width / 220, 2, 4);
-
-        for (var i = 0; i < points.Count; i++)
-        {
-            if (points[i] is { } pixel)
-                dc.DrawEllipse(BrushOf(device.Colors, i, level), null, ToScreen(pixel, canvas), radius, radius);
-        }
+        // Низ монитора — толстая нижняя рамка вместо подставки
+        dc.DrawLine(ChinPen, corners[3], corners[2]);
 
         var bounds = BoundsOf(shape, canvas);
+        var radius = Math.Clamp(canvas.Width / 220, 2, 4);
 
-        bounds.Union(bottom + stand);
+        // Светодиоды — снаружи экрана, как на странице «Мониторы»
+        for (var i = 0; i < points.Count; i++)
+        {
+            if (points[i] is not { } pixel)
+                continue;
+
+            // Отступ — чтобы точка не легла на толстую нижнюю рамку
+            var position = OutsideEdge(ToScreen(pixel, canvas), corners, radius + 6);
+
+            dc.DrawEllipse(BrushOf(device.Colors, i, level), null, position, radius, radius);
+            bounds.Union(new Rect(position.X - radius, position.Y - radius, radius * 2, radius * 2));
+        }
 
         return bounds;
+    }
+
+    /// <summary>
+    /// Точка на краю экрана, вынесенная наружу от ближайшей стороны на gap.
+    /// </summary>
+    private static Point OutsideEdge(Point point, IReadOnlyList<Point> corners, double gap)
+    {
+        var center = new Point(corners.Average(c => c.X), corners.Average(c => c.Y));
+        var best = double.MaxValue;
+        var normal = new Vector();
+
+        for (var i = 0; i < corners.Count; i++)
+        {
+            var a = corners[i];
+            var edge = corners[(i + 1) % corners.Count] - a;
+
+            if (edge.Length == 0)
+                continue;
+
+            // Расстояние от точки до стороны
+            var t = Math.Clamp(Vector.Multiply(point - a, edge) / edge.LengthSquared, 0, 1);
+            var distance = (point - (a + edge * t)).Length;
+
+            if (distance >= best)
+                continue;
+
+            best = distance;
+            normal = new Vector(-edge.Y, edge.X) / edge.Length;
+
+            // Нормаль — наружу, от середины экрана
+            if (Vector.Multiply(normal, a - center) < 0)
+                normal = -normal;
+        }
+
+        return point + normal * gap;
     }
 
     /// <summary>

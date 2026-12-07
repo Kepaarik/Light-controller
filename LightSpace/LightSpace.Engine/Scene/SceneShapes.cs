@@ -105,12 +105,15 @@ public static class SceneShapes
     }
 
     /// <summary>
-    /// Экран с лентой по краям. У ленты за монитором — её раскладка и поворот монитора, иначе раскладка по умолчанию на 16:9.
+    /// Экран с лентой по краям. У ленты за монитором — её раскладка, пропорции и поворот монитора, иначе раскладка
+    /// по умолчанию на 16:9.
     /// Светодиоды стоят так, как их видно спереди.
     /// </summary>
     private static SceneShape Monitor(DeviceGeometry own, SceneDeviceConfig placement, MonitorConfig? monitor)
     {
-        var aspect = monitor != null ? ScreenEdges.PhysicalAspect(16, 9, monitor.Rotation) : MonitorAspect;
+        // Пропорции настоящего монитора, как на странице «Мониторы»; монитор сейчас не подключён — 16:9
+        var screen = monitor != null ? Monitors.List().FirstOrDefault(m => m.Key == monitor.MonitorKey) : null;
+        var aspect = monitor != null ? ScreenEdges.PhysicalAspect(screen?.Width ?? 16, screen?.Height ?? 9, monitor.Rotation) : MonitorAspect;
         var layout = monitor?.Layout ?? new ScreenLayoutConfig();
         var height = 1 / aspect;
         var count = own.Points.Count;
