@@ -143,11 +143,11 @@ public sealed partial class SceneDeviceViewModel : ObservableObject
     /// </summary>
     public SceneChoice<SceneDeviceShape>? SelectedShape
     {
-        get => Shapes.First(s => s.Value == SceneShapes.KindOf(Own, Placement));
+        get => Shapes.First(s => s.Value == SceneShapes.KindOf(Own, Placement, Monitor));
         set
         {
             // Сегменты сбрасывают выбор в null, когда пересобираются
-            if (value == null || value.Value == SceneShapes.KindOf(Own, Placement))
+            if (value == null || value.Value == SceneShapes.KindOf(Own, Placement, Monitor))
                 return;
 
             Placement.Shape = value.Value;
@@ -160,7 +160,7 @@ public sealed partial class SceneDeviceViewModel : ObservableObject
     /// <summary>
     /// Устройство — шестигранники: видно, сколько их.
     /// </summary>
-    public bool IsHexagons => SceneShapes.KindOf(Own, Placement) == SceneDeviceShape.Hexagons;
+    public bool IsHexagons => SceneShapes.KindOf(Own, Placement, Monitor) == SceneDeviceShape.Hexagons;
 
     /// <summary>
     /// Сколько шестигранников у устройства.
