@@ -324,60 +324,6 @@ public sealed class XamlTests
     }
 
     [Fact]
-    public void PageFadesInWhenShown()
-    {
-        UiThread.Invoke(() =>
-        {
-            var page = new Border { Width = 100, Height = 100, Visibility = Visibility.Collapsed };
-            var window = new Window { Content = new Grid { Children = { page } }, Width = 200, Height = 200 };
-
-            PageTransition.SetIsEnabled(page, true);
-
-            try
-            {
-                UiThread.ShowOffscreen(window);
-
-                Assert.False(page.HasAnimatedProperties);
-
-                page.Visibility = Visibility.Visible;
-
-                Assert.IsType<TranslateTransform>(page.RenderTransform);
-                Assert.True(page.HasAnimatedProperties);
-                Assert.True(page.RenderTransform.HasAnimatedProperties);
-            }
-            finally
-            {
-                window.Close();
-            }
-        });
-    }
-
-    [Fact]
-    public void PageWithoutTransitionAppearsAtOnce()
-    {
-        UiThread.Invoke(() =>
-        {
-            var page = new Border { Width = 100, Height = 100, Visibility = Visibility.Collapsed };
-            var window = new Window { Content = new Grid { Children = { page } }, Width = 200, Height = 200 };
-
-            PageTransition.SetIsEnabled(page, true);
-            PageTransition.SetIsEnabled(page, false);
-
-            try
-            {
-                UiThread.ShowOffscreen(window);
-                page.Visibility = Visibility.Visible;
-
-                Assert.False(page.HasAnimatedProperties);
-            }
-            finally
-            {
-                window.Close();
-            }
-        });
-    }
-
-    [Fact]
     public void NewTokensAreDefined()
     {
         UiThread.Invoke(() =>

@@ -303,13 +303,13 @@
             <DockPanel>
                 <!-- «Назад» не нужен: на главный экран ведёт «Подсветка» в меню боковой панели каждого раздела -->
 
-                <!-- Страница, которая становится видимой, плавно проявляется -->
+                <!-- Страница появляется сразу, без анимации, как главный экран -->
                 <Grid>
-                    <views:MonitorsPage DataContext="{Binding Monitors}" controls:PageTransition.IsEnabled="True"
+                    <views:MonitorsPage DataContext="{Binding Monitors}"
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Monitors}"/>
-                    <views:ProfilesPage controls:PageTransition.IsEnabled="True"
+                    <views:ProfilesPage
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Profiles}"/>
-                    <views:SettingsPage DataContext="{Binding Settings}" controls:PageTransition.IsEnabled="True"
+                    <views:SettingsPage DataContext="{Binding Settings}"
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Settings}"/>
                 </Grid>
             </DockPanel>
