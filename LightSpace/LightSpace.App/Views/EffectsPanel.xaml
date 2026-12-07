@@ -45,18 +45,10 @@
         <!-- Низ карточки у встроенных эффектов: варианты свечения, свой цвет и скорость -->
         <StackPanel DockPanel.Dock="Bottom" Margin="{StaticResource GapTop16}"
                     Visibility="{Binding IsBuiltinContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-            <!-- Варианты одного эффекта: у контроллера они идут под соседними номерами -->
-            <StackPanel Visibility="{Binding BuiltinEditor.Device.HasVariants, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
-                <TextBlock Style="{StaticResource Caption}" Margin="{StaticResource GapBottom8}">
-                    <Run Text="Вариант свечения · №"/><Run Text="{Binding BuiltinEditor.Device.SelectedPreset, Mode=OneWay}"/><Run Text=" из "/><Run Text="{Binding BuiltinEditor.Device.VariantCount, Mode=OneWay}"/>
-                </TextBlock>
-                <ListBox Style="{StaticResource VariantGrid}"
-                         ItemsSource="{Binding BuiltinEditor.Device.Presets}" SelectedItem="{Binding BuiltinEditor.Device.SelectedPreset}"/>
-            </StackPanel>
-            <TextBlock Style="{StaticResource Caption}"
-                       Visibility="{Binding BuiltinEditor.Device.HasVariants, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}, FallbackValue=Visible}">
-                <Run Text="У эффекта «"/><Run Text="{Binding BuiltinEditor.SelectedTile.Title, Mode=OneWay}"/><Run Text="» нет вариантов свечения"/>
-            </TextBlock>
+            <!-- Варианты одного эффекта: у контроллера они идут под соседними номерами; номер — ползунком.
+                 У эффекта с одним вариантом здесь ничего нет -->
+            <controls:NumberSlider Value="{Binding BuiltinEditor.Device.Variant}" Maximum="{Binding BuiltinEditor.Device.VariantCount}"
+                                   Visibility="{Binding BuiltinEditor.Device.HasVariants, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}"/>
 
             <!-- Свой цвет — только у устройств, которые умеют играть эффект одним цветом; сам цвет — кольцом в средней колонке -->
             <CheckBox Content="Свой цвет вместо цветов эффекта" IsChecked="{Binding BuiltinEditor.UseColor}"

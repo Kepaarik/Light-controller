@@ -130,8 +130,6 @@
     <sys:Double x:Key="EffectsColumnMinWidth">320</sys:Double>
     <!-- Плашка-цвет сверху плитки сцены -->
     <sys:Double x:Key="SceneStripeHeight">24</sys:Double>
-    <!-- Номер варианта встроенного эффекта в сетке -->
-    <sys:Double x:Key="VariantCellHeight">26</sys:Double>
     <!-- Холст сцены в профиле -->
     <sys:Double x:Key="SceneCanvasHeight">320</sys:Double>
     <!-- Образец цвета внутри кнопки выбора цвета -->

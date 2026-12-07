@@ -211,25 +211,6 @@
         <Setter Property="ItemContainerStyle" Value="{StaticResource TabItem}"/>
     </Style>
 
-    <!-- Сетка номеров: варианты встроенного эффекта по десять в ряд -->
-    <Style x:Key="VariantItem" TargetType="ListBoxItem" BasedOn="{StaticResource SegmentItem}">
-        <Setter Property="Padding" Value="{StaticResource SpaceNone}"/>
-        <Setter Property="Margin" Value="2"/>
-        <Setter Property="Height" Value="{StaticResource VariantCellHeight}"/>
-        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
-    </Style>
-
-    <Style x:Key="VariantGrid" TargetType="ListBox" BasedOn="{StaticResource ChipList}">
-        <Setter Property="ItemsPanel">
-            <Setter.Value>
-                <ItemsPanelTemplate>
-                    <UniformGrid Columns="10"/>
-                </ItemsPanelTemplate>
-            </Setter.Value>
-        </Setter>
-        <Setter Property="ItemContainerStyle" Value="{StaticResource VariantItem}"/>
-    </Style>
-
     <!-- Строка списка устройств в левой колонке: без обводки, выбранная — на светлой подложке -->
     <Style x:Key="DeviceRow" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
