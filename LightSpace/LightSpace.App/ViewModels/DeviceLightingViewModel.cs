@@ -42,6 +42,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     // Открытая вкладка типа содержимого; null — та, что играет
     private ContentKindOption? _viewedKind;
 
+    // Название активной сцены для подписей устройств; null — активной сцены нет
+    private string? _activeSceneName;
+
     // Цвет эффекта и музыки, которые открытое устройство играет в сцене: по ним кольцо оттенка показывает цвет сцены
     private readonly EffectEditorViewModel _sceneEditor;
     private readonly MusicEditorViewModel _sceneMusic;
@@ -592,21 +595,29 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Подписи устройств в списке: сцены, в которых стоит каждое устройство.
+    /// Подписи устройств в списке: активная сцена у устройств, которые в ней стоят.
     /// </summary>
-    public void RefreshSummaries()
+    private void RefreshSummaries()
     {
         foreach (var device in Devices)
         {
-            // Под устройством — сцены, в которых оно стоит
-            var scenes = _config.Profiles
-                .Where(p => p.Scene?.Devices.Any(d => d.DeviceId == device.Id) == true)
-                .Select(p => p.Name);
+            // Под устройством — активная сцена, если устройство в ней стоит
+            var isInActiveScene = _activeSceneName != null && _config.Scene?.Devices.Any(d => d.DeviceId == device.Id) == true;
 
             device.Summary = !device.IsConnected ? device.StatusTitle
                 : !device.IsOn ? "Выкл"
-                : string.Join(", ", scenes);
+                : isInActiveScene ? _activeSceneName!
+                : "";
         }
+    }
+
+    /// <summary>
+    /// Активная сцена сменилась: подписи устройств показывают её название; null — активной сцены нет.
+    /// </summary>
+    public void SetActiveScene(string? name)
+    {
+        _activeSceneName = name;
+        RefreshSummaries();
     }
 
     /// <summary>

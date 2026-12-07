@@ -257,7 +257,6 @@ public sealed partial class MainViewModel : ObservableObject
         var profile = NewProfileOption(_config.SaveProfile($"Профиль {Profiles.Count + 1}"));
 
         Profiles.Add(profile);
-        Lighting.RefreshSummaries();
         OnPropertyChanged(nameof(HasProfiles));
         SetActiveProfile(profile);
         SelectedProfile = profile;
@@ -316,6 +315,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         foreach (var profile in Profiles)
             profile.IsActive = profile == active;
+
+        Lighting.SetActiveScene(active?.Name);
     }
 
     private ProfileOption NewProfileOption(ProfileConfig profile)
@@ -331,10 +332,6 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnProfileEdited()
     {
         SetActiveProfile(null);
-
-        // В сцену могли добавить или убрать устройство, сцену могли переименовать
-        Lighting.RefreshSummaries();
-
         Settings.ScheduleSave();
     }
 
@@ -361,7 +358,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         _config.Profiles.Remove(profile.Settings);
         Profiles.Remove(profile);
-        Lighting.RefreshSummaries();
+
+        // Удалили активную сцену — её название больше не подписано под устройствами
+        if (profile.IsActive)
+            SetActiveProfile(null);
 
         if (SelectedProfile == profile)
             SelectedProfile = Profiles.FirstOrDefault();
