@@ -145,10 +145,6 @@
                              TextChanged="OnLogTextChanged"/>
                 </DockPanel>
             </Grid>
-
-            <!-- ВРЕМЕННО: бывшая страница «Устройства» — забыть устройство, ключ Tuya, возможности и диагностика -->
-            <views:DevicesPage DataContext="{Binding DataContext.Devices, RelativeSource={RelativeSource AncestorType=Window}}"
-                               Margin="0,40,0,0"/>
         </StackPanel>
     </ScrollViewer>
     </Border>

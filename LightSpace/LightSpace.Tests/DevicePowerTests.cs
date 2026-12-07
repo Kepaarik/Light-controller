@@ -249,36 +249,6 @@ public sealed class DevicePowerTests
         });
     }
 
-    [Fact]
-    public void DeviceListHasSwitchForEveryDevice()
-    {
-        WithViewModel(vm =>
-        {
-            var window = new MainWindow(vm);
-
-            try
-            {
-                vm.SetDeviceOn("b", false);
-                vm.SelectedPage = AppPage.Settings;
-                UiThread.ShowOffscreen(window);
-
-                var page = UiThread.Descendants<DevicesPage>(window).Single();
-                var list = UiThread.Descendants<ListBox>(page).First();
-                var switches = UiThread.Descendants<CheckBox>(list).ToList();
-
-                Assert.Equal(new bool?[] { true, false }, switches.Select(s => s.IsChecked));
-
-                switches[0].IsChecked = false;
-
-                Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").IsOn);
-            }
-            finally
-            {
-                window.Close();
-            }
-        });
-    }
-
     private static CheckBox PowerSwitch(DevicePage page)
     {
         return (CheckBox)page.FindName("PowerSwitch")!;
