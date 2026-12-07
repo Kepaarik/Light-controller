@@ -92,11 +92,32 @@ public sealed partial class ProfileOption : ObservableObject
 
     public bool HasEditedDevice => EditedDevice != null;
 
+    /// <summary>
+    /// Вкладка панели справа: 0 — «Сцена», 1 — «Устройство». «Устройство» без выбранного открывает первое устройство сцены.
+    /// </summary>
+    public int PanelTab
+    {
+        get => HasEditedDevice ? 1 : 0;
+        set
+        {
+            if (value == PanelTab)
+                return;
+
+            if (value == 1)
+                EditedDevice = Devices.FirstOrDefault();
+            else
+                CloseDevice();
+
+            OnPropertyChanged();
+        }
+    }
+
     partial void OnEditedDeviceChanged(ProfileDeviceViewModel? value)
     {
         Content.Edit(value?.Lighting.Content, value?.Lighting.DeviceId);
 
         OnPropertyChanged(nameof(HasEditedDevice));
+        OnPropertyChanged(nameof(PanelTab));
         OnEditedSceneChanged();
     }
 

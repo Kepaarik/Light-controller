@@ -86,9 +86,7 @@
         <TextBlock Grid.Row="1" Text="{Binding SearchProblems}" Style="{StaticResource Warning}" Margin="{StaticResource GapBottom16}"/>
 
         <!-- Устройств нет: подсказка и поиск -->
-        <controls:EmptyState Grid.Row="2" Icon="&#xE772;" Title="{Binding EmptyTitle}"
-                             Hint="Включите ленты и клавиатуры и запустите поиск: Bluetooth, Wi-Fi (Magic Home, Govee, Tuya) и USB."
-                             ActionText="Найти устройства" ActionIcon="&#xE721;" Command="{Binding FindCommand}"
+        <controls:EmptyState Grid.Row="2" Icon="&#xE772;" Title="{Binding EmptyTitle}"                             ActionText="Найти устройства" ActionIcon="&#xE721;" Command="{Binding FindCommand}"
                              Visibility="{Binding HasDevices, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
 
         <!-- Список устройств слева, выбранное устройство справа -->
@@ -123,9 +121,7 @@
             </Border>
 
             <Grid Grid.Column="1" Margin="{StaticResource GapLeft24}">
-                <controls:EmptyState Icon="&#xE772;" Title="Выберите устройство"
-                                     Hint="Здесь появятся его состояние, возможности и диагностика связи."
-                                     Visibility="{Binding HasSelection, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+                <controls:EmptyState Icon="&#xE772;" Title="Выберите устройство"                                     Visibility="{Binding HasSelection, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding SelectedItem}"
                               Visibility="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
@@ -148,10 +144,7 @@
                                 <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="Настроить подсветку"
                                         controls:Appearance.Icon="&#xE790;" VerticalAlignment="Center" CommandParameter="{Binding}"
                                         Command="{Binding DataContext.OpenLightingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        Margin="{StaticResource GapLeft12}"/>
-                                <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center"
-                                           Text="Эффект, музыка, экран и яркость — на странице устройства."/>
-                            </DockPanel>
+                                        Margin="{StaticResource GapLeft12}"/>                            </DockPanel>
                         </Border>
 
                         <!-- Сетевой ключ Tuya -->
@@ -165,10 +158,7 @@
                                         <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="Сохранить"
                                                 Command="{Binding SaveNetworkKeyCommand}"/>
                                         <CheckBox Content="Старый контроллер" IsChecked="{Binding IsOldController}" HorizontalAlignment="Left"/>
-                                    </DockPanel>
-                                    <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"
-                                               Text="Без локального ключа Tuya не принимает команды. У большинства лент точки данных 20–24; у старых контроллеров — 1–5, для них включите «Старый контроллер»."/>
-                                </StackPanel>
+                                    </DockPanel>                                </StackPanel>
                             </Border>
                         </StackPanel>
 
@@ -230,10 +220,7 @@
                                     <TextBlock Text="{Binding DataContext.FrameTimeText, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                Style="{StaticResource FactValue}"/>
                                     <TextBlock Text="Расчёт кадра, все устройства" Style="{StaticResource FactLabel}"/>
-                                </DockPanel>
-                                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"
-                                           Text="Кадр, который не успел уйти, заменяется более свежим: медленное устройство пропускает кадры, а не задерживает остальные."/>
-                            </StackPanel>
+                                </DockPanel>                            </StackPanel>
                         </Border>
                         </Expander>
 

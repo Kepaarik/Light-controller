@@ -12,10 +12,6 @@
     <StackPanel>
         <TextBlock Text="{Binding SelectedTile.Title}" Style="{StaticResource SectionLabel}"/>
 
-        <!-- Эффект играет само устройство, поэтому живого превью нет -->
-        <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapBottom16}"
-                   Text="Встроенный эффект играет сам контроллер устройства — посмотрите на само устройство."/>
-
         <!-- Пресеты — варианты эффекта: у контроллера они идут под соседними номерами и отличаются цветами и рисунком -->
         <StackPanel Margin="{StaticResource GapBottom16}"
                     Visibility="{Binding Device.HasVariants, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">

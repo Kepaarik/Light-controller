@@ -248,7 +248,7 @@ public sealed class XamlTests
                 window.UpdateLayout();
 
                 Assert.Contains(UiThread.Descendants<ValueSlider>(editor), s => s.Label == "Размер" && s.IsVisible);
-                Assert.Contains(UiThread.Descendants<Button>(editor), b => b.Content as string == "Убрать из сцены" && b.IsVisible);
+                Assert.Contains(UiThread.Descendants<Button>(editor), b => b.ToolTip as string == "Убрать из сцены" && b.IsVisible);
 
                 vm.Profiles[0].RemoveSceneCommand.Execute(null);
                 window.UpdateLayout();

@@ -59,16 +59,14 @@
                 <Button DockPanel.Dock="Right" Content="Убрать из сцены" controls:Appearance.Icon="&#xE711;"
                         Command="{Binding LeaveSceneCommand}"/>
                 <TextBlock DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" Margin="{StaticResource GapRight12}"/>
-                <TextBlock Text="Устройство играет сцену. Своя подсветка включится, когда его уберут из сцены."
+                <TextBlock Text="Играет сцену"
                            VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
         </Border>
 
         <Grid>
             <!-- Неподключённому устройству настраивать нечего: команды до него не дойдут. Поиск — значком в шапке слева -->
-            <controls:EmptyState Icon="&#xE772;" Title="Устройство не подключено" VerticalAlignment="Center"
-                                 Hint="Включите его и нажмите значок поиска над списком устройств — настройки появятся здесь."
-                                 Visibility="{Binding Device.IsConnected, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}, FallbackValue=Visible}"/>
+            <controls:EmptyState Icon="&#xE772;" Title="Устройство не подключено" VerticalAlignment="Center"                                 Visibility="{Binding Device.IsConnected, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}, FallbackValue=Visible}"/>
 
             <Grid Visibility="{Binding Device.IsConnected, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
                 <Grid.RowDefinitions>
@@ -169,13 +167,7 @@
                                     CommandParameter="{Binding}"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <TextBlock Grid.Row="3" Text="У того, что играет сейчас, нет своего цвета — кольцо и образцы меняют цвет эффектов с цветом, музыки и встроенных эффектов с выбором цвета."
-                           Style="{StaticResource Hint}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="420"
-                           Margin="{StaticResource GapTop8}"
-                           Visibility="{Binding HasMainColor, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
-            </Grid>
+                </ItemsControl>            </Grid>
         </Grid>
     </DockPanel>
 </UserControl>

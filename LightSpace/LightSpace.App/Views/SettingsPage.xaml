@@ -101,35 +101,20 @@
                     <TextBlock Text="ПОДСВЕТКА" Style="{StaticResource Eyebrow}"/>
                     <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                         <CheckBox IsChecked="{Binding LightingEnabled}">
-                            <StackPanel>
-                                <TextBlock Text="Подсветка включена" Style="{StaticResource Body}"/>
-                                <TextBlock Text="Выключает свет на всех устройствах сразу; то же есть в меню значка в трее"
-                                           Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
-                            </StackPanel>
+                            <TextBlock Text="Подсветка включена" Style="{StaticResource Body}"/>
                         </CheckBox>
                     </Border>
                     <Border Style="{StaticResource SettingRow}">
-                        <StackPanel>
-                            <controls:ValueSlider Label="Общая яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                                  Value="{Binding DataContext.MasterBrightness, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                            <TextBlock Text="Приглушает все устройства разом, их собственная яркость не меняется"
-                                       Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"/>
-                        </StackPanel>
+                        <controls:ValueSlider Label="Общая яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
+                                              Value="{Binding DataContext.MasterBrightness, RelativeSource={RelativeSource AncestorType=Window}}"/>
                     </Border>
 
                     <!-- Запуск -->
                     <TextBlock Text="ЗАПУСК" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
                     <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                         <CheckBox IsChecked="{Binding StartWithWindows}">
-                            <StackPanel>
-                                <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Body}"/>
-                                <TextBlock Text="Light Space стартует сразу в трей, без окна" Style="{StaticResource Hint}" Margin="{StaticResource GapTextPair}"/>
-                            </StackPanel>
+                            <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Body}"/>
                         </CheckBox>
-                    </Border>
-                    <Border Style="{StaticResource SettingRow}">
-                        <TextBlock Text="Свернуть — окно прячется в трей, подсветка продолжает работать. Закрыть — приложение завершается."
-                                   Style="{StaticResource Hint}"/>
                     </Border>
 
                     <!-- О приложении: версия; найденное обновление — в плашке наверху страницы -->
@@ -159,11 +144,8 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
-                               Text="Сообщения приложения, поиск устройств и у каждого устройства своя вкладка — подключение, ошибки и каждая ушедшая на него команда. Всё целиком — в файле log.txt в папке журнала."/>
-
                     <ListBox DockPanel.Dock="Top" Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"
-                             DisplayMemberPath="Name" Margin="{StaticResource GapTop16}"/>
+                             DisplayMemberPath="Name"/>
 
                     <TextBlock DockPanel.Dock="Bottom" Text="Последние события снизу" Style="{StaticResource Caption}"
                                Margin="{StaticResource GapTop8}"/>

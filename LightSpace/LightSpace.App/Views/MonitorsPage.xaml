@@ -12,9 +12,6 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PaddingPage}">
             <TextBlock Text="Мониторы" Style="{StaticResource PageTitle}"/>
-            <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}" TextWrapping="Wrap"
-                       Text="Лента вокруг монитора, пока её группа играет «Экран», повторяет цвета именно этого монитора: обычная лента — средним цветом картинки, адресная — цветами краёв по раскладке. Лента без монитора берёт экран по своему месту на сцене."/>
-
             <!-- Карточки мониторов колонками, сколько влезает по ширине окна -->
             <ItemsControl ItemsSource="{Binding Items}" Margin="{StaticResource GapTop16}">
                 <ItemsControl.ItemsPanel>
@@ -63,10 +60,7 @@
                                             <TextBlock Text="{Binding Title}"/>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
-                                </ListBox>
-                                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}" TextWrapping="Wrap"
-                                           Text="Меняйте, только если монитор физически повёрнут, а в параметрах экрана Windows поворот не выставлен."/>
-                                </StackPanel>
+                                </ListBox>                                </StackPanel>
                                 </Grid>
 
                                 <!-- Расположение адресной ленты вокруг монитора -->
@@ -88,9 +82,6 @@
                                         <controls:ScreenLayoutPreview Layout="{Binding Layout}" LedCount="{Binding LedCount}"
                                                                       Version="{Binding LayoutVersion}" Aspect="{Binding PhysicalAspect}"/>
                                     </Border>
-                                    <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}" TextWrapping="Wrap"
-                                               Text="Цвет точек идёт радугой от начала ленты к концу, «1» — первый светодиод. Схема в пропорциях монитора."/>
-
                                     <TextBlock Text="Откуда смотрим на раскладку" Style="{StaticResource Hint}" Margin="{StaticResource FieldLabelMargin}"/>
                                     <StackPanel Orientation="Horizontal">
                                         <RadioButton Style="{StaticResource SegmentRadio}" Content="Вид спереди" IsChecked="{Binding IsViewedFromFront}"
@@ -144,9 +135,6 @@
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>
-                                    <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}" TextWrapping="Wrap"
-                                               Text="Угол, где у ленты первый светодиод, и куда она идёт от него — если смотреть с выбранной стороны."/>
-
                                     <controls:ValueSlider Label="Сдвиг начала" Unit="светодиодов" Minimum="0" Maximum="{Binding LedCount}" Step="1"
                                                           Value="{Binding Offset}" Margin="{StaticResource GapTop16}"/>
                                     </StackPanel>

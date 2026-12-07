@@ -102,17 +102,12 @@
 
                 <!-- Экран: лента повторяет цвета краёв своего монитора -->
                 <StackPanel Visibility="{Binding IsScreenContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                    <TextBlock Text="Лента повторяет цвета краёв монитора, за которым висит."
-                               Style="{StaticResource Hint}" Margin="{StaticResource GapBottom16}"/>
                     <controls:ValueSlider Label="Насыщенность" Unit="%" Minimum="0" Maximum="200" Step="5"
                                           Value="{Binding ScreenEditor.Saturation}" Margin="{StaticResource GapBottom16}"/>
                     <controls:ValueSlider Label="Яркость" Unit="%" Minimum="10" Maximum="200" Step="5"
                                           Value="{Binding ScreenEditor.Brightness}" Margin="{StaticResource GapBottom16}"/>
                     <controls:ValueSlider Label="Сглаживание" Unit="%" Minimum="0" Maximum="95" Step="5"
-                                          Value="{Binding ScreenEditor.Smoothing}"/>
-                    <TextBlock Text="Сильное сглаживание делает смену цветов плавнее, но свет отстаёт от картинки."
-                               Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
+                                          Value="{Binding ScreenEditor.Smoothing}"/>                </StackPanel>
 
                 <!-- Лента за монитором: пока она играет «Экран», она берёт цвета краёв этого монитора -->
                 <StackPanel Margin="{StaticResource GapTop16}"
@@ -124,10 +119,7 @@
                                 <WrapPanel/>
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
-                    </ListBox>
-                    <TextBlock Text="За монитором лента получает вкладку «Экран». Раскладку ленты по краям настройте в разделе «Мониторы»."
-                               Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
+                    </ListBox>                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

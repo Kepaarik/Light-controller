@@ -192,16 +192,9 @@
                                 <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE710;"
                                         ToolTip="Сохранить то, что играет сейчас, новой сценой" Command="{Binding NewProfileCommand}"/>
                             </StackPanel>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
-                                <TextBlock Text="Настройка сразу для нескольких устройств" Style="{StaticResource Hint}"
-                                           Margin="{StaticResource GapTop4}"/>
-                            </StackPanel>
+                            <TextBlock Text="Сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"
+                                       VerticalAlignment="Center"/>
                         </DockPanel>
-
-                        <TextBlock Text="Сохраните то, что играет сейчас, кнопкой «+» — сцена вернёт это одним щелчком"
-                                   Style="{StaticResource Hint}"
-                                   Visibility="{Binding HasProfiles, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
 
                         <ScrollViewer MaxHeight="232" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Profiles}" AlternationCount="4">
@@ -315,6 +308,10 @@
                         <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static vm:AppPage.Settings}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                                <!-- У сцен своя шапка со стрелкой назад -->
+                                <DataTrigger Binding="{Binding SelectedPage}" Value="{x:Static vm:AppPage.Profiles}">
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                 </DataTrigger>
                             </Style.Triggers>

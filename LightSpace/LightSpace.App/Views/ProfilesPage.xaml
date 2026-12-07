@@ -9,147 +9,197 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:MainViewModel}">
 
-    <!-- Сцены в три колонки, как главная страница: слева список сцен, в середине выбранная сцена с холстом,
-         справа эффект сцены или настройки выбранного устройства -->
-    <Grid Margin="14,12,14,14">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
-            <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
-            <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
-        </Grid.ColumnDefinitions>
+    <UserControl.Resources>
+        <!-- Плитка сцены в списке слева: цветная полоса, название и число устройств; выбранная обведена акцентом -->
+        <Style x:Key="SceneTile" TargetType="ListBoxItem">
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Tile" Background="{DynamicResource CardBrush}" CornerRadius="{StaticResource RadiusInner}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}" Padding="10">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource ControlBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
 
-        <!-- Список сцен и новая сцена из того, что играет сейчас -->
-        <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
+    <!-- Шапка с путём и действиями; ниже три колонки: список сцен, расстановка устройств, эффект сцены или устройство -->
+    <DockPanel Margin="14,0,14,14">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                        DataContext="{Binding SelectedProfile}"
+                        Visibility="{Binding DataContext.HasSelectedProfile, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE72C;" Margin="{StaticResource GapRight8}"
+                        ToolTip="Записать текущую подсветку" CommandParameter="{Binding}"
+                        Command="{Binding DataContext.UpdateProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                <Button Style="{StaticResource AccentButton}" Content="Применить" controls:Appearance.Icon="&#xE768;"
+                        CommandParameter="{Binding}"
+                        Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE72B;" ToolTip="Назад"
+                        Command="{Binding CloseOverlayCommand}" Margin="{StaticResource GapRight8}"/>
+                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}" VerticalAlignment="Center"/>
+                <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" Foreground="{DynamicResource MutedBrush}" FontSize="12"
+                           VerticalAlignment="Center" Margin="14,0"
+                           Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                <!-- Название выбранной сцены правится прямо в шапке -->
+                <TextBox Text="{Binding SelectedProfile.Name}" KeyDown="OnNameKeyDown" ToolTip="Название сцены"
+                         FontSize="{StaticResource FontSizePageTitle}" FontWeight="Bold" MinWidth="160"
+                         Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                         Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="430"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Список сцен и новая сцена из того, что играет сейчас -->
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="Сцены" Style="{StaticResource DisplayTitle}"/>
-                    <TextBlock Text="Сцена запоминает, что играет на каждом устройстве и с какой яркостью. Устройства, которых в ней нет, продолжают играть своё."
-                               Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Eyebrow}">
+                    <Run Text="СЦЕНЫ ·"/> <Run Text="{Binding Profiles.Count, Mode=OneWay}"/>
+                </TextBlock>
 
-                <Button DockPanel.Dock="Bottom" Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch" Margin="{StaticResource GapTop12}"
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch" Margin="{StaticResource GapTop12}"
                         Content="Новая сцена" controls:Appearance.Icon="&#xE710;" ToolTip="Сохранить то, что играет сейчас, новой сценой"
                         Command="{Binding NewProfileCommand}"/>
 
-                <TextBlock DockPanel.Dock="Top" Text="СОХРАНЁННЫЕ" Style="{StaticResource Eyebrow}" Margin="{StaticResource GapVertical8}"/>
-
-                <Grid>
-                    <!-- Сцен нет: подсказка -->
-                    <TextBlock Text="Сцен пока нет. Настройте подсветку устройств и сохраните её кнопкой внизу — потом всё вернётся одним щелчком."
-                               Style="{StaticResource Hint}"
-                               Visibility="{Binding HasProfiles, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
-
-                    <!-- Сцена — строка с цветной меткой, названием и числом устройств; галочка — сцена играет сейчас -->
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <ListBox Style="{StaticResource NavList}" ItemContainerStyle="{StaticResource DeviceRow}"
-                                 ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate DataType="vm:ProfileOption">
-                                    <Grid ToolTip="{Binding DevicesText}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <Border Width="12" Height="28" CornerRadius="6" VerticalAlignment="Center">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#B488FF" Offset="0"/>
-                                                    <GradientStop Color="#00B4B0" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
-
-                                        <StackPanel Grid.Column="1" Margin="{StaticResource GapHorizontal12}" VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" ItemContainerStyle="{StaticResource SceneTile}"
+                             Background="Transparent" BorderThickness="0" AlternationCount="4">
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ItemsPresenter/>
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:ProfileOption">
+                                <StackPanel>
+                                    <Border x:Name="Stripe" Height="56" CornerRadius="{StaticResource RadiusSmall}">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#B488FF" Offset="0"/>
+                                                <GradientStop Color="#00B4B0" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <DockPanel Margin="0,10,0,0">
+                                        <!-- Сцена, которая сейчас играет -->
+                                        <TextBlock DockPanel.Dock="Right" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12"
+                                                   Foreground="{DynamicResource AccentBrush}" ToolTip="Сейчас играет эта сцена" VerticalAlignment="Top"
+                                                   Visibility="{Binding IsActive, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                        <StackPanel>
                                             <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
                                                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding DevicesText}" Style="{StaticResource Caption}"
                                                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
-
-                                        <!-- Сцена, которая сейчас играет -->
-                                        <TextBlock Grid.Column="2" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12"
-                                                   Foreground="{DynamicResource AccentBrush}" ToolTip="Сейчас играет эта сцена"
-                                                   Visibility="{Binding IsActive, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel/>
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                        </ListBox>
-                    </ScrollViewer>
-                </Grid>
+                                    </DockPanel>
+                                </StackPanel>
+                                <!-- Полоса сцены — свой градиент у каждой из четырёх подряд, как на главном экране -->
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="1">
+                                        <Setter TargetName="Stripe" Property="Background">
+                                            <Setter.Value>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#FF7A1A" Offset="0"/>
+                                                    <GradientStop Color="#D9481A" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="2">
+                                        <Setter TargetName="Stripe" Property="Background">
+                                            <Setter.Value>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#4AA8FF" Offset="0"/>
+                                                    <GradientStop Color="#E04A5A" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="3">
+                                        <Setter TargetName="Stripe" Property="Background">
+                                            <Setter.Value>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#2EA0FF" Offset="0"/>
+                                                    <GradientStop Color="#5A6BFF" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
             </DockPanel>
-        </Border>
 
-        <!-- Выбранная сцена: название, действия, устройства и холст -->
-        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
-            <Grid>
-                <!-- Сцен нет: подсказка и сохранение -->
-                <controls:EmptyState Icon="&#xE728;" Title="Сцен пока нет" VerticalAlignment="Center"
-                                     Hint="Настройте эффекты и яркость устройств и сохраните их сценой — потом всё вернётся одним щелчком."
-                                     ActionText="Сохранить текущую подсветку" ActionIcon="&#xE74E;" Command="{Binding NewProfileCommand}"
-                                     Visibility="{Binding HasProfiles, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+            <!-- Расстановка устройств выбранной сцены; снизу — её устройства -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+                <Grid>
+                    <!-- Сцен нет: сохранение текущей подсветки -->
+                    <controls:EmptyState Icon="&#xE728;" Title="Сцен пока нет" VerticalAlignment="Center"
+                                         ActionText="Сохранить текущую подсветку" ActionIcon="&#xE74E;" Command="{Binding NewProfileCommand}"
+                                         Visibility="{Binding HasProfiles, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
 
-                <Grid Visibility="{Binding HasProfiles, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                     <controls:EmptyState Icon="&#xE728;" Title="Выберите сцену" VerticalAlignment="Center"
-                                         Hint="Здесь будет видно, что она включает на каждом устройстве."
                                          Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                        <StackPanel DataContext="{Binding SelectedProfile}" d:DataContext="{d:DesignInstance vm:ProfileOption}">
-                            <!-- Название и действия со сценой одной строкой -->
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="{StaticResource GapLeft16}">
-                                    <Button Style="{StaticResource AccentButton}" Content="Применить" controls:Appearance.Icon="&#xE768;"
-                                            CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                    <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE72C;" Margin="{StaticResource GapLeft8}"
-                                            ToolTip="Записать текущую подсветку" CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.UpdateProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                    <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" Foreground="{DynamicResource DangerBrush}"
-                                            ToolTip="Удалить" CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                </StackPanel>
+                    <DockPanel DataContext="{Binding SelectedProfile}" d:DataContext="{d:DesignInstance vm:ProfileOption}"
+                               Visibility="{Binding DataContext.HasSelectedProfile, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                        <!-- Устройства сцены таблетками: щелчок открывает устройство справа; «+» — подключённое, но не в сцене -->
+                        <Border DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="{StaticResource GapTop16}"
+                                Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}"
+                                CornerRadius="28" Padding="12,10">
+                            <StackPanel>
+                                <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Devices}" SelectedItem="{Binding EditedDevice}"
+                                         HorizontalAlignment="Center">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:ProfileDeviceViewModel">
+                                            <StackPanel Orientation="Horizontal" ToolTip="{Binding ContentText}">
+                                                <TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" FontSize="12"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                           VerticalAlignment="Center" Margin="{StaticResource GapRight8}"/>
+                                                <TextBlock x:Name="DeviceName" Text="{Binding Name}" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <!-- Забытое устройство приглушено -->
+                                                <DataTrigger Binding="{Binding IsKnown}" Value="False">
+                                                    <Setter TargetName="DeviceName" Property="Opacity" Value="{StaticResource OpacityDisabled}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
 
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBox Text="{Binding Name}" KeyDown="OnNameKeyDown" ToolTip="Название сцены" FontSize="{StaticResource FontSizeTitle}"
-                                             HorizontalAlignment="Stretch"/>
-                                    <TextBlock Text="Сейчас играет эта сцена." Style="{StaticResource Hint}" Foreground="{DynamicResource SuccessBrush}"
-                                               Margin="{StaticResource GapTop4}"
-                                               Visibility="{Binding IsActive, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                                </StackPanel>
-                            </DockPanel>
-
-                            <!-- Устройства сцены: щелчок открывает настройки устройства в колонке справа -->
-                            <TextBlock Text="УСТРОЙСТВА" Style="{StaticResource Eyebrow}" Margin="0,20,0,8"/>
-                            <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Devices}" SelectedItem="{Binding EditedDevice}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate DataType="vm:ProfileDeviceViewModel">
-                                        <StackPanel Orientation="Horizontal" ToolTip="{Binding ContentText}">
-                                            <TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
-                                                       VerticalAlignment="Center" Margin="{StaticResource GapRight8}"/>
-                                            <TextBlock x:Name="DeviceName" Text="{Binding Name}" MaxWidth="200" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <DataTemplate.Triggers>
-                                            <!-- Забытое устройство приглушено -->
-                                            <DataTrigger Binding="{Binding IsKnown}" Value="False">
-                                                <Setter TargetName="DeviceName" Property="Opacity" Value="{StaticResource OpacityDisabled}"/>
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <!-- Подключённые устройства, которых в сцене нет: щелчок добавляет устройство с тем, что на нём играет сейчас -->
-                            <StackPanel Visibility="{Binding HasNewDevices, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                                <TextBlock Text="ПОДКЛЮЧЕНЫ, НО НЕ В СЦЕНЕ" Style="{StaticResource Eyebrow}" Margin="0,16,0,8"/>
-                                <ItemsControl ItemsSource="{Binding NewDevices}">
+                                <!-- Подключённые устройства, которых в сцене нет: щелчок добавляет устройство с тем, что на нём играет сейчас -->
+                                <ItemsControl ItemsSource="{Binding NewDevices}" HorizontalAlignment="Center"
+                                              Visibility="{Binding HasNewDevices, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel/>
@@ -158,149 +208,148 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Style="{StaticResource OutlineButton}" Content="{Binding Name}" controls:Appearance.Icon="&#xE710;"
-                                                    Margin="0,0,8,8" ToolTip="Добавить в сцену"
+                                                    Margin="4" ToolTip="Добавить в сцену"
                                                     Command="{Binding DataContext.AddDeviceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                     CommandParameter="{Binding}"/>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
+                        </Border>
 
-                            <!-- Общей сцены ещё нет: что это и как собрать -->
-                            <StackPanel Margin="{StaticResource GapTop16}"
+                        <Grid>
+                            <!-- Расстановки ещё нет: собрать её из устройств сцены -->
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                         Visibility="{Binding Scene.HasScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
-                                <TextBlock Text="ОБЩИЙ ЭФФЕКТ" Style="{StaticResource Eyebrow}" Margin="0,4,0,8"/>
-                                <TextBlock Style="{StaticResource Hint}"
-                                           Text="Общий эффект объединяет устройства: он переходит с устройства на устройство по их местам на холсте или играет на всех синхронно. Устройства играют его вместо своего эффекта."/>
+                                <TextBlock Text="&#xE8A1;" Style="{StaticResource Icon}" FontSize="32" Foreground="{DynamicResource MutedBrush}"
+                                           HorizontalAlignment="Center"/>
                                 <Button Style="{StaticResource AccentButton}" Content="Собрать сцену" controls:Appearance.Icon="&#xE710;"
-                                        HorizontalAlignment="Left" Margin="{StaticResource GapTop16}" Command="{Binding OpenSceneCommand}"/>
+                                        HorizontalAlignment="Center" Margin="{StaticResource GapTop16}" Command="{Binding OpenSceneCommand}"/>
                             </StackPanel>
 
-                            <!-- Сцена собрана: холст, место устройств, режим, направление и яркость -->
-                            <Grid Margin="{StaticResource GapTop16}"
-                                  Visibility="{Binding IsSceneOpen, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                                <views:SceneEditor DataContext="{Binding Scene}"/>
-                            </Grid>
-                        </StackPanel>
-                    </ScrollViewer>
+                            <views:SceneEditor DataContext="{Binding Scene}"
+                                               Visibility="{Binding DataContext.IsSceneOpen, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                        </Grid>
+                    </DockPanel>
                 </Grid>
-            </Grid>
-        </Border>
+            </Border>
 
-        <!-- Эффект сцены или настройки выбранного устройства -->
-        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
-            <Grid>
-                <TextBlock Style="{StaticResource Hint}" Text="Выберите сцену слева — здесь появятся её эффект и настройки устройств."
-                           Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+            <!-- Справа вкладки: «Сцена» — яркость и эффект сцены, «Устройство» — выбранное устройство -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}"
+                    Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                <DockPanel DataContext="{Binding SelectedProfile}" d:DataContext="{d:DesignInstance vm:ProfileOption}">
+                    <ListBox DockPanel.Dock="Top" Style="{StaticResource TabStrip}" HorizontalAlignment="Stretch" SelectedIndex="{Binding PanelTab}"
+                             Margin="{StaticResource GapBottom16}">
+                        <ListBoxItem Content="Сцена"/>
+                        <ListBoxItem Content="Устройство"/>
+                    </ListBox>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                    <StackPanel DataContext="{Binding SelectedProfile}" d:DataContext="{d:DesignInstance vm:ProfileOption}">
-                        <!-- Ничего не выбрано: эффект сцены, а без сцены — подсказка -->
-                        <StackPanel Visibility="{Binding HasEditedDevice, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
-                            <StackPanel Visibility="{Binding Scene.HasScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                                <!-- Что играет сцена: эффект из галереи или музыка; вкладка сразу меняет это -->
-                                <TextBlock Text="Эффект сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
-                                <ListBox Style="{StaticResource TabStrip}" HorizontalAlignment="Left" Margin="0,10,0,14"
-                                         SelectedIndex="{Binding Scene.ContentTab}">
-                                    <ListBoxItem Content="Эффекты"/>
-                                    <ListBoxItem Content="Музыка"/>
-                                </ListBox>
-
-                                <!-- На всю сцену: эффект сцены на всех устройствах, свои эффекты устройств молчат -->
-                                <CheckBox Content="На всю сцену" IsChecked="{Binding Scene.IsWholeScene}"/>
-                                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"
-                                           Text="Включено — все устройства играют эффект сцены. Выключено — устройства со своим эффектом играют его."/>
-
-                                <!-- Как эффект сцены ложится на устройства -->
-                                <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Scene.Spreads}" SelectedItem="{Binding Scene.SelectedSpread}"
-                                         Margin="{StaticResource GapTop12}"/>
-                                <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"
-                                           Text="Растянуть — эффект идёт по холсту с устройства на устройство. Каждому отдельно — каждое играет его целиком, все в такт."/>
-
-                                <views:EffectEditor DataContext="{Binding Scene.Editor}" ShowsSettings="{Binding IsPlaying}" Margin="{StaticResource GapTop16}"
-                                                    Visibility="{Binding DataContext.Scene.IsMusic, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
-
-                                <!-- Музыка сцены: спектр ложится по холсту через все устройства, как эффект -->
-                                <views:MusicEditor DataContext="{Binding Scene.Music}"
-                                                   Visibility="{Binding DataContext.Scene.IsMusic, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Visibility="{Binding Scene.HasScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"
-                                       Text="Выберите устройство в середине — здесь появятся его яркость и эффект в сцене."/>
-                        </StackPanel>
-
-                        <!-- Устройство: яркость, место в сцене и эффект — всё про него здесь -->
-                        <StackPanel Visibility="{Binding HasEditedDevice, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE711;"
-                                        ToolTip="Закрыть — справа снова эффект сцены" VerticalAlignment="Center" Margin="{StaticResource GapLeft8}"
-                                        Command="{Binding CloseDeviceCommand}"/>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;"
-                                        ToolTip="Убрать из профиля" VerticalAlignment="Center" Command="{Binding EditedDevice.RemoveCommand}"/>
-                                <TextBlock DockPanel.Dock="Left" Text="{Binding EditedDevice.Icon}" Style="{StaticResource Icon}"
-                                           FontSize="24" Width="32" Margin="{StaticResource GapRight12}" VerticalAlignment="Center"/>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding EditedDevice.Name}" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
-                                    <TextBlock Text="{Binding EditedDevice.ContentText}" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                            </DockPanel>
-
-                            <controls:ValueSlider Label="Яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                                  Value="{Binding EditedDevice.Brightness}" Margin="{StaticResource GapTop16}"/>
-
-                            <!-- Эффект устройства в сцене: галерея и встроенные эффекты видны сразу, выбор в них включает свой эффект -->
-                            <StackPanel Visibility="{Binding IsEditedInScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                                <TextBlock Text="ЭФФЕКТ" Style="{StaticResource Eyebrow}" Margin="0,20,0,8"/>
-
-                                <!-- Эффект сцены на всю сцену: своего эффекта у устройства сейчас нет -->
-                                <TextBlock Style="{StaticResource Hint}"
-                                           Visibility="{Binding Scene.IsWholeScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"
-                                           Text="Включено «На всю сцену» — устройство играет эффект сцены. Выключите его в эффекте сцены, чтобы выбрать устройству свой эффект."/>
-
-                                <StackPanel Visibility="{Binding Scene.IsWholeScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
-                                    <CheckBox Content="Свой эффект" IsChecked="{Binding EditedSceneDevice.HasOwnEffect}" HorizontalAlignment="Left"/>
-                                    <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"
-                                               Text="Выключено — устройство играет эффект сцены. Выберите эффект ниже, и устройство заиграет его вместо эффекта сцены."/>
-                                    <views:DeviceContentEditor DataContext="{Binding EditedSceneDevice.Content}" Margin="{StaticResource GapTop16}"/>
-                                </StackPanel>
-                            </StackPanel>
-
-                            <!-- Место устройства в сцене: играет ли оно её, вид и яркость в сцене -->
-                            <StackPanel Visibility="{Binding Scene.HasScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                                <TextBlock Text="В СЦЕНЕ" Style="{StaticResource Eyebrow}" Margin="0,20,0,8"/>
-                                <CheckBox Content="Играет сцену" IsChecked="{Binding EditedMember.IsIncluded}" HorizontalAlignment="Left"
-                                          Visibility="{Binding HasEditedMember, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                                <TextBlock Style="{StaticResource Hint}"
-                                           Visibility="{Binding HasEditedMember, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"
-                                           Text="Устройство сейчас не найдено — взять его в сцену можно, когда оно подключится."/>
-
-                                <StackPanel Visibility="{Binding IsEditedInScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                                    <TextBlock Text="Вид" Style="{StaticResource Hint}" Margin="{StaticResource GapTop16}"/>
-                                    <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding EditedSceneDevice.Shapes}"
-                                             SelectedItem="{Binding EditedSceneDevice.SelectedShape}" Margin="{StaticResource GapTop4}"/>
-                                    <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"
-                                               Text="Вид — как устройство выглядит на самом деле: эффект сцены ложится на его светодиоды так, как они стоят в этом виде."/>
-
-                                    <controls:ValueSlider Label="Шестигранников" Minimum="1" Maximum="30" Step="1"
-                                                          Value="{Binding EditedSceneDevice.Panels}" Margin="{StaticResource GapTop16}"
-                                                          Visibility="{Binding EditedSceneDevice.IsHexagons, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                                    <controls:ValueSlider Label="Яркость в сцене" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                                          Value="{Binding EditedSceneDevice.Brightness}" Margin="{StaticResource GapTop16}"/>
-                                </StackPanel>
-                            </StackPanel>
-
-                            <!-- Эффект устройства вне сцены: встроенные эффекты и галерея; правят профиль -->
-                            <StackPanel Visibility="{Binding IsEditedInScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
-                                <TextBlock Style="{StaticResource Eyebrow}" Margin="0,20,0,8">
-                                    <Run Text="Эффект в профиле:"/> <Run Text="{Binding EditedDevice.Name, Mode=OneWay}"/>
-                                </TextBlock>
-                                <views:DeviceContentEditor DataContext="{Binding Content}"/>
-                            </StackPanel>
-                        </StackPanel>
+                    <!-- Удалить сцену — внизу и отдельно, чтобы не нажать случайно -->
+                    <StackPanel DockPanel.Dock="Bottom"
+                                Visibility="{Binding HasEditedDevice, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
+                        <Border Style="{StaticResource Divider}" Margin="0,12,0,8"/>
+                        <Button Style="{StaticResource GhostButton}" Content="Удалить сцену" controls:Appearance.Icon="&#xE74D;"
+                                HorizontalAlignment="Left" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                     </StackPanel>
-                </ScrollViewer>
-            </Grid>
-        </Border>
-    </Grid>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Grid>
+                            <!-- Сцена: яркость, эффект и как он ложится на устройства -->
+                            <StackPanel Visibility="{Binding HasEditedDevice, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
+                                <StackPanel Visibility="{Binding Scene.HasScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                    <controls:ValueSlider Label="Яркость сцены" Unit="%" Minimum="0" Maximum="100" Step="1"
+                                                          Value="{Binding Scene.Brightness}"/>
+
+                                    <Border Style="{StaticResource Divider}" Margin="0,16"/>
+
+                                    <!-- Что играет сцена: эффект из галереи или музыка; вкладка сразу меняет это -->
+                                    <DockPanel>
+                                        <Grid DockPanel.Dock="Right">
+                                            <TextBlock Text="{Binding Scene.Editor.SelectedTile.Title}" Style="{StaticResource Body}" Foreground="{DynamicResource AccentBrush}"
+                                                       Visibility="{Binding Scene.IsMusic, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+                                            <TextBlock Text="Музыка" Style="{StaticResource Body}" Foreground="{DynamicResource AccentBrush}"
+                                                       Visibility="{Binding Scene.IsMusic, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                        </Grid>
+                                        <TextBlock Text="ЭФФЕКТ СЦЕНЫ" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="{StaticResource SpaceNone}"/>
+                                    </DockPanel>
+                                    <ListBox Style="{StaticResource TabStrip}" HorizontalAlignment="Left" Margin="0,12,0,12"
+                                             SelectedIndex="{Binding Scene.ContentTab}">
+                                        <ListBoxItem Content="Эффекты"/>
+                                        <ListBoxItem Content="Музыка"/>
+                                    </ListBox>
+
+                                    <!-- На всю сцену: эффект сцены на всех устройствах, свои эффекты устройств молчат -->
+                                    <CheckBox Content="На всю сцену" IsChecked="{Binding Scene.IsWholeScene}"/>
+
+                                    <!-- Как эффект сцены ложится на устройства и куда он идёт -->
+                                    <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Scene.Spreads}" SelectedItem="{Binding Scene.SelectedSpread}"
+                                             Margin="{StaticResource GapTop12}"/>
+                                    <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Scene.Directions}" SelectedItem="{Binding Scene.SelectedDirection}"
+                                             Margin="{StaticResource GapTop8}"/>
+
+                                    <views:EffectEditor DataContext="{Binding Scene.Editor}" ShowsSettings="{Binding IsPlaying}" Margin="{StaticResource GapTop16}"
+                                                        Visibility="{Binding DataContext.Scene.IsMusic, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+
+                                    <!-- Музыка сцены: спектр ложится по холсту через все устройства, как эффект -->
+                                    <views:MusicEditor DataContext="{Binding Scene.Music}"
+                                                       Visibility="{Binding DataContext.Scene.IsMusic, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Устройство: яркость, место в сцене и эффект — всё про него здесь -->
+                            <StackPanel Visibility="{Binding HasEditedDevice, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;"
+                                            ToolTip="Убрать из профиля" VerticalAlignment="Center" Command="{Binding EditedDevice.RemoveCommand}"/>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding EditedDevice.Icon}" Style="{StaticResource Icon}"
+                                               FontSize="24" Width="32" Margin="{StaticResource GapRight12}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding EditedDevice.Name}" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+
+                                <controls:ValueSlider Label="Яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
+                                                      Value="{Binding EditedDevice.Brightness}" Margin="{StaticResource GapTop16}"/>
+
+                                <!-- Эффект устройства в сцене: свой эффект вместо эффекта сцены, если сцена не на все устройства -->
+                                <StackPanel Visibility="{Binding IsEditedInScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                    <StackPanel Visibility="{Binding Scene.IsWholeScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
+                                        <TextBlock Text="ЭФФЕКТ" Style="{StaticResource Eyebrow}" Margin="0,20,0,8"/>
+                                        <CheckBox Content="Свой эффект" IsChecked="{Binding EditedSceneDevice.HasOwnEffect}" HorizontalAlignment="Left"/>
+                                        <views:DeviceContentEditor DataContext="{Binding EditedSceneDevice.Content}" Margin="{StaticResource GapTop16}"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Место устройства в сцене: играет ли оно её, вид и яркость в сцене -->
+                                <StackPanel Visibility="{Binding Scene.HasScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                    <TextBlock Text="В СЦЕНЕ" Style="{StaticResource Eyebrow}" Margin="0,20,0,8"/>
+                                    <CheckBox Content="Играет сцену" IsChecked="{Binding EditedMember.IsIncluded}" HorizontalAlignment="Left"
+                                              Visibility="{Binding HasEditedMember, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+
+                                    <StackPanel Visibility="{Binding IsEditedInScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                        <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding EditedSceneDevice.Shapes}"
+                                                 SelectedItem="{Binding EditedSceneDevice.SelectedShape}" Margin="{StaticResource GapTop12}"/>
+
+                                        <controls:ValueSlider Label="Шестигранников" Minimum="1" Maximum="30" Step="1"
+                                                              Value="{Binding EditedSceneDevice.Panels}" Margin="{StaticResource GapTop16}"
+                                                              Visibility="{Binding EditedSceneDevice.IsHexagons, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                        <controls:ValueSlider Label="Яркость в сцене" Unit="%" Minimum="0" Maximum="100" Step="1"
+                                                              Value="{Binding EditedSceneDevice.Brightness}" Margin="{StaticResource GapTop16}"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Эффект устройства вне сцены: встроенные эффекты и галерея; правят профиль -->
+                                <StackPanel Visibility="{Binding IsEditedInScene, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
+                                    <TextBlock Style="{StaticResource Eyebrow}" Margin="0,20,0,8">
+                                        <Run Text="Эффект в профиле:"/> <Run Text="{Binding EditedDevice.Name, Mode=OneWay}"/>
+                                    </TextBlock>
+                                    <views:DeviceContentEditor DataContext="{Binding Content}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
 </UserControl>

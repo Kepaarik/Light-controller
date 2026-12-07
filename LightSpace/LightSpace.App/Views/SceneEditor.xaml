@@ -5,47 +5,29 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
              xmlns:controls="clr-namespace:LightSpace.App.Controls"
-             xmlns:views="clr-namespace:LightSpace.App.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:ProfileSceneViewModel}">
 
-    <!-- Сцена одной карточкой: холст с живым превью, место выбранного устройства, режим, направление и яркость.
-         Эффект сцены и настройки устройств — в панели справа от сцены. Своей карточки нет: сцена лежит в карточке колонки -->
-    <Border>
-        <StackPanel>
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="Удалить сцену" controls:Appearance.Icon="&#xE74D;"
-                        VerticalAlignment="Center" Margin="{StaticResource GapLeft8}" Command="{Binding RemoveCommand}"/>
-                <!-- Эффект всей сцены открывается справа вместо настроек выбранного устройства -->
-                <Button DockPanel.Dock="Right" Content="Эффект сцены" controls:Appearance.Icon="&#xE790;"
-                        VerticalAlignment="Center" Command="{Binding ShowEffectCommand}"/>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Сцена" Style="{StaticResource CardTitle}" Margin="{StaticResource SpaceNone}"/>
-                    <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
-                </StackPanel>
-            </DockPanel>
+    <!-- Расстановка устройств: холст с живым превью на всю карточку, над ним — место выбранного устройства.
+         Эффект, яркость и направление сцены — в панели справа -->
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;"
+                    ToolTip="Разобрать расстановку" Command="{Binding RemoveCommand}"/>
+            <TextBlock Text="РАССТАНОВКА УСТРОЙСТВ" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="{StaticResource SpaceNone}"/>
+        </DockPanel>
 
-            <controls:SceneCanvas Scene="{Binding}" Height="{StaticResource SceneCanvasHeight}" Margin="{StaticResource GapTop16}"/>
-            <TextBlock Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"
-                       Text="Щелчок по устройству открывает его настройки справа, щелчок мимо — эффект сцены. Устройство перетаскивают мышью, колесо меняет его размер."/>
+        <!-- Место выбранного на холсте устройства: поворот, размер и выход из сцены -->
+        <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}"
+                   Visibility="{Binding HasSelectedDevice, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+            <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE7AD;" ToolTip="Повернуть"
+                    VerticalAlignment="Center" Margin="{StaticResource GapRight12}" Command="{Binding RotateSelectedCommand}"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE711;" ToolTip="Убрать из сцены"
+                    VerticalAlignment="Center" Margin="{StaticResource GapLeft12}" Command="{Binding RemoveSelectedCommand}"/>
+            <controls:ValueSlider Label="Размер" Unit="%" Minimum="5" Maximum="100" Step="1"
+                                  Value="{Binding SelectedDevice.SizePercent}"/>
+        </DockPanel>
 
-            <!-- Место выбранного на холсте устройства: поворот, размер и выход из сцены -->
-            <DockPanel Margin="{StaticResource GapTop16}"
-                       Visibility="{Binding HasSelectedDevice, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                <Button DockPanel.Dock="Left" Content="Повернуть" controls:Appearance.Icon="&#xE7AD;"
-                        VerticalAlignment="Center" Margin="{StaticResource GapRight12}" Command="{Binding RotateSelectedCommand}"/>
-                <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="Убрать из сцены" controls:Appearance.Icon="&#xE711;"
-                        VerticalAlignment="Center" Margin="{StaticResource GapLeft12}" Command="{Binding RemoveSelectedCommand}"/>
-                <controls:ValueSlider Label="Размер" Unit="%" Minimum="5" Maximum="100" Step="1"
-                                      Value="{Binding SelectedDevice.SizePercent}"/>
-            </DockPanel>
-
-            <!-- Куда идёт эффект по сцене и насколько ярко; растянуть или каждому отдельно — в панели эффекта сцены -->
-            <controls:ValueSlider Label="Яркость сцены" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                  Value="{Binding Brightness}" Margin="{StaticResource GapTop16}"/>
-
-            <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Directions}" SelectedItem="{Binding SelectedDirection}"
-                     Margin="{StaticResource GapTop16}"/>
-        </StackPanel>
-    </Border>
+        <controls:SceneCanvas Scene="{Binding}" MinHeight="{StaticResource SceneCanvasHeight}"/>
+    </DockPanel>
 </UserControl>

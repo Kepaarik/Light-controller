@@ -23,8 +23,6 @@
             </ListBox.ItemsPanel>
         </ListBox>
 
-        <TextBlock Text="{Binding SelectedTile.Description}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"/>
-
         <!-- Настройки под таблетками -->
         <views:EffectSettings Margin="{StaticResource GapTop16}"
                               Visibility="{Binding ShowsSettings, RelativeSource={RelativeSource AncestorType=views:EffectEditor}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>

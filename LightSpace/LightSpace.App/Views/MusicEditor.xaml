@@ -11,9 +11,6 @@
     <!-- Содержимое-музыка: живое превью, откуда звук, режим, цвета, чувствительность и сглаживание -->
     <StackPanel>
         <Border Style="{StaticResource LivePreview}" Background="{Binding Preview}" Margin="{StaticResource GapTop16}"/>
-        <TextBlock Text="Живое превью: так это будет выглядеть на устройствах. На ленте спектр идёт вдоль неё, на клавиатуре — столбиками."
-                   Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-
         <!-- Откуда звук: источник и устройство -->
         <TextBlock Text="Звук" Style="{StaticResource SectionLabel}"/>
         <CheckBox Content="Микрофон вместо системного звука" IsChecked="{Binding IsMicrophone}" HorizontalAlignment="Left"/>
@@ -24,9 +21,6 @@
         <!-- Как свет следует за музыкой и какими цветами -->
         <TextBlock Text="Режим" Style="{StaticResource SectionLabel}"/>
         <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}"/>
-        <TextBlock Text="«Спектр» — басы, средние и высокие частоты по длине устройства. «Ритм» — вспышка на каждом ударе. «Пульс» — яркость за громкостью."
-                   Style="{StaticResource Hint}" Margin="{StaticResource GapTop8}"/>
-
         <TextBlock Text="Цвета" Style="{StaticResource SectionLabel}"/>
         <DockPanel>
             <controls:ColorPicker DockPanel.Dock="Right" SelectedColor="{Binding Color}" VerticalAlignment="Center"
@@ -38,8 +32,5 @@
         <controls:ValueSlider Label="Чувствительность" Unit="%" Minimum="25" Maximum="400" Step="5"
                               Value="{Binding Sensitivity}" Margin="{StaticResource GapBottom16}"/>
         <controls:ValueSlider Label="Сглаживание" Unit="%" Minimum="0" Maximum="95" Step="5"
-                              Value="{Binding Smoothing}"/>
-        <TextBlock Text="Чувствительность выше — ярче на тихой музыке. Сглаживание выше — свет плавнее гаснет после громкого места."
-                   Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-    </StackPanel>
+                              Value="{Binding Smoothing}"/>    </StackPanel>
 </UserControl>
