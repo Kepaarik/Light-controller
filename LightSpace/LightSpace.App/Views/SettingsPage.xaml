@@ -11,8 +11,10 @@
 
     <Grid Margin="{StaticResource LayerMargin}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="280"/>
-            <ColumnDefinition Width="*"/>
+            <!-- Те же колонки, что на главном экране: боковая панель везде одной ширины -->
+            <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
         </Grid.ColumnDefinitions>
 
         <!-- Боковая панель как на главном экране: название, разделы, внизу — журнал текущего сеанса -->
@@ -50,7 +52,7 @@
             </DockPanel>
         </Border>
 
-    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Grid.Column="1" Grid.ColumnSpan="2" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource PaddingPage}">
             <!-- Заголовок страницы; справа — что журнал пишется всегда -->
             <DockPanel>

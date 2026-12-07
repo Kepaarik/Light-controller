@@ -37,9 +37,20 @@
         </Style>
     </UserControl.Resources>
 
-    <!-- Шапка с путём и действиями; ниже три колонки: список сцен, расстановка устройств, эффект сцены или устройство -->
-    <DockPanel Margin="14,0,14,14">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+    <!-- Три колонки, как на главном экране: слева боковая панель со списком сцен во всю высоту, справа сверху шапка
+         с названием сцены и действиями, под ней расстановка устройств и эффект сцены или устройство -->
+    <Grid Margin="{StaticResource LayerMargin}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="14,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                         DataContext="{Binding SelectedProfile}"
                         Visibility="{Binding DataContext.HasSelectedProfile, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
@@ -66,15 +77,14 @@
             </StackPanel>
         </DockPanel>
 
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="280"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="430"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- Список сцен и новая сцена из того, что играет сейчас -->
+            <!-- Боковая панель как на главном экране и в настройках: название, список сцен, внизу новая сцена -->
+            <Border Grid.RowSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
             <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
+                    <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
+                    <TextBlock Text="Управление подсветкой ПК" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                </StackPanel>
+
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Eyebrow}">
                     <Run Text="СЦЕНЫ ·"/> <Run Text="{Binding Profiles.Count, Mode=OneWay}"/>
                 </TextBlock>
@@ -158,9 +168,10 @@
                     </ListBox>
                 </ScrollViewer>
             </DockPanel>
+            </Border>
 
             <!-- Расстановка устройств выбранной сцены; снизу — её устройства -->
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
                 <Grid>
                     <!-- Сцен нет: сохранение текущей подсветки -->
                     <controls:EmptyState Icon="&#xE728;" Title="Сцен пока нет" VerticalAlignment="Center"
@@ -235,7 +246,7 @@
             </Border>
 
             <!-- Справа вкладки: «Сцена» — яркость и эффект сцены, «Устройство» — выбранное устройство -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}"
+            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}"
                     Visibility="{Binding HasSelectedProfile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                 <DockPanel DataContext="{Binding SelectedProfile}" d:DataContext="{d:DesignInstance vm:ProfileOption}">
                     <ListBox DockPanel.Dock="Top" Style="{StaticResource TabStrip}" HorizontalAlignment="Stretch" SelectedIndex="{Binding PanelTab}"
@@ -350,6 +361,5 @@
                     </ScrollViewer>
                 </DockPanel>
             </Border>
-        </Grid>
-    </DockPanel>
+    </Grid>
 </UserControl>
