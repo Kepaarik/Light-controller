@@ -100,6 +100,15 @@
                         </Grid>
                     </Button>
 
+                    <!-- Групповой контроль: цвет, яркость и эффект открытого устройства играют на всех отмеченных -->
+                    <Border DockPanel.Dock="Top" Style="{StaticResource SettingRow}" Margin="{StaticResource GapTop12}">
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding Lighting.IsGroupControl}"
+                                      ToolTip="Настройки открытого устройства играют на всех отмеченных"/>
+                            <TextBlock Text="Групповой контроль" Style="{StaticResource BodyStrong}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+
                     <TextBlock DockPanel.Dock="Top" Text="УСТРОЙСТВА" Style="{StaticResource Eyebrow}" Margin="{StaticResource GapVertical8}"/>
 
                     <!-- Устройств может быть много: они прокручиваются. Панель списка — обычная, а не виртуализирующая:
@@ -118,7 +127,9 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <Grid Width="12" Height="12" VerticalAlignment="Center">
+                                        <!-- В групповом контроле на месте точки цвета — отметка устройства -->
+                                        <Grid Width="12" Height="12" VerticalAlignment="Center"
+                                              Visibility="{Binding DataContext.Lighting.IsGroupControl, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
                                             <Ellipse x:Name="Glow" Width="12" Height="12" Fill="{Binding Device.Preview}" Opacity="0.9">
                                                 <Ellipse.Effect>
                                                     <BlurEffect Radius="8"/>
@@ -126,6 +137,11 @@
                                             </Ellipse>
                                             <Ellipse x:Name="Dot" Width="9" Height="9" Fill="{Binding Device.Preview}"/>
                                         </Grid>
+
+                                        <!-- Отметка группы: играет ли устройство то же, что открытое -->
+                                        <CheckBox Style="{StaticResource GroupCheck}" VerticalAlignment="Center" ToolTip="Устройство в группе"
+                                                  IsChecked="{Binding Device.IsInGroup}"
+                                                  Visibility="{Binding DataContext.Lighting.IsGroupControl, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
 
                                         <StackPanel Grid.Column="1" Margin="{StaticResource GapHorizontal12}" VerticalAlignment="Center">
                                             <TextBlock x:Name="Label" Text="{Binding Title}" Style="{StaticResource BodyStrong}"

@@ -57,6 +57,34 @@
 
     <Style TargetType="CheckBox" BasedOn="{StaticResource Switch}"/>
 
+    <!-- Отметка в списке: квадратик с галочкой, отмеченный залит акцентом. Для групповой отметки устройств -->
+    <Style x:Key="GroupCheck" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="Box" Width="16" Height="16" CornerRadius="4" BorderThickness="1.5"
+                            BorderBrush="{DynamicResource MutedBrush}" Background="Transparent">
+                        <Path x:Name="Mark" Data="M 3.5,8 L 6.5,11 L 12.5,4.5" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"
+                              Margin="-1.5"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Переключатель режима: выбранный пункт залит акцентным градиентом. Для набора вариантов удобнее ListBox со стилем Segments -->
     <Style x:Key="SegmentRadio" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>

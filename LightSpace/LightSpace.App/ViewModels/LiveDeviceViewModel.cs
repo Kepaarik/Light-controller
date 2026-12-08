@@ -30,6 +30,12 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
     [ObservableProperty]
     private string _summary = "";
 
+    /// <summary>
+    /// Устройство отмечено для группового контроля: цвет, яркость и эффект открытого устройства играют и на нём.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isInGroup;
+
     public LiveDeviceViewModel(ManagedDevice device)
     {
         var capabilities = device.Capabilities;

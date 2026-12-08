@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -46,6 +47,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     private readonly EffectEditorViewModel _sceneEditor;
     private readonly MusicEditorViewModel _sceneMusic;
 
+    // Устройства, отмеченные для группового контроля; отметки переживают пересборку списка устройств
+    private readonly HashSet<string> _groupIds = new();
+
     /// <summary>
     /// changed вызывается после каждого изменения яркости, монитора, содержимого и его настроек.
     /// sources — откуда превью экрана и музыки берут картинку и звук.
@@ -59,6 +63,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         // После каждой правки — новая подпись в списке устройств и новый цвет кольца оттенка
         _changed = () =>
         {
+            // Групповой контроль: правка открытого устройства играет и на отмеченных
+            ApplyToGroup();
+
             RefreshSummaries();
             OnMainColorChanged();
             changed();
@@ -592,6 +599,71 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Групповой контроль: цвет, яркость и эффект открытого устройства играют на всех устройствах, отмеченных в списке.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isGroupControl;
+
+    partial void OnIsGroupControlChanged(bool value)
+    {
+        // Открытое устройство — всегда в группе: им группой и управляют
+        if (value && Device != null)
+            Device.IsInGroup = true;
+
+        _changed();
+    }
+
+    /// <summary>
+    /// Отметку устройства в списке сняли или поставили: отмеченное сразу играет то же, что открытое.
+    /// </summary>
+    private void OnDevicePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(LiveDeviceViewModel.IsInGroup) || sender is not LiveDeviceViewModel device)
+            return;
+
+        if (!device.IsInGroup)
+        {
+            _groupIds.Remove(device.Id);
+            return;
+        }
+
+        _groupIds.Add(device.Id);
+
+        if (IsGroupControl)
+            _changed();
+    }
+
+    /// <summary>
+    /// Переносит яркость и эффект или музыку открытого устройства на остальные устройства группы. Встроенные
+    /// эффекты и экран у каждого устройства свои: их содержимое не переносится, только яркость.
+    /// </summary>
+    private void ApplyToGroup()
+    {
+        // Открыто устройство не из группы: его правки остаются на нём
+        if (!IsGroupControl || _lighting == null || !_groupIds.Contains(_lighting.DeviceId))
+            return;
+
+        var source = _lighting.Content;
+        var isShared = source.Kind is ContentKind.Effect or ContentKind.Music;
+
+        foreach (var deviceId in _groupIds.Where(id => id != _lighting.DeviceId))
+        {
+            var lighting = _config.EnsureDeviceLighting(deviceId);
+            var copy = source.Clone();
+
+            lighting.Brightness = _lighting.Brightness;
+
+            if (!isShared)
+                continue;
+
+            lighting.Content.Kind = copy.Kind;
+            lighting.Content.EffectId = copy.EffectId;
+            lighting.Content.Effects = copy.Effects;
+            lighting.Content.Music = copy.Music;
+        }
+    }
+
+    /// <summary>
     /// Подписи устройств в списке: сцена, которая сейчас играет, у устройств, которые в ней стоят.
     /// </summary>
     public void RefreshSummaries()
@@ -674,7 +746,12 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         Devices.Clear();
 
         foreach (var device in _manager.Devices)
-            Devices.Add(new LiveDeviceViewModel(device));
+        {
+            var live = new LiveDeviceViewModel(device) { IsInGroup = _groupIds.Contains(device.Id) };
+
+            live.PropertyChanged += OnDevicePropertyChanged;
+            Devices.Add(live);
+        }
 
         // Новые строки списка — сразу с подписями: устройство могло подключиться уже в сцене
         RefreshSummaries();

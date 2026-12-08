@@ -300,6 +300,34 @@ public sealed class DevicePowerTests
         });
     }
 
+    [Fact]
+    public void GroupControlPlaysOpenedDeviceSettingsOnCheckedDevices()
+    {
+        WithViewModel(vm =>
+        {
+            vm.SelectedDeviceId = "a";
+            vm.Lighting.IsGroupControl = true;
+            vm.Lighting.Devices.Single(d => d.Id == "b").IsInGroup = true;
+
+            var tile = vm.Lighting.Editor.Tiles.Last();
+
+            vm.Lighting.Brightness = 40;
+            vm.Lighting.Editor.SelectedTile = tile;
+
+            vm.SelectedDeviceId = "b";
+
+            Assert.Equal(40, vm.Lighting.Brightness);
+            Assert.Equal(tile.Title, vm.Lighting.Editor.SelectedTile?.Title);
+
+            // Без группового контроля правка остаётся на открытом устройстве
+            vm.Lighting.IsGroupControl = false;
+            vm.Lighting.Brightness = 70;
+            vm.SelectedDeviceId = "a";
+
+            Assert.Equal(40, vm.Lighting.Brightness);
+        });
+    }
+
     /// <summary>
     /// Модель окна с двумя подключёнными устройствами «a» и «b».
     /// </summary>
