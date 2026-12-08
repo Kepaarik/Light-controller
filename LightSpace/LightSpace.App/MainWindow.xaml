@@ -100,6 +100,22 @@
                         </Grid>
                     </Button>
 
+                    <!-- Настройка пресета: отмеченные устройства с их подсветкой попадут в пресет по «Сохранить» -->
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusInner}"
+                            Padding="{StaticResource PaddingBanner}" Margin="{StaticResource GapTop12}"
+                            Visibility="{Binding IsEditingPreset, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis">
+                                <Run Text="Пресет «"/><Run Text="{Binding EditedPreset.Name, Mode=OneWay}"/><Run Text="»"/>
+                            </TextBlock>
+                            <TextBlock Text="Отметьте устройства и настройте их" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                            <Button Content="Сохранить" Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch"
+                                    Margin="{StaticResource GapTop12}" Command="{Binding SavePresetCommand}"/>
+                            <Button Content="Отмена" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch"
+                                    Margin="{StaticResource GapTop8}" Command="{Binding CancelPresetEditCommand}"/>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Групповой контроль: цвет, яркость и эффект открытого устройства играют на всех отмеченных -->
                     <Border DockPanel.Dock="Top" Style="{StaticResource SettingRow}" Margin="{StaticResource GapTop12}">
                         <DockPanel>
@@ -125,6 +141,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
                                         <!-- В групповом контроле на месте точки цвета — отметка устройства -->
@@ -146,11 +163,27 @@
                                         <StackPanel Grid.Column="1" Margin="{StaticResource GapHorizontal12}" VerticalAlignment="Center">
                                             <TextBlock x:Name="Label" Text="{Binding Title}" Style="{StaticResource BodyStrong}"
                                                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Device.Summary}" Style="{StaticResource Caption}"
-                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            <!-- Пустая подпись не занимает строку: название тогда по центру строки -->
+                                            <TextBlock Text="{Binding Device.Summary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Device.Summary}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </StackPanel>
 
-                                        <CheckBox Grid.Column="2" VerticalAlignment="Center" ToolTip="Включить или выключить устройство"
+                                        <!-- Настройка пресета: отметка, войдёт ли устройство в пресет -->
+                                        <CheckBox Grid.Column="2" Style="{StaticResource GroupCheck}" VerticalAlignment="Center"
+                                                  Margin="{StaticResource GapRight12}" ToolTip="Устройство в пресете"
+                                                  IsChecked="{Binding Device.IsInPreset}"
+                                                  Visibility="{Binding DataContext.Lighting.IsEditingPreset, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+
+                                        <CheckBox Grid.Column="3" VerticalAlignment="Center" ToolTip="Включить или выключить устройство"
                                                   IsChecked="{Binding Device.IsOn, Mode=OneWay}" Click="OnDevicePowerClick"/>
                                     </Grid>
                                     <DataTemplate.Triggers>
@@ -258,9 +291,13 @@
                                                  IsVisibleChanged="OnPresetNameVisibleChanged" ToolTip="Название пресета"
                                                  Visibility="{Binding IsRenaming, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
 
-                                        <!-- Переименование и удаление пресета: значки в углу плитки, щелчок по самой плитке применяет пресет -->
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4"
+                                        <!-- Настройка, переименование и удаление пресета: значки в верхнем углу плитки, на цветной полосе;
+                                             щелчок по самой плитке применяет пресет -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,4,0"
                                                     Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
+                                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE713;" ToolTip="Настроить пресет"
+                                                    Command="{Binding DataContext.EditPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"/>
                                             <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Переименовать пресет"
                                                     Command="{Binding RenameCommand}"/>
                                             <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить пресет"

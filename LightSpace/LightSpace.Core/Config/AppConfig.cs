@@ -81,6 +81,14 @@ public sealed class AppConfig
         profile.DeviceLighting = CurrentLighting();
     }
 
+    /// <summary>
+    /// Записывает в пресет то, что сейчас играет на устройствах deviceIds; остальные устройства из пресета уходят.
+    /// </summary>
+    public void UpdateProfile(ProfileConfig profile, IReadOnlyCollection<string> deviceIds)
+    {
+        profile.DeviceLighting = CurrentLighting().Where(l => deviceIds.Contains(l.DeviceId)).ToList();
+    }
+
     // Копия яркости и содержимого каждого устройства: правки профиля не меняют то, что играет
     private List<DeviceLightingConfig> CurrentLighting()
     {

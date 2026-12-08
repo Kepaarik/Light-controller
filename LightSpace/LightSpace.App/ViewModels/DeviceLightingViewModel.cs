@@ -46,6 +46,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     // Устройства, отмеченные для группового контроля; отметки переживают пересборку списка устройств
     private readonly HashSet<string> _groupIds = new();
 
+    // Устройства, отмеченные в пресете, который сейчас настраивают
+    private readonly HashSet<string> _presetIds = new();
+
     /// <summary>
     /// changed вызывается после каждого изменения яркости, монитора, содержимого и его настроек.
     /// sources — откуда превью экрана и музыки берут картинку и звук.
@@ -548,7 +551,21 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     private void OnDevicePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(LiveDeviceViewModel.IsInGroup) || sender is not LiveDeviceViewModel device)
+        if (sender is not LiveDeviceViewModel device)
+            return;
+
+        // Отметка в настраиваемом пресете
+        if (e.PropertyName == nameof(LiveDeviceViewModel.IsInPreset))
+        {
+            if (device.IsInPreset)
+                _presetIds.Add(device.Id);
+            else
+                _presetIds.Remove(device.Id);
+
+            return;
+        }
+
+        if (e.PropertyName != nameof(LiveDeviceViewModel.IsInGroup))
             return;
 
         if (!device.IsInGroup)
@@ -596,6 +613,43 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// <summary>
     /// Подписи устройств в списке: состояние связи или «Выкл».
     /// </summary>
+    /// <summary>
+    /// Пресет настраивают: у устройств в списке видны отметки, какие из них войдут в пресет.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isEditingPreset;
+
+    /// <summary>
+    /// Устройства, отмеченные в настраиваемом пресете.
+    /// </summary>
+    public IReadOnlyCollection<string> PresetDeviceIds => _presetIds;
+
+    /// <summary>
+    /// Начинает настройку пресета: отмечены устройства deviceIds — те, что были в пресете в последний раз.
+    /// </summary>
+    public void StartPresetEdit(IEnumerable<string> deviceIds)
+    {
+        _presetIds.Clear();
+        _presetIds.UnionWith(deviceIds);
+
+        foreach (var device in Devices)
+            device.IsInPreset = _presetIds.Contains(device.Id);
+
+        IsEditingPreset = true;
+    }
+
+    /// <summary>
+    /// Заканчивает настройку пресета: отметки пропадают.
+    /// </summary>
+    public void StopPresetEdit()
+    {
+        IsEditingPreset = false;
+        _presetIds.Clear();
+
+        foreach (var device in Devices)
+            device.IsInPreset = false;
+    }
+
     public void RefreshSummaries()
     {
         foreach (var device in Devices)
@@ -667,7 +721,11 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
         foreach (var device in _manager.Devices)
         {
-            var live = new LiveDeviceViewModel(device) { IsInGroup = _groupIds.Contains(device.Id) };
+            var live = new LiveDeviceViewModel(device)
+            {
+                IsInGroup = _groupIds.Contains(device.Id),
+                IsInPreset = _presetIds.Contains(device.Id)
+            };
 
             live.PropertyChanged += OnDevicePropertyChanged;
             Devices.Add(live);

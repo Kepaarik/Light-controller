@@ -303,6 +303,36 @@ public sealed class DevicePowerTests
     }
 
     [Fact]
+    public void EditedPresetSavesCheckedDevicesWithTheirLighting()
+    {
+        WithViewModel(vm =>
+        {
+            vm.NewProfileCommand.Execute(null);
+
+            var preset = vm.Profiles.Single();
+
+            vm.EditPresetCommand.Execute(preset);
+
+            // По умолчанию отмечены устройства, которые были в пресете
+            Assert.True(vm.IsEditingPreset);
+            Assert.All(vm.Lighting.Devices, d => Assert.Equal(preset.Settings.DeviceLighting.Any(l => l.DeviceId == d.Id), d.IsInPreset));
+
+            vm.Lighting.Devices.Single(d => d.Id == "b").IsInPreset = false;
+            vm.SelectedDeviceId = "a";
+            vm.Lighting.Brightness = 35;
+
+            vm.SavePresetCommand.Execute(null);
+
+            var lighting = Assert.Single(preset.Settings.DeviceLighting);
+
+            Assert.Equal("a", lighting.DeviceId);
+            Assert.Equal(35, lighting.Brightness);
+            Assert.False(vm.IsEditingPreset);
+            Assert.All(vm.Lighting.Devices, d => Assert.False(d.IsInPreset));
+        });
+    }
+
+    [Fact]
     public void GroupControlPlaysOpenedDeviceSettingsOnCheckedDevices()
     {
         WithViewModel(vm =>

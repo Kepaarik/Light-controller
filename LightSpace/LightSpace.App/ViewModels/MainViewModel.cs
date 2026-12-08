@@ -299,6 +299,69 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Пресет, который сейчас настраивают; null — не настраивают.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditingPreset))]
+    private ProfileOption? _editedPreset;
+
+    public bool IsEditingPreset => EditedPreset != null;
+
+    /// <summary>
+    /// Начинает настройку пресета: его подсветка играет на устройствах, в списке отмечены устройства, которые были
+    /// в нём в последний раз. Устройства настраивают как обычно, пока не нажмут «Сохранить».
+    /// </summary>
+    [RelayCommand]
+    private void EditPreset(ProfileOption? preset)
+    {
+        if (preset == null)
+            return;
+
+        ApplyProfile(preset);
+
+        EditedPreset = preset;
+        Lighting.StartPresetEdit(preset.Settings.DeviceLighting.Select(l => l.DeviceId));
+    }
+
+    /// <summary>
+    /// Сохраняет в настраиваемый пресет то, что сейчас играет на отмеченных устройствах.
+    /// </summary>
+    [RelayCommand]
+    private void SavePreset()
+    {
+        if (EditedPreset is not { } preset)
+            return;
+
+        var deviceIds = Lighting.PresetDeviceIds.ToList();
+
+        // У отмеченного устройства, которое ещё ни разу не настраивали, подсветка — по умолчанию
+        foreach (var deviceId in deviceIds)
+            _config.EnsureDeviceLighting(deviceId);
+
+        _config.UpdateProfile(preset.Settings, deviceIds);
+        preset.Reload();
+
+        StopPresetEdit();
+        SetActiveProfile(preset);
+        Settings.ScheduleSave();
+    }
+
+    /// <summary>
+    /// Заканчивает настройку пресета без сохранения: пресет остаётся прежним.
+    /// </summary>
+    [RelayCommand]
+    private void CancelPresetEdit()
+    {
+        StopPresetEdit();
+    }
+
+    private void StopPresetEdit()
+    {
+        EditedPreset = null;
+        Lighting.StopPresetEdit();
+    }
+
+    /// <summary>
     /// Отмечает профиль, который сейчас играет; null — играет то, что выбрали вручную.
     /// </summary>
     private void SetActiveProfile(ProfileOption? active)
@@ -344,6 +407,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         _config.Profiles.Remove(profile.Settings);
         Profiles.Remove(profile);
+
+        if (EditedPreset == profile)
+            StopPresetEdit();
 
         if (SelectedProfile == profile)
             SelectedProfile = Profiles.FirstOrDefault();

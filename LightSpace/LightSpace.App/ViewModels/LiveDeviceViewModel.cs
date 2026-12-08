@@ -36,6 +36,12 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
     [ObservableProperty]
     private bool _isInGroup;
 
+    /// <summary>
+    /// Пресет настраивают, и устройство отмечено в нём: при сохранении его подсветка попадёт в пресет.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isInPreset;
+
     public LiveDeviceViewModel(ManagedDevice device)
     {
         var capabilities = device.Capabilities;
