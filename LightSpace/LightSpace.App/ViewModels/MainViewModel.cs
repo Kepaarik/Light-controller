@@ -291,7 +291,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Открытая страница устройства показывает уже новое содержимое
         Lighting.Reload();
 
-        // Строки устройств пересоздались — список слева показывает новые, с подписью сцены
+        // Строки устройств пересоздались — список слева показывает новые
         RefreshDeviceNav();
 
         OnContentChanged();
@@ -305,16 +305,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         foreach (var profile in Profiles)
             profile.IsActive = profile == active;
-
-        // Сцену могли применить или переименовать — подписи устройств показывают её название
-        Lighting.RefreshSummaries();
     }
 
     private ProfileOption NewProfileOption(ProfileConfig profile)
     {
-        return new ProfileOption(profile, id => _deviceManager.Devices.FirstOrDefault(d => d.Id == id), OnProfileEdited,
-            id => _config.Monitors.FirstOrDefault(m => m.DeviceId == id), () => _deviceManager.Devices.Where(d => d.Device != null),
-            id => _config.DeviceLighting.FirstOrDefault(l => l.DeviceId == id), _sources);
+        return new ProfileOption(profile, id => _deviceManager.Devices.FirstOrDefault(d => d.Id == id), OnProfileEdited);
     }
 
     /// <summary>
@@ -349,9 +344,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         _config.Profiles.Remove(profile.Settings);
         Profiles.Remove(profile);
-
-        // Удалили сцену, которая играет, — её название больше не подписано под устройствами
-        Lighting.RefreshSummaries();
 
         if (SelectedProfile == profile)
             SelectedProfile = Profiles.FirstOrDefault();
@@ -403,9 +395,9 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateFrames();
         RefreshDeviceNav();
 
-        // В профилях и сценах видны только что найденные и подключённые устройства
+        // В пресетах видны только что найденные и подключённые устройства
         foreach (var profile in Profiles)
-            profile.RefreshDevices();
+            profile.Reload();
 
         // Устройства включили или выключили по отдельности — меню трея предлагает включить всё
         OnPropertyChanged(nameof(IsLightingOff));

@@ -8,7 +8,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:EffectEditorViewModel}">
 
-    <!-- Настройки выбранного эффекта: под галереей в EffectEditor или в боковой панели страницы устройства -->
+    <!-- Настройки выбранного эффекта: под галереей эффектов на главном экране -->
     <UserControl.Resources>
         <!-- Настройки эффекта: число — ползунок с подписью значения -->
         <DataTemplate DataType="{x:Type vm:NumberParameterViewModel}">

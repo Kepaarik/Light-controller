@@ -1,7 +1,6 @@
 using LightSpace.Core.Config;
 using LightSpace.Engine.Effects;
 using LightSpace.Engine.Output;
-using LightSpace.Engine.Scene;
 using LightSpace.Engine.Sources;
 using LightSpace.Engine.Space;
 
@@ -19,7 +18,7 @@ public sealed record FrameDevice(string Id, DeviceOutput Output, DeviceGeometry 
     public MonitorBinding? Monitor { get; init; }
 
     /// <summary>
-    /// Своя яркость устройства в группе, 0–100 %: умножается на яркость группы. Например, яркость устройства в сцене.
+    /// Своя яркость устройства в группе, 0–100 %: умножается на яркость группы.
     /// </summary>
     public int Brightness { get; init; } = 100;
 }
@@ -95,11 +94,6 @@ public sealed record FrameGroup(string Id, FrameContent Active, int Brightness, 
 public sealed record FrameSnapshot(bool IsLightingEnabled, IReadOnlyList<FrameGroup> Groups)
 {
     /// <summary>
-    /// Идентификатор группы сцены; группы устройств называются идентификаторами своих устройств.
-    /// </summary>
-    public const string SceneGroupId = "scene";
-
-    /// <summary>
     /// Снимок текущих настроек и подключённых устройств, готовых принимать кадры.
     /// Вызывается в потоке окна: копирует всё, что потом может поменяться в настройках.
     /// </summary>
@@ -122,58 +116,14 @@ public sealed record FrameSnapshot(bool IsLightingEnabled, IReadOnlyList<FrameGr
             };
         }
 
-        // Устройства сцены играют её вместо своей подсветки
-        var scene = config.Scene;
-        var inScene = scene?.Devices.Select(d => d.DeviceId).ToHashSet() ?? new HashSet<string>();
-
-        foreach (var lighting in config.DeviceLighting.Where(l => !inScene.Contains(l.DeviceId)))
+        foreach (var lighting in config.DeviceLighting)
         {
             var targets = ready.TryGetValue(lighting.DeviceId, out var target) ? new[] { target } : Array.Empty<FrameDevice>();
 
             groups.Add(new FrameGroup(lighting.DeviceId, FrameContent.From(lighting.Content), Dimmed(lighting.Brightness, config), targets));
         }
 
-        if (scene is { Devices.Count: > 0 })
-        {
-            groups.Add(SceneGroup(scene, ready, config));
-
-            // Устройство сцены со своим эффектом играет его само, со своими часами, яркость — как в сцене
-            foreach (var placement in scene.Devices.Where(d => scene.PlayedOwnEffect(d) != null))
-            {
-                var targets = ready.TryGetValue(placement.DeviceId, out var target) ? new[] { target } : Array.Empty<FrameDevice>();
-                var brightness = (int)Math.Round(scene.Brightness * placement.Brightness / 100.0);
-
-                groups.Add(new FrameGroup(placement.DeviceId, FrameContent.From(scene.PlayedOwnEffect(placement)!), Dimmed(brightness, config), targets));
-            }
-        }
-
         return new FrameSnapshot(config.LightingEnabled, groups);
-    }
-
-    /// <summary>
-    /// Группа сцены: один эффект с общими часами; у каждого устройства — его пространство в сцене по его виду и своя яркость.
-    /// </summary>
-    private static FrameGroup SceneGroup(SceneConfig scene, Dictionary<string, FrameDevice> ready, AppConfig config)
-    {
-        var devices = new List<FrameDevice>();
-
-        // Устройство со своим эффектом играет его в своей группе, а не эффект сцены
-        foreach (var placement in scene.Devices.Where(d => scene.PlayedOwnEffect(d) == null))
-        {
-            if (!ready.TryGetValue(placement.DeviceId, out var device))
-                continue;
-
-            // Монитор, за которым висит лента: вид «Монитор» берёт её раскладку по краям
-            var monitor = config.Monitors.FirstOrDefault(m => m.DeviceId == placement.DeviceId);
-
-            devices.Add(device with
-            {
-                Geometry = SceneSpace.Of(device.Geometry, placement, scene.Spread, scene.Direction, monitor),
-                Brightness = placement.Brightness
-            });
-        }
-
-        return new FrameGroup(SceneGroupId, FrameContent.From(scene.Effect), Dimmed(scene.Brightness, config), devices);
     }
 
     /// <summary>

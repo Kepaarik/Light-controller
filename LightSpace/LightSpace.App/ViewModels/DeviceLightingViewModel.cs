@@ -43,10 +43,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     // Открытая вкладка типа содержимого; null — та, что играет
     private ContentKindOption? _viewedKind;
 
-    // Цвет эффекта и музыки, которые открытое устройство играет в сцене: по ним кольцо оттенка показывает цвет сцены
-    private readonly EffectEditorViewModel _sceneEditor;
-    private readonly MusicEditorViewModel _sceneMusic;
-
     // Устройства, отмеченные для группового контроля; отметки переживают пересборку списка устройств
     private readonly HashSet<string> _groupIds = new();
 
@@ -77,10 +73,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         MusicEditor = new MusicEditorViewModel(sources, () => OnEditorChanged(ContentKindOption.Music));
         BuiltinEditor = new BuiltinEditorViewModel(id => manager.Devices.FirstOrDefault(d => d.Id == id),
             () => OnEditorChanged(ContentKindOption.Builtin));
-
-        // Кольцо поменяло цвет того, что устройство играет в сцене: сцена играет его сразу
-        _sceneEditor = new EffectEditorViewModel(_changed);
-        _sceneMusic = new MusicEditorViewModel(sources, _changed);
 
         _manager.DevicesChanged += (_, _) => SyncDevices();
         SyncDevices();
@@ -209,12 +201,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     public RgbColor? MainColor
     {
-        get => SceneContent is { } scene ? scene.Kind switch
-        {
-            ContentKind.Effect => _sceneEditor.Parameters.OfType<ColorParameterViewModel>().FirstOrDefault()?.Color,
-            ContentKind.Music => _sceneMusic.Color,
-            _ => null
-        } : PlayingContentKind switch
+        get => PlayingContentKind switch
         {
             var k when k == ContentKindOption.Effect => Editor.Parameters.OfType<ColorParameterViewModel>().FirstOrDefault()?.Color,
             var k when k == ContentKindOption.Builtin && BuiltinEditor.IsColorShown => BuiltinEditor.Color,
@@ -225,14 +212,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         {
             if (value is not { } color || _lighting == null)
                 return;
-
-            // Устройство играет сцену: кольцо только показывает её цвет, менять цвет можно после «Убрать из сцены».
-            // Кольцо и ползунок возвращаются к цвету сцены
-            if (SceneContent != null)
-            {
-                OnMainColorChanged();
-                return;
-            }
 
             if (PlayingContentKind == ContentKindOption.Effect)
             {
@@ -321,37 +300,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// <summary>
     /// Название того, что играет на открытом устройстве, под яркостью в середине кольца.
     /// </summary>
-    public string PlayingTitle => _lighting == null ? "" : ContentTitle(SceneContent ?? _lighting.Content, Device?.Id);
-
-    /// <summary>
-    /// Что открытое устройство играет в сцене: свой эффект в сцене или эффект сцены; null — устройство не в сцене.
-    /// </summary>
-    private ContentConfig? SceneContent =>
-        Device is { } device && _config.Scene is { } scene && scene.Devices.FirstOrDefault(d => d.DeviceId == device.Id) is { } member
-            ? scene.PlayedOwnEffect(member) ?? scene.Effect
-            : null;
-
-    /// <summary>
-    /// Открытое устройство играет сцену применённого профиля вместо своей подсветки.
-    /// </summary>
-    public bool IsInScene => Device is { } device && _config.Scene?.Devices.Any(d => d.DeviceId == device.Id) == true;
-
-    /// <summary>
-    /// Убирает открытое устройство из сцены, которая сейчас играет: оно снова играет свою подсветку, остальные
-    /// устройства сцены играют её дальше. Сцену в профиле это не меняет.
-    /// </summary>
-    [RelayCommand]
-    private void LeaveScene()
-    {
-        if (Device is not { } device || _config.Scene == null)
-            return;
-
-        _config.Scene.Devices.RemoveAll(d => d.DeviceId == device.Id);
-
-        OnPropertyChanged(nameof(IsInScene));
-        EditSceneContent();
-        _changed();
-    }
+    public string PlayingTitle => _lighting == null ? "" : ContentTitle(_lighting.Content, Device?.Id);
 
     /// <summary>
     /// Ставит готовый цвет главным цветом того, что играет.
@@ -453,10 +402,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     public void Reload()
     {
         SyncDevices();
-
-        // Применённый профиль мог включить или выключить сцену
-        OnPropertyChanged(nameof(IsInScene));
-        EditSceneContent();
     }
 
     /// <summary>
@@ -550,7 +495,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
         OnPropertyChanged(nameof(Device));
         OnPropertyChanged(nameof(Brightness));
-        OnPropertyChanged(nameof(IsInScene));
         OnPropertyChanged(nameof(IsStripSelected));
         OnPropertyChanged(nameof(SelectedMonitor));
         OnPropertyChanged(nameof(HasMonitor));
@@ -568,22 +512,8 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedContentKind));
 
         OnContentKindChanged();
-        EditSceneContent();
-        RefreshSummaries();
-    }
-
-    /// <summary>
-    /// Кольцо оттенка открывает то, что открытое устройство играет в сцене: сцену применили, убрали или устройство
-    /// убрали из неё.
-    /// </summary>
-    private void EditSceneContent()
-    {
-        var content = SceneContent;
-
-        _sceneEditor.Edit(content);
-        _sceneMusic.Edit(content);
-
         OnMainColorChanged();
+        RefreshSummaries();
     }
 
     /// <summary>
@@ -664,22 +594,12 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Подписи устройств в списке: сцена, которая сейчас играет, у устройств, которые в ней стоят.
+    /// Подписи устройств в списке: состояние связи или «Выкл».
     /// </summary>
     public void RefreshSummaries()
     {
-        // Сцена, которая сейчас играет, — под названием её профиля
-        var sceneName = _config.Scene != null ? _config.Profiles.FirstOrDefault(p => p.Id == _config.SceneProfileId)?.Name : null;
-
         foreach (var device in Devices)
-        {
-            var isInScene = sceneName != null && _config.Scene!.Devices.Any(d => d.DeviceId == device.Id);
-
-            device.Summary = !device.IsConnected ? device.StatusTitle
-                : !device.IsOn ? "Выкл"
-                : isInScene ? sceneName!
-                : "";
-        }
+            device.Summary = !device.IsConnected ? device.StatusTitle : !device.IsOn ? "Выкл" : "";
     }
 
     /// <summary>
@@ -753,7 +673,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
             Devices.Add(live);
         }
 
-        // Новые строки списка — сразу с подписями: устройство могло подключиться уже в сцене
+        // Новые строки списка — сразу с подписями: состояние связи и «Выкл»
         RefreshSummaries();
 
         Show(Devices.FirstOrDefault(d => d.Id == openedId));

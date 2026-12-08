@@ -37,7 +37,7 @@
             <Button Style="{StaticResource CaptionCloseButton}" controls:Appearance.Icon="&#xE8BB;" ToolTip="Закрыть" Click="OnCloseClick"/>
         </StackPanel>
 
-        <!-- Три колонки: устройства, открытое устройство, сцены и эффекты -->
+        <!-- Три колонки: устройства, открытое устройство, пресеты и эффекты -->
         <Grid Grid.Row="1" Margin="{StaticResource LayerMargin}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
@@ -241,7 +241,7 @@
                                             </Button.Template>
                                             <StackPanel>
                                                 <!-- Полоса — цвет, который в пресете преобладает -->
-                                                <Border Height="{StaticResource SceneStripeHeight}" CornerRadius="13,13,0,0" Background="{Binding SceneBrush}"/>
+                                                <Border Height="{StaticResource PresetStripeHeight}" CornerRadius="13,13,0,0" Background="{Binding PresetBrush}"/>
                                                 <StackPanel Margin="12,8,12,10">
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
                                                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"

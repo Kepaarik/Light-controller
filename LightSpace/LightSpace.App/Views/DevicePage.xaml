@@ -82,7 +82,7 @@
                         </Ellipse.Style>
                     </Ellipse>
 
-                    <!-- Кольцо всегда показывает и меняет главный цвет того, что играет, и в сцене тоже; у чего цвета нет — кольцо не крутится -->
+                    <!-- Кольцо всегда показывает и меняет главный цвет того, что играет; у чего цвета нет — кольцо не крутится -->
                     <controls:HueRing Hue="{Binding Hue}" ThumbBrush="Transparent" ThumbStroke="{DynamicResource WindowBrush}"
                                       HoleBrush="{DynamicResource CardBrush}"
                                       MinWidth="{StaticResource HueRingMinSize}" MinHeight="{StaticResource HueRingMinSize}"

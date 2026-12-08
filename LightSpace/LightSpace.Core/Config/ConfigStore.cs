@@ -277,7 +277,7 @@ public static class ConfigStore
     }
 
     /// <summary>
-    /// Раньше содержимым могла быть игра, теперь игр нет. Из каждого содержимого — подсветки устройств, сцены и
+    /// Раньше содержимым могла быть игра, теперь игр нет. Из каждого содержимого — подсветки устройств и
     /// профилей — пропадают настройки игры, а содержимое-игра становится обычным эффектом.
     /// </summary>
     private static void RemoveGames(JsonObject root)
@@ -291,7 +291,6 @@ public static class ConfigStore
             foreach (var device in lighting)
                 WithoutGame(device[nameof(DeviceLightingConfig.Content)] as JsonObject);
 
-            WithoutGame((owner[nameof(AppConfig.Scene)] as JsonObject)?[nameof(SceneConfig.Effect)] as JsonObject);
         }
     }
 

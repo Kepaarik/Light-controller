@@ -41,17 +41,6 @@ public sealed class AppConfig
     public List<DeviceLightingConfig> DeviceLighting { get; set; } = new();
 
     /// <summary>
-    /// Сцена, которая сейчас играет: копия сцены последнего применённого профиля. Её устройства играют сцену
-    /// вместо своей подсветки. null — сцена не играет.
-    /// </summary>
-    public SceneConfig? Scene { get; set; }
-
-    /// <summary>
-    /// Профиль, чья сцена сейчас играет; пусто — сцена не играет или профиль не известен.
-    /// </summary>
-    public string SceneProfileId { get; set; } = "";
-
-    /// <summary>
     /// Подсветка мониторов: ленты вокруг мониторов, повороты мониторов и раскладки лент.
     /// </summary>
     public List<MonitorConfig> Monitors { get; set; } = new();
@@ -113,10 +102,6 @@ public sealed class AppConfig
             lighting.Brightness = saved.Brightness;
             lighting.Content = saved.Content.Clone();
         }
-
-        // Сцен больше нет: пресет — только подсветка устройств
-        Scene = null;
-        SceneProfileId = "";
     }
 
     /// <summary>
@@ -128,8 +113,6 @@ public sealed class AppConfig
         Glass ??= new GlassConfig();
         Glass.Normalize();
 
-        SceneProfileId ??= "";
-
         // Устройство без идентификатора не узнать при поиске, а повторы одного устройства путали бы его настройки
         Devices = Devices
             .Where(d => !string.IsNullOrWhiteSpace(d.Id))
@@ -140,10 +123,6 @@ public sealed class AppConfig
         // Пустые разделы в файле дали бы null вместо содержимого и настроек эффектов
         NormalizeDeviceLighting();
         NormalizeMonitors();
-
-        // Сцен больше нет: сцена, сохранённая раньше, не играет, устройства играют свою подсветку
-        Scene = null;
-        SceneProfileId = "";
 
         MasterBrightness = Math.Clamp(MasterBrightness, 0, 100);
 
@@ -170,12 +149,11 @@ public sealed class AppConfig
     }
 
     /// <summary>
-    /// Убирает подсветку забытого устройства; из сцены, которая сейчас играет, оно тоже уходит.
+    /// Убирает подсветку забытого устройства.
     /// </summary>
     public void RemoveDeviceLighting(string deviceId)
     {
         DeviceLighting.RemoveAll(l => l.DeviceId == deviceId);
-        Scene?.Devices.RemoveAll(d => d.DeviceId == deviceId);
     }
 
     /// <summary>
