@@ -18,6 +18,13 @@
                       ToolTip="Подсветка устройства" IsChecked="{Binding Device.IsOn, Mode=OneWay}"
                       Click="OnPowerClicked"/>
 
+            <!-- Устройство играет сцену профиля: своя подсветка вернётся, если убрать его из сцены.
+                 Кнопка в шапке, а не плашкой над кругом: круг всегда одного размера -->
+            <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="Убрать из сцены" controls:Appearance.Icon="&#xE711;"
+                    VerticalAlignment="Top" Margin="{StaticResource GapLeft16}" ToolTip="Устройство играет сцену"
+                    Command="{Binding LeaveSceneCommand}"
+                    Visibility="{Binding IsInScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+
             <StackPanel VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Grid>
@@ -50,19 +57,6 @@
                 </TextBlock>
             </StackPanel>
         </DockPanel>
-
-        <!-- Устройство играет сцену профиля: своя подсветка вернётся, если убрать его из сцены -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
-                Padding="{StaticResource PaddingBanner}" Margin="{StaticResource GapTop16}"
-                Visibility="{Binding IsInScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Убрать из сцены" controls:Appearance.Icon="&#xE711;"
-                        Command="{Binding LeaveSceneCommand}"/>
-                <TextBlock DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" Margin="{StaticResource GapRight12}"/>
-                <TextBlock Text="Играет сцену"
-                           VerticalAlignment="Center" TextWrapping="Wrap"/>
-            </DockPanel>
-        </Border>
 
         <Grid>
             <!-- Неподключённому устройству настраивать нечего: команды до него не дойдут. Поиск — значком в шапке слева -->
