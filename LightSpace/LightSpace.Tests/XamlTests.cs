@@ -86,7 +86,7 @@ public sealed class XamlTests
     }
 
     [Fact]
-    public void ProfileShowsEffectGalleryForEditedDevice()
+    public void GroupShowsItsDevicesAndEffects()
     {
         var errors = UiThread.InvokeCollectingBindingErrors(() =>
         {
@@ -100,27 +100,38 @@ public sealed class XamlTests
                 UiThread.ShowOffscreen(window);
 
                 var page = UiThread.Descendants<ProfilesPage>(window).Single();
+                var create = Assert.Single(UiThread.Descendants<Button>(page), b => b.Content as string == "Создать группу");
 
-                Assert.DoesNotContain(UiThread.Descendants<EffectEditor>(page), e => e.IsVisible);
+                Assert.True(create.IsVisible);
+                Assert.DoesNotContain(UiThread.Descendants<GroupEffectsPanel>(page), p => p.IsVisible);
 
-                vm.Profiles[0].EditedDevice = vm.Profiles[0].Devices[0];
+                create.Command.Execute(create.CommandParameter);
                 window.UpdateLayout();
 
-                var editor = Assert.Single(UiThread.Descendants<EffectEditor>(page), e => e.IsVisible);
+                var scene = vm.Profiles[0].Settings.Scene!;
 
-                Assert.Same(vm.Profiles[0].Editor, editor.DataContext);
-                Assert.True(editor.ShowsSettings);
+                // Группа: эффект целиком на каждом устройстве, без расстановки на холсте
+                Assert.Equal(SceneSpread.Synced, scene.Spread);
+                Assert.True(scene.IsWholeScene);
+                Assert.False(create.IsVisible);
+                Assert.Empty(UiThread.Descendants<SceneCanvas>(page));
 
-                // Заголовок собран из нескольких Run — TextBlock.Text у такого пустой, текст берётся из самих Run
-                var title = Assert.Single(UiThread.Descendants<TextBlock>(page), t => RunsText(t).StartsWith("Эффект в профиле", StringComparison.Ordinal));
+                // Справа — эффекты группы, как на главном экране
+                var effects = Assert.Single(UiThread.Descendants<GroupEffectsPanel>(page), p => p.IsVisible);
 
-                Assert.Equal($"Эффект в профиле: {vm.Profiles[0].Devices[0].Name}", RunsText(title));
-                Assert.True(title.IsVisible);
+                Assert.Same(vm.Profiles[0].Scene, effects.DataContext);
+                Assert.Contains(UiThread.Descendants<Button>(page), b => b.ToolTip as string == "Удалить группу" && b.IsVisible);
 
-                vm.Profiles[0].PanelTab = 0;
-                window.UpdateLayout();
+                // Посередине — устройства группы галочками: снятая галочка убирает устройство из группы
+                var boxes = UiThread.Descendants<CheckBox>(page).Where(c => c.DataContext is SceneMemberViewModel && c.IsVisible).ToList();
 
-                Assert.DoesNotContain(UiThread.Descendants<EffectEditor>(page), e => e.IsVisible);
+                Assert.Equal(scene.Devices.Count, boxes.Count);
+
+                var member = (SceneMemberViewModel)boxes[0].DataContext;
+
+                member.IsIncluded = false;
+
+                Assert.DoesNotContain(scene.Devices, d => d.DeviceId == member.DeviceId);
             }
             finally
             {
@@ -131,60 +142,6 @@ public sealed class XamlTests
 
         Assert.Empty(errors);
     }
-
-    [Fact]
-    public void ProfileBuildsSceneAndShowsItsEditor()
-    {
-        var errors = UiThread.InvokeCollectingBindingErrors(() =>
-        {
-            var vm = new MainViewModel(ConfigWithProfile());
-            var window = new MainWindow(vm);
-
-            try
-            {
-                vm.SelectedPage = AppPage.Profiles;
-                vm.SelectedProfile = vm.Profiles[0];
-                UiThread.ShowOffscreen(window);
-
-                var page = UiThread.Descendants<ProfilesPage>(window).Single();
-                var build = Assert.Single(UiThread.Descendants<Button>(page), b => b.Content as string == "Собрать сцену");
-
-                Assert.True(build.IsVisible);
-                Assert.DoesNotContain(UiThread.Descendants<SceneEditor>(page), e => e.IsVisible);
-
-                build.Command.Execute(build.CommandParameter);
-                window.UpdateLayout();
-
-                var editor = Assert.Single(UiThread.Descendants<SceneEditor>(page), e => e.IsVisible);
-
-                Assert.Same(vm.Profiles[0].Scene, editor.DataContext);
-                Assert.False(build.IsVisible);
-                Assert.Contains(UiThread.Descendants<Button>(page), b => b.ToolTip as string == "Удалить сцену" && b.IsVisible);
-                Assert.Contains(UiThread.Descendants<SceneCanvas>(editor), c => c.IsVisible);
-
-                // Выбранное на холсте устройство: видны поворот, размер и выход из сцены
-                vm.Profiles[0].Scene.SelectedDevice = vm.Profiles[0].Scene.Devices[0];
-                window.UpdateLayout();
-
-                Assert.Contains(UiThread.Descendants<ValueSlider>(editor), s => s.Label == "Размер" && s.IsVisible);
-                Assert.Contains(UiThread.Descendants<Button>(editor), b => b.ToolTip as string == "Убрать из сцены" && b.IsVisible);
-
-                vm.Profiles[0].Scene.RemoveCommand.Execute(null);
-                window.UpdateLayout();
-
-                Assert.DoesNotContain(UiThread.Descendants<SceneEditor>(page), e => e.IsVisible);
-                Assert.True(build.IsVisible);
-            }
-            finally
-            {
-                window.Close();
-                vm.Shutdown();
-            }
-        });
-
-        Assert.Empty(errors);
-    }
-
     [Fact]
     public void SettingsHideUpdateBannerWithoutUpdate()
     {
@@ -289,11 +246,6 @@ public sealed class XamlTests
 
             window.UpdateLayout();
         }
-    }
-
-    private static string RunsText(TextBlock text)
-    {
-        return string.Concat(text.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
     }
 
     private static AppConfig ConfigWithProfile()

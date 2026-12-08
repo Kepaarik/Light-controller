@@ -49,7 +49,7 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Сцены"
+            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Группы"
                     HorizontalAlignment="Stretch" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}"/>
         </Border>
 

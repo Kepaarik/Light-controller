@@ -76,6 +76,9 @@ public sealed partial class ProfileOption : ObservableObject
     {
         if (!Scene.HasScene)
             Scene.BuildCommand.Execute(null);
+
+        // Сцена на странице — группа: эффект целиком на каждом устройстве
+        Scene.UseAsGroup();
     }
 
     /// <summary>

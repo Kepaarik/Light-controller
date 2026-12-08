@@ -457,6 +457,22 @@ public sealed partial class ProfileSceneViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Сцену открыли как группу: эффект группы играет целиком на каждом её устройстве, с общими временем и настройками;
+    /// свои эффекты устройств и расстановка на холсте не играют.
+    /// </summary>
+    public void UseAsGroup()
+    {
+        if (_profile.Scene is not { } scene || (scene.Spread == SceneSpread.Synced && scene.IsWholeScene))
+            return;
+
+        scene.Spread = SceneSpread.Synced;
+        scene.IsWholeScene = true;
+
+        Reload();
+        _changed();
+    }
+
+    /// <summary>
     /// Состав сцены: известные устройства профиля и устройства, которые уже стоят в сцене.
     /// </summary>
     private void ReloadMembers()

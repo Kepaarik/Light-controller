@@ -245,6 +245,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedProfileChanged(ProfileOption? value)
     {
+        // Сцена открывается как группа: эффект целиком на каждом устройстве, без расстановки
+        value?.Scene.UseAsGroup();
+
         OnPropertyChanged(nameof(HasSelectedProfile));
     }
 
@@ -254,7 +257,10 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NewProfile()
     {
-        var profile = NewProfileOption(_config.SaveProfile($"Профиль {Profiles.Count + 1}"));
+        var profile = NewProfileOption(_config.SaveProfile($"Группа {Profiles.Count + 1}"));
+
+        // Новая группа сразу с устройствами: галочками их можно убрать
+        profile.OpenSceneCommand.Execute(null);
 
         Profiles.Add(profile);
         OnPropertyChanged(nameof(HasProfiles));
