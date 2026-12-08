@@ -304,6 +304,9 @@ public sealed partial class MainViewModel : ObservableObject
         // Открытая страница устройства показывает уже новое содержимое
         Lighting.Reload();
 
+        // Строки устройств пересоздались — список слева показывает новые, с подписью сцены
+        RefreshDeviceNav();
+
         OnContentChanged();
         SetActiveProfile(profile);
     }

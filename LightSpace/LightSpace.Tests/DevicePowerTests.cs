@@ -280,6 +280,26 @@ public sealed class DevicePowerTests
         return manager;
     }
 
+    [Fact]
+    public void DeviceShowsSceneItPlays()
+    {
+        WithViewModel(vm =>
+        {
+            vm.NewProfileCommand.Execute(null);
+
+            var profile = vm.Profiles.Single();
+
+            profile.OpenSceneCommand.Execute(null);
+            vm.ApplyProfileCommand.Execute(profile);
+
+            // Подпись видна в самом списке устройств слева
+            var a = vm.DeviceNav.Single(d => d.Id == "a").Device;
+
+            Assert.NotEmpty(profile.Settings.Scene!.Devices);
+            Assert.Equal(profile.Name, a.Summary);
+        });
+    }
+
     /// <summary>
     /// Модель окна с двумя подключёнными устройствами «a» и «b».
     /// </summary>
