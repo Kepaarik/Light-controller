@@ -17,9 +17,18 @@
             <TextBlock Text="РАССТАНОВКА УСТРОЙСТВ" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="{StaticResource SpaceNone}"/>
         </DockPanel>
 
-        <!-- Место выбранного на холсте устройства: поворот, размер и выход из сцены -->
-        <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}"
-                   Visibility="{Binding HasSelectedDevice, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+        <!-- Место выбранного на холсте устройства: поворот, размер и выход из сцены.
+             Без выбора строка скрыта, но место за ней остаётся — холст не прыгает при выборе устройства -->
+        <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasSelectedDevice}" Value="False">
+                            <Setter Property="Visibility" Value="Hidden"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
             <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE7AD;" ToolTip="Повернуть"
                     VerticalAlignment="Center" Margin="{StaticResource GapRight12}" Command="{Binding RotateSelectedCommand}"/>
             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE711;" ToolTip="Убрать из сцены"
