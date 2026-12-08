@@ -47,6 +47,11 @@ public sealed class AppConfig
     public SceneConfig? Scene { get; set; }
 
     /// <summary>
+    /// Профиль, чья сцена сейчас играет; пусто — сцена не играет или профиль не известен.
+    /// </summary>
+    public string SceneProfileId { get; set; } = "";
+
+    /// <summary>
     /// Подсветка мониторов: ленты вокруг мониторов, повороты мониторов и раскладки лент.
     /// </summary>
     public List<MonitorConfig> Monitors { get; set; } = new();
@@ -112,6 +117,7 @@ public sealed class AppConfig
 
         Scene = profile.Scene?.Clone();
         Scene?.Devices.RemoveAll(d => !devices.Contains(d.DeviceId));
+        SceneProfileId = Scene != null ? profile.Id : "";
     }
 
     /// <summary>
@@ -122,6 +128,8 @@ public sealed class AppConfig
         // Пустой раздел стекла в файле дал бы null вместо настроек по умолчанию
         Glass ??= new GlassConfig();
         Glass.Normalize();
+
+        SceneProfileId ??= "";
 
         // Устройство без идентификатора не узнать при поиске, а повторы одного устройства путали бы его настройки
         Devices = Devices

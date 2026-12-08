@@ -42,9 +42,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     // Открытая вкладка типа содержимого; null — та, что играет
     private ContentKindOption? _viewedKind;
 
-    // Название активной сцены для подписей устройств; null — активной сцены нет
-    private string? _activeSceneName;
-
     // Цвет эффекта и музыки, которые открытое устройство играет в сцене: по ним кольцо оттенка показывает цвет сцены
     private readonly EffectEditorViewModel _sceneEditor;
     private readonly MusicEditorViewModel _sceneMusic;
@@ -595,29 +592,22 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Подписи устройств в списке: активная сцена у устройств, которые в ней стоят.
+    /// Подписи устройств в списке: сцена, которая сейчас играет, у устройств, которые в ней стоят.
     /// </summary>
-    private void RefreshSummaries()
+    public void RefreshSummaries()
     {
+        // Сцена, которая сейчас играет, — под названием её профиля
+        var sceneName = _config.Scene != null ? _config.Profiles.FirstOrDefault(p => p.Id == _config.SceneProfileId)?.Name : null;
+
         foreach (var device in Devices)
         {
-            // Под устройством — активная сцена, если устройство в ней стоит
-            var isInActiveScene = _activeSceneName != null && _config.Scene?.Devices.Any(d => d.DeviceId == device.Id) == true;
+            var isInScene = sceneName != null && _config.Scene!.Devices.Any(d => d.DeviceId == device.Id);
 
             device.Summary = !device.IsConnected ? device.StatusTitle
                 : !device.IsOn ? "Выкл"
-                : isInActiveScene ? _activeSceneName!
+                : isInScene ? sceneName!
                 : "";
         }
-    }
-
-    /// <summary>
-    /// Активная сцена сменилась: подписи устройств показывают её название; null — активной сцены нет.
-    /// </summary>
-    public void SetActiveScene(string? name)
-    {
-        _activeSceneName = name;
-        RefreshSummaries();
     }
 
     /// <summary>

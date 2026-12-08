@@ -316,7 +316,8 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var profile in Profiles)
             profile.IsActive = profile == active;
 
-        Lighting.SetActiveScene(active?.Name);
+        // Сцену могли применить или переименовать — подписи устройств показывают её название
+        Lighting.RefreshSummaries();
     }
 
     private ProfileOption NewProfileOption(ProfileConfig profile)
@@ -359,9 +360,8 @@ public sealed partial class MainViewModel : ObservableObject
         _config.Profiles.Remove(profile.Settings);
         Profiles.Remove(profile);
 
-        // Удалили активную сцену — её название больше не подписано под устройствами
-        if (profile.IsActive)
-            SetActiveProfile(null);
+        // Удалили сцену, которая играет, — её название больше не подписано под устройствами
+        Lighting.RefreshSummaries();
 
         if (SelectedProfile == profile)
             SelectedProfile = Profiles.FirstOrDefault();
