@@ -94,19 +94,6 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Открывает настройки сцены profile: страница сцен с этой сценой.
-    /// </summary>
-    [RelayCommand]
-    private void EditProfile(ProfileOption? profile)
-    {
-        if (profile == null)
-            return;
-
-        SelectedProfile = profile;
-        SelectedPage = AppPage.Profiles;
-    }
-
-    /// <summary>
     /// Закрывает раздел поверх колонок: снова видно открытое устройство.
     /// </summary>
     [RelayCommand]
@@ -245,9 +232,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedProfileChanged(ProfileOption? value)
     {
-        // Сцена открывается как группа: эффект целиком на каждом устройстве, без расстановки
-        value?.Scene.UseAsGroup();
-
         OnPropertyChanged(nameof(HasSelectedProfile));
     }
 
@@ -257,18 +241,12 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NewProfile()
     {
-        var profile = NewProfileOption(_config.SaveProfile($"Группа {Profiles.Count + 1}"));
-
-        // Новая группа сразу с устройствами: галочками их можно убрать
-        profile.OpenSceneCommand.Execute(null);
+        var profile = NewProfileOption(_config.SaveProfile($"Профиль {Profiles.Count + 1}"));
 
         Profiles.Add(profile);
         OnPropertyChanged(nameof(HasProfiles));
         SetActiveProfile(profile);
         SelectedProfile = profile;
-
-        // Новая сцена сразу открывается для правки, в том числе с главного экрана
-        SelectedPage = AppPage.Profiles;
 
         Settings.ScheduleSave();
     }

@@ -7,11 +7,6 @@ public enum AppPage
 {
     Monitors,
 
-    /// <summary>
-    /// Сохранённые профили подсветки и что каждый включает на устройствах.
-    /// </summary>
-    Profiles,
-
     Settings,
 
     /// <summary>

@@ -31,7 +31,7 @@ public sealed class XamlTests
             {
                 UiThread.ShowOffscreen(window);
 
-                foreach (var page in new[] { AppPage.Monitors, AppPage.Profiles, AppPage.Settings })
+                foreach (var page in new[] { AppPage.Monitors, AppPage.Settings })
                 {
                     vm.SelectedPage = page;
                     vm.Devices.SelectedItem = connected;
@@ -85,63 +85,6 @@ public sealed class XamlTests
         Assert.Contains(errors, e => e.Contains("НетТакогоСвойства", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void GroupShowsItsDevicesAndEffects()
-    {
-        var errors = UiThread.InvokeCollectingBindingErrors(() =>
-        {
-            var vm = new MainViewModel(ConfigWithProfile());
-            var window = new MainWindow(vm);
-
-            try
-            {
-                vm.SelectedPage = AppPage.Profiles;
-                vm.SelectedProfile = vm.Profiles[0];
-                UiThread.ShowOffscreen(window);
-
-                var page = UiThread.Descendants<ProfilesPage>(window).Single();
-                var create = Assert.Single(UiThread.Descendants<Button>(page), b => b.Content as string == "Создать группу");
-
-                Assert.True(create.IsVisible);
-                Assert.DoesNotContain(UiThread.Descendants<GroupEffectsPanel>(page), p => p.IsVisible);
-
-                create.Command.Execute(create.CommandParameter);
-                window.UpdateLayout();
-
-                var scene = vm.Profiles[0].Settings.Scene!;
-
-                // Группа: эффект целиком на каждом устройстве, без расстановки на холсте
-                Assert.Equal(SceneSpread.Synced, scene.Spread);
-                Assert.True(scene.IsWholeScene);
-                Assert.False(create.IsVisible);
-                Assert.Empty(UiThread.Descendants<SceneCanvas>(page));
-
-                // Справа — эффекты группы, как на главном экране
-                var effects = Assert.Single(UiThread.Descendants<GroupEffectsPanel>(page), p => p.IsVisible);
-
-                Assert.Same(vm.Profiles[0].Scene, effects.DataContext);
-                Assert.Contains(UiThread.Descendants<Button>(page), b => b.ToolTip as string == "Удалить группу" && b.IsVisible);
-
-                // Посередине — устройства группы галочками: снятая галочка убирает устройство из группы
-                var boxes = UiThread.Descendants<CheckBox>(page).Where(c => c.DataContext is SceneMemberViewModel && c.IsVisible).ToList();
-
-                Assert.Equal(scene.Devices.Count, boxes.Count);
-
-                var member = (SceneMemberViewModel)boxes[0].DataContext;
-
-                member.IsIncluded = false;
-
-                Assert.DoesNotContain(scene.Devices, d => d.DeviceId == member.DeviceId);
-            }
-            finally
-            {
-                window.Close();
-                vm.Shutdown();
-            }
-        });
-
-        Assert.Empty(errors);
-    }
     [Fact]
     public void SettingsHideUpdateBannerWithoutUpdate()
     {

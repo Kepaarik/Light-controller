@@ -72,8 +72,6 @@
                                         <StackPanel>
                                             <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
                                                     Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}" Click="OnMenuItemClick"/>
-                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE81C;" Content="Сцены"
-                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Profiles}" Click="OnMenuItemClick"/>
                                             <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
                                                     Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}" Click="OnMenuItemClick"/>
                                         </StackPanel>
@@ -242,9 +240,6 @@
                                             <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить сцену"
                                                     Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}"/>
-                                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Настроить сцену"
-                                                    Command="{Binding DataContext.EditProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}"/>
                                         </StackPanel>
                                         </Grid>
                                     </DataTemplate>
@@ -272,8 +267,6 @@
                 <Grid>
                     <views:MonitorsPage DataContext="{Binding Monitors}"
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Monitors}"/>
-                    <views:ProfilesPage
-                                        Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Profiles}"/>
                     <views:SettingsPage DataContext="{Binding Settings}"
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Settings}"/>
                 </Grid>
