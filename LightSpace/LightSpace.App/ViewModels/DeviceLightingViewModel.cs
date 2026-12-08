@@ -676,6 +676,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         foreach (var device in _manager.Devices)
             Devices.Add(new LiveDeviceViewModel(device));
 
+        // Новые строки списка — сразу с подписями: устройство могло подключиться уже в сцене
+        RefreshSummaries();
+
         Show(Devices.FirstOrDefault(d => d.Id == openedId));
     }
 
