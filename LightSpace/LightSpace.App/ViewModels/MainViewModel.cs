@@ -241,7 +241,10 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NewProfile()
     {
-        var profile = NewProfileOption(_config.SaveProfile($"Профиль {Profiles.Count + 1}"));
+        var profile = NewProfileOption(_config.SaveProfile($"Пресет {Profiles.Count + 1}"));
+
+        // Новому пресету сразу дают название
+        profile.IsRenaming = true;
 
         Profiles.Add(profile);
         OnPropertyChanged(nameof(HasProfiles));

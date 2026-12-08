@@ -186,6 +186,21 @@ public sealed partial class ProfileOption : ObservableObject
     }
 
     /// <summary>
+    /// Название пресета правится прямо на его плитке.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isRenaming;
+
+    /// <summary>
+    /// Открывает на плитке поле названия.
+    /// </summary>
+    [RelayCommand]
+    private void Rename()
+    {
+        IsRenaming = true;
+    }
+
+    /// <summary>
     /// Устройства профиля с тем, что он на них включает.
     /// </summary>
     public ObservableCollection<ProfileDeviceViewModel> Devices { get; } = new();

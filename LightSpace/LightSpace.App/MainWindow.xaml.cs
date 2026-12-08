@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using LightSpace.App.Services;
 using LightSpace.App.ViewModels;
 
@@ -70,6 +71,55 @@ public partial class MainWindow : Window
     {
         if (sender is CheckBox { DataContext: DeviceNavOption option } box)
             _viewModel.SetDeviceOn(option.Id, box.IsChecked == true);
+    }
+
+    /// <summary>
+    /// Поле названия пресета открылось: курсор сразу в нём, название выделено.
+    /// </summary>
+    private void OnPresetNameVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is not true)
+            return;
+
+        var box = (TextBox)sender;
+
+        box.Text = ((ProfileOption)box.DataContext).Name;
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            box.Focus();
+            box.SelectAll();
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// Enter сохраняет название пресета, Esc оставляет прежнее.
+    /// </summary>
+    private void OnPresetNameKeyDown(object sender, KeyEventArgs e)
+    {
+        var box = (TextBox)sender;
+
+        if (e.Key == Key.Enter)
+            box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        else if (e.Key != Key.Escape)
+            return;
+
+        ((ProfileOption)box.DataContext).IsRenaming = false;
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Ушли из поля названия: название сохраняется.
+    /// </summary>
+    private void OnPresetNameLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        var box = (TextBox)sender;
+
+        if (box.DataContext is not ProfileOption { IsRenaming: true } preset)
+            return;
+
+        box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        preset.IsRenaming = false;
     }
 
     /// <summary>

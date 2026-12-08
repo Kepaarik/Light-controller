@@ -18,13 +18,6 @@
                       ToolTip="Подсветка устройства" IsChecked="{Binding Device.IsOn, Mode=OneWay}"
                       Click="OnPowerClicked"/>
 
-            <!-- Устройство играет сцену профиля: своя подсветка вернётся, если убрать его из сцены.
-                 Кнопка в шапке, а не плашкой над кругом: круг всегда одного размера -->
-            <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="Убрать из сцены" controls:Appearance.Icon="&#xE711;"
-                    VerticalAlignment="Top" Margin="{StaticResource GapLeft16}" ToolTip="Устройство играет сцену"
-                    Command="{Binding LeaveSceneCommand}"
-                    Visibility="{Binding IsInScene, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-
             <StackPanel VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Grid>

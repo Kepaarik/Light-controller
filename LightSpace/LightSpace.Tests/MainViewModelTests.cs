@@ -148,7 +148,7 @@ public sealed class MainViewModelTests
 
             Assert.False(first.IsActive);
             Assert.True(vm.Profiles[1].IsActive);
-            Assert.Equal("Профиль 2", vm.Profiles[1].Name);
+            Assert.Equal("Пресет 2", vm.Profiles[1].Name);
         });
     }
 

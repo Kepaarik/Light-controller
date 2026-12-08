@@ -182,20 +182,6 @@ public sealed class SceneTests
     }
 
     [Fact]
-    public void SavedProfileKeepsCopyOfPlayingScene()
-    {
-        var config = ConfigWithDevices("a", "b");
-
-        config.Scene = SceneOf("a", "b");
-
-        var profile = config.SaveProfile("Вечер");
-
-        config.Scene.Devices.Clear();
-
-        Assert.Equal(new[] { "a", "b" }, profile.Scene!.Devices.Select(d => d.DeviceId));
-    }
-
-    [Fact]
     public void UpdatedProfileKeepsItsOwnScene()
     {
         var config = ConfigWithDevices("a", "b");
@@ -205,19 +191,6 @@ public sealed class SceneTests
         config.UpdateProfile(profile);
 
         Assert.Equal("a", Assert.Single(profile.Scene!.Devices).DeviceId);
-    }
-
-    [Fact]
-    public void AppliedProfilePlaysCopyOfItsSceneWithKnownDevices()
-    {
-        var config = ConfigWithDevices("a", "b");
-        var profile = config.SaveProfile("Вечер");
-
-        profile.Scene = SceneOf("a", "забытое");
-        config.ApplyProfile(profile);
-
-        Assert.Equal("a", Assert.Single(config.Scene!.Devices).DeviceId);
-        Assert.Equal(2, profile.Scene.Devices.Count);
     }
 
     [Fact]
@@ -241,45 +214,6 @@ public sealed class SceneTests
         config.RemoveDeviceLighting("a");
 
         Assert.Equal("b", Assert.Single(config.Scene.Devices).DeviceId);
-    }
-
-    [Fact]
-    public void SceneIsReadFromFile()
-    {
-        var config = ConfigStore.Parse("""
-            {
-              "Version": 5,
-              "Devices": [ { "Id": "a" }, { "Id": "b" } ],
-              "Scene": {
-                "Spread": "Synced",
-                "Direction": "FromCenter",
-                "Brightness": 40,
-                "Effect": { "Kind": "Effect", "EffectId": "fire" },
-                "Devices": [ { "DeviceId": "a", "X": 0.2, "Angle": 90, "Shape": "Hexagons", "Panels": 12 }, { "DeviceId": "нет" } ]
-              },
-              "Profiles": [ { "Id": "p", "Name": "Вечер", "Scene": { "Devices": [ { "DeviceId": "b" } ] } } ]
-            }
-            """);
-
-        Assert.Equal(SceneSpread.Synced, config.Scene!.Spread);
-        Assert.Equal(SceneDirection.FromCenter, config.Scene.Direction);
-        Assert.Equal(40, config.Scene.Brightness);
-        Assert.Equal("fire", config.Scene.Effect.EffectId);
-
-        // Забытое устройство сцену не играет
-        var device = Assert.Single(config.Scene.Devices);
-
-        Assert.Equal(0.2, device.X);
-        Assert.Equal(90, device.Angle);
-        Assert.Equal(SceneDeviceShape.Hexagons, device.Shape);
-        Assert.Equal(12, device.Panels);
-
-        // Чего нет в файле — по умолчанию: вид по самому устройству, полная яркость
-        var saved = Assert.Single(config.Profiles[0].Scene!.Devices);
-
-        Assert.Equal("b", saved.DeviceId);
-        Assert.Equal(SceneDeviceShape.Auto, saved.Shape);
-        Assert.Equal(100, saved.Brightness);
     }
 
     [Fact]

@@ -208,7 +208,6 @@ public sealed class ConfigMigrationTests
         Assert.Equal(ContentKind.Effect, lighting.Content.Kind);
         Assert.Equal("fire", lighting.Content.EffectId);
         Assert.Equal(70, lighting.Brightness);
-        Assert.Equal(ContentKind.Effect, config.Scene!.Effect.Kind);
         Assert.Equal(ContentKind.Effect, Assert.Single(profile.DeviceLighting).Content.Kind);
         Assert.Equal(ContentKind.Effect, profile.Scene!.Effect.Kind);
     }

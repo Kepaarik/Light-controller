@@ -67,7 +67,7 @@ public sealed class AppConfig
     public List<ProfileConfig> Profiles { get; set; } = new();
 
     /// <summary>
-    /// Сохраняет то, что сейчас играет на устройствах, новым профилем — вместе со сценой, если она играет.
+    /// Сохраняет то, что сейчас играет на устройствах, новым пресетом: яркость и содержимое каждого устройства.
     /// </summary>
     public ProfileConfig SaveProfile(string name)
     {
@@ -75,8 +75,7 @@ public sealed class AppConfig
         {
             Id = ProfileConfig.NewId(),
             Name = name,
-            DeviceLighting = CurrentLighting(),
-            Scene = Scene?.Clone()
+            DeviceLighting = CurrentLighting()
         };
 
         Profiles.Add(profile);
@@ -100,8 +99,8 @@ public sealed class AppConfig
     }
 
     /// <summary>
-    /// Возвращает устройствам яркость и содержимое из профиля и включает его сцену; сцена прежнего профиля
-    /// перестаёт играть. Устройства, которых в профиле нет, играют своё; забытые с тех пор устройства пропускаются.
+    /// Возвращает устройствам яркость и содержимое из пресета. Устройства, которых в пресете нет, играют своё;
+    /// забытые с тех пор устройства пропускаются.
     /// </summary>
     public void ApplyProfile(ProfileConfig profile)
     {
@@ -115,9 +114,9 @@ public sealed class AppConfig
             lighting.Content = saved.Content.Clone();
         }
 
-        Scene = profile.Scene?.Clone();
-        Scene?.Devices.RemoveAll(d => !devices.Contains(d.DeviceId));
-        SceneProfileId = Scene != null ? profile.Id : "";
+        // Сцен больше нет: пресет — только подсветка устройств
+        Scene = null;
+        SceneProfileId = "";
     }
 
     /// <summary>
@@ -142,9 +141,9 @@ public sealed class AppConfig
         NormalizeDeviceLighting();
         NormalizeMonitors();
 
-        // Забытое устройство сцену не играет
-        Scene?.Normalize();
-        Scene?.Devices.RemoveAll(d => Devices.All(known => known.Id != d.DeviceId));
+        // Сцен больше нет: сцена, сохранённая раньше, не играет, устройства играют свою подсветку
+        Scene = null;
+        SceneProfileId = "";
 
         MasterBrightness = Math.Clamp(MasterBrightness, 0, 100);
 

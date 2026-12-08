@@ -281,22 +281,24 @@ public sealed class DevicePowerTests
     }
 
     [Fact]
-    public void DeviceShowsSceneItPlays()
+    public void NewPresetIsNamedRightAway()
     {
         WithViewModel(vm =>
         {
             vm.NewProfileCommand.Execute(null);
 
-            var profile = vm.Profiles.Single();
+            var preset = vm.Profiles.Single();
 
-            profile.OpenSceneCommand.Execute(null);
-            vm.ApplyProfileCommand.Execute(profile);
+            Assert.True(preset.IsRenaming);
 
-            // Подпись видна в самом списке устройств слева
-            var a = vm.DeviceNav.Single(d => d.Id == "a").Device;
+            preset.Name = "Вечер";
+            preset.IsRenaming = false;
 
-            Assert.NotEmpty(profile.Settings.Scene!.Devices);
-            Assert.Equal(profile.Name, a.Summary);
+            Assert.Equal("Вечер", preset.Settings.Name);
+
+            preset.RenameCommand.Execute(null);
+
+            Assert.True(preset.IsRenaming);
         });
     }
 

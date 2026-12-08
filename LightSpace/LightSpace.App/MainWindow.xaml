@@ -196,17 +196,17 @@
                 <views:DevicePage DataContext="{Binding Lighting}"/>
             </Border>
 
-            <!-- Сцены и эффекты открытого устройства -->
+            <!-- Пресеты и эффекты открытого устройства -->
             <DockPanel Grid.Column="2" Margin="{StaticResource ColumnGap}">
-                <!-- Сцены — сохранённые профили: щелчок применяет профиль -->
+                <!-- Пресеты — сохранённая подсветка устройств: щелчок возвращает её -->
                 <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
                     <StackPanel>
                         <DockPanel Margin="{StaticResource GapBottom12}">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE710;"
-                                        ToolTip="Сохранить то, что играет сейчас, новой сценой" Command="{Binding NewProfileCommand}"/>
+                                        ToolTip="Сохранить то, что играет сейчас, новым пресетом" Command="{Binding NewProfileCommand}"/>
                             </StackPanel>
-                            <TextBlock Text="Сцены" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"
+                            <TextBlock Text="Пресеты" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"
                                        VerticalAlignment="Center"/>
                         </DockPanel>
 
@@ -240,20 +240,30 @@
                                                 </ControlTemplate>
                                             </Button.Template>
                                             <StackPanel>
-                                                <!-- Полоса — цвет, который в сцене преобладает -->
+                                                <!-- Полоса — цвет, который в пресете преобладает -->
                                                 <Border Height="{StaticResource SceneStripeHeight}" CornerRadius="13,13,0,0" Background="{Binding SceneBrush}"/>
                                                 <StackPanel Margin="12,8,12,10">
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
-                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
                                                     <TextBlock Text="{Binding DevicesText}" Style="{StaticResource Caption}"
                                                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Button>
 
-                                        <!-- Настройки и удаление этой сцены: значки в углу плитки, щелчок по самой плитке применяет сцену -->
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4">
-                                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить сцену"
+                                        <!-- Поле названия поверх плитки: Enter или уход фокуса сохраняют название -->
+                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=Explicit}" VerticalAlignment="Bottom" Margin="8,0,8,8"
+                                                 KeyDown="OnPresetNameKeyDown" LostKeyboardFocus="OnPresetNameLostFocus"
+                                                 IsVisibleChanged="OnPresetNameVisibleChanged" ToolTip="Название пресета"
+                                                 Visibility="{Binding IsRenaming, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+
+                                        <!-- Переименование и удаление пресета: значки в углу плитки, щелчок по самой плитке применяет пресет -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4"
+                                                    Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
+                                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;" ToolTip="Переименовать пресет"
+                                                    Command="{Binding RenameCommand}"/>
+                                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить пресет"
                                                     Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}"/>
                                         </StackPanel>
