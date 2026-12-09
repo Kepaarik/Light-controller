@@ -285,6 +285,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (profile == null)
             return;
 
+        SaveLeftPreset(profile);
+
         _config.ApplyProfile(profile.Settings);
         DropUnavailableContent();
 
@@ -296,6 +298,32 @@ public sealed partial class MainViewModel : ObservableObject
 
         OnContentChanged();
         SetActiveProfile(profile);
+    }
+
+    /// <summary>
+    /// Переходят на пресет next: пресет, который играл или который настраивали, запоминает текущую подсветку своих устройств.
+    /// </summary>
+    private void SaveLeftPreset(ProfileOption next)
+    {
+        // Настраиваемый пресет сохраняется с отмеченными устройствами, как по «Сохранить»
+        if (EditedPreset != null)
+        {
+            if (EditedPreset != next)
+                SavePreset();
+
+            return;
+        }
+
+        var playing = _lastPreset;
+
+        if (playing == null || playing == next || !Profiles.Contains(playing))
+            return;
+
+        var deviceIds = playing.Settings.DeviceLighting.Select(l => l.DeviceId).ToList();
+
+        _config.UpdateProfile(playing.Settings, deviceIds);
+        playing.Reload();
+        Settings.ScheduleSave();
     }
 
     /// <summary>
@@ -368,7 +396,16 @@ public sealed partial class MainViewModel : ObservableObject
     {
         foreach (var profile in Profiles)
             profile.IsActive = profile == active;
+
+        // Ручная правка снимает отметку, но пресет остаётся последним выбранным: при переходе на другой он запомнит правку
+        if (active != null)
+            _lastPreset = active;
     }
+
+    /// <summary>
+    /// Пресет, который применили последним; null — ни один ещё не применяли или его удалили.
+    /// </summary>
+    private ProfileOption? _lastPreset;
 
     private ProfileOption NewProfileOption(ProfileConfig profile)
     {

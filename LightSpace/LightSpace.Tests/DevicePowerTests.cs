@@ -333,6 +333,28 @@ public sealed class DevicePowerTests
     }
 
     [Fact]
+    public void SwitchingPresetKeepsEditsInThePreviousOne()
+    {
+        WithViewModel(vm =>
+        {
+            vm.NewProfileCommand.Execute(null);
+            vm.NewProfileCommand.Execute(null);
+
+            var first = vm.Profiles[0];
+            var second = vm.Profiles[1];
+
+            vm.ApplyProfileCommand.Execute(first);
+            vm.SelectedDeviceId = "a";
+            vm.Lighting.Brightness = 35;
+
+            vm.ApplyProfileCommand.Execute(second);
+
+            Assert.Equal(35, first.Settings.DeviceLighting.Single(l => l.DeviceId == "a").Brightness);
+            Assert.NotEqual(35, second.Settings.DeviceLighting.Single(l => l.DeviceId == "a").Brightness);
+        });
+    }
+
+    [Fact]
     public void GroupControlPlaysOpenedDeviceSettingsOnCheckedDevices()
     {
         WithViewModel(vm =>
