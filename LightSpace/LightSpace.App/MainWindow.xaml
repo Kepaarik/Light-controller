@@ -299,9 +299,8 @@
                                                 </StackPanel>
                                             </Button>
 
-                                            <!-- Настройка, переименование и удаление: под курсором, капсулой на цветной плашке -->
+                                            <!-- Настройка, переименование и удаление: под курсором, значками прямо на цветной плашке -->
                                             <Border x:Name="Actions" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0"
-                                                    Background="{DynamicResource WindowBrush}" CornerRadius="{StaticResource RadiusPill}" Padding="1"
                                                     Visibility="Collapsed">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" controls:Appearance.Icon="&#xE713;"
