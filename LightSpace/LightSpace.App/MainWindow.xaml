@@ -248,50 +248,43 @@
                         </DockPanel>
 
                         <ScrollViewer MaxHeight="232" VerticalScrollBarVisibility="Auto">
-                            <!-- Пресет — строка, как устройство в списке слева: светящийся кружок его цвета, название и устройства.
-                                 Щелчок по строке применяет пресет; кнопки настройки, названия и удаления появляются под курсором -->
+                            <!-- Пресет — карточка: сверху его цвета, снизу название и устройства. Щелчок применяет пресет;
+                                 кнопки настройки, названия и удаления появляются на цветной части под курсором -->
                             <ItemsControl ItemsSource="{Binding Profiles}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="vm:ProfileOption">
-                                        <Grid x:Name="Row" Margin="{StaticResource GapBottom4}">
+                                        <Grid x:Name="Card" Margin="0,0,8,8">
                                             <Button Cursor="Hand" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Stretch"
                                                     Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="Tile" Background="Transparent" CornerRadius="{StaticResource RadiusInner}"
-                                                                BorderBrush="Transparent" BorderThickness="{StaticResource StrokeThin}" Padding="10,8">
-                                                            <ContentPresenter/>
-                                                        </Border>
+                                                        <Grid>
+                                                            <Border x:Name="Tile" Background="{DynamicResource ControlBrush}" CornerRadius="{StaticResource RadiusInner}"
+                                                                    BorderBrush="Transparent" BorderThickness="{StaticResource StrokeThick}" Padding="4">
+                                                                <ContentPresenter/>
+                                                            </Border>
+                                                        </Grid>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource ControlBrush}"/>
+                                                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
                                                             </Trigger>
-                                                            <!-- Играющий пресет подсвечен, как выбранное устройство -->
+                                                            <!-- Играющий пресет обведён акцентом -->
                                                             <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
                                                                 <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                                             </DataTrigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
                                                 </Button.Template>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-
-                                                    <!-- Кружок — цвет, который в пресете преобладает -->
-                                                    <Grid Width="28" Height="28" VerticalAlignment="Center">
-                                                        <Ellipse Fill="{Binding PresetBrush}" Opacity="0.7">
-                                                            <Ellipse.Effect>
-                                                                <BlurEffect Radius="10"/>
-                                                            </Ellipse.Effect>
-                                                        </Ellipse>
-                                                        <Ellipse Width="22" Height="22" Fill="{Binding PresetBrush}"/>
-                                                    </Grid>
-
-                                                    <StackPanel Grid.Column="1" Margin="{StaticResource GapHorizontal12}" VerticalAlignment="Center">
+                                                <StackPanel>
+                                                    <!-- Цвет, который в пресете преобладает: отдельная скруглённая плашка внутри карточки -->
+                                                    <Border Height="44" CornerRadius="10" Background="{Binding PresetBrush}"/>
+                                                    <StackPanel Margin="8,8,8,6">
                                                         <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
                                                                    TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                                                    Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
@@ -303,21 +296,21 @@
                                                         <TextBlock Text="{Binding DevicesText}" Style="{StaticResource Caption}"
                                                                    TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
-                                                </Grid>
+                                                </StackPanel>
                                             </Button>
 
-                                            <!-- Настройка, переименование и удаление: под курсором, поверх правого края строки -->
-                                            <Border x:Name="Actions" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"
-                                                    Background="{DynamicResource ControlBrush}" CornerRadius="{StaticResource RadiusPill}" Padding="2"
+                                            <!-- Настройка, переименование и удаление: под курсором, капсулой на цветной плашке -->
+                                            <Border x:Name="Actions" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0"
+                                                    Background="{DynamicResource WindowBrush}" CornerRadius="{StaticResource RadiusPill}" Padding="1"
                                                     Visibility="Collapsed">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" controls:Appearance.Icon="&#xE713;"
+                                                    <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" controls:Appearance.Icon="&#xE713;"
                                                             ToolTip="Настроить пресет"
                                                             Command="{Binding DataContext.EditPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}"/>
-                                                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" controls:Appearance.Icon="&#xE70F;"
+                                                    <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" controls:Appearance.Icon="&#xE70F;"
                                                             ToolTip="Переименовать пресет" Command="{Binding RenameCommand}"/>
-                                                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" controls:Appearance.Icon="&#xE74D;"
+                                                    <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" controls:Appearance.Icon="&#xE74D;"
                                                             ToolTip="Удалить пресет"
                                                             Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}"/>
@@ -325,7 +318,7 @@
                                             </Border>
                                         </Grid>
                                         <DataTemplate.Triggers>
-                                            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                            <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="Actions" Property="Visibility" Value="Visible"/>
                                             </Trigger>
                                             <!-- Пока вводят название, кнопки не нужны -->
