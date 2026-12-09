@@ -121,6 +121,11 @@
                         <DockPanel>
                             <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding Lighting.IsGroupControl}"
                                       ToolTip="Настройки открытого устройства играют на всех отмеченных"/>
+                            <!-- Отметить или снять все устройства в списке -->
+                            <CheckBox DockPanel.Dock="Left" Style="{StaticResource GroupCheck}" VerticalAlignment="Center"
+                                      Margin="{StaticResource GapRight12}" ToolTip="Выбрать все устройства"
+                                      IsChecked="{Binding Lighting.AreAllMarked, Mode=TwoWay}"
+                                      Visibility="{Binding Lighting.AreMarksShown, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
                             <TextBlock Text="Групповой контроль" Style="{StaticResource BodyStrong}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Border>
@@ -146,7 +151,7 @@
 
                                         <!-- В групповом контроле на месте точки цвета — отметка устройства -->
                                         <Grid Width="12" Height="12" VerticalAlignment="Center"
-                                              Visibility="{Binding DataContext.Lighting.IsGroupControl, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
+                                              Visibility="{Binding DataContext.Lighting.AreMarksShown, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
                                             <Ellipse x:Name="Glow" Width="12" Height="12" Fill="{Binding Device.Preview}" Opacity="0.9">
                                                 <Ellipse.Effect>
                                                     <BlurEffect Radius="8"/>
@@ -158,7 +163,12 @@
                                         <!-- Отметка группы: играет ли устройство то же, что открытое -->
                                         <CheckBox Style="{StaticResource GroupCheck}" VerticalAlignment="Center" ToolTip="Устройство в группе"
                                                   IsChecked="{Binding Device.IsInGroup}"
-                                                  Visibility="{Binding DataContext.Lighting.IsGroupControl, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                                  Visibility="{Binding DataContext.Lighting.IsGroupMarkShown, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+
+                                        <!-- Настройка пресета: на том же месте отметка, войдёт ли устройство в пресет -->
+                                        <CheckBox Style="{StaticResource GroupCheck}" VerticalAlignment="Center" ToolTip="Устройство в пресете"
+                                                  IsChecked="{Binding Device.IsInPreset}"
+                                                  Visibility="{Binding DataContext.Lighting.IsEditingPreset, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
 
                                         <StackPanel Grid.Column="1" Margin="{StaticResource GapHorizontal12}" VerticalAlignment="Center">
                                             <TextBlock x:Name="Label" Text="{Binding Title}" Style="{StaticResource BodyStrong}"
@@ -176,12 +186,6 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
                                         </StackPanel>
-
-                                        <!-- Настройка пресета: отметка, войдёт ли устройство в пресет -->
-                                        <CheckBox Grid.Column="2" Style="{StaticResource GroupCheck}" VerticalAlignment="Center"
-                                                  Margin="{StaticResource GapRight12}" ToolTip="Устройство в пресете"
-                                                  IsChecked="{Binding Device.IsInPreset}"
-                                                  Visibility="{Binding DataContext.Lighting.IsEditingPreset, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
 
                                         <CheckBox Grid.Column="3" VerticalAlignment="Center" ToolTip="Включить или выключить устройство"
                                                   IsChecked="{Binding Device.IsOn, Mode=OneWay}" Click="OnDevicePowerClick"/>

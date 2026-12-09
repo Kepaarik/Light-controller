@@ -535,7 +535,36 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// Групповой контроль: цвет, яркость и эффект открытого устройства играют на всех устройствах, отмеченных в списке.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AreMarksShown), nameof(IsGroupMarkShown), nameof(AreAllMarked))]
     private bool _isGroupControl;
+
+    /// <summary>
+    /// У устройств в списке видны отметки: включён групповой контроль или настраивают пресет.
+    /// </summary>
+    public bool AreMarksShown => IsGroupControl || IsEditingPreset;
+
+    /// <summary>
+    /// Видна отметка группы. Пока настраивают пресет, у устройства одна отметка — пресета, и группа играет на ней.
+    /// </summary>
+    public bool IsGroupMarkShown => IsGroupControl && !IsEditingPreset;
+
+    /// <summary>
+    /// Отмечены все устройства списка. Поставить или снять — отметить или снять все сразу.
+    /// </summary>
+    public bool AreAllMarked
+    {
+        get => Devices.Count > 0 && Devices.All(device => IsEditingPreset ? device.IsInPreset : device.IsInGroup);
+        set
+        {
+            foreach (var device in Devices)
+            {
+                if (IsEditingPreset)
+                    device.IsInPreset = value;
+                else
+                    device.IsInGroup = value;
+            }
+        }
+    }
 
     partial void OnIsGroupControlChanged(bool value)
     {
@@ -562,11 +591,19 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
             else
                 _presetIds.Remove(device.Id);
 
+            OnPropertyChanged(nameof(AreAllMarked));
+
+            // Пока настраивают пресет, группа играет на его отметках
+            if (device.IsInPreset && IsGroupControl)
+                _changed();
+
             return;
         }
 
         if (e.PropertyName != nameof(LiveDeviceViewModel.IsInGroup))
             return;
+
+        OnPropertyChanged(nameof(AreAllMarked));
 
         if (!device.IsInGroup)
         {
@@ -576,7 +613,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
         _groupIds.Add(device.Id);
 
-        if (IsGroupControl)
+        if (IsGroupControl && !IsEditingPreset)
             _changed();
     }
 
@@ -586,14 +623,17 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     private void ApplyToGroup()
     {
+        // Пока настраивают пресет, группа — устройства, отмеченные в пресете
+        var groupIds = IsEditingPreset ? _presetIds : _groupIds;
+
         // Открыто устройство не из группы: его правки остаются на нём
-        if (!IsGroupControl || _lighting == null || !_groupIds.Contains(_lighting.DeviceId))
+        if (!IsGroupControl || _lighting == null || !groupIds.Contains(_lighting.DeviceId))
             return;
 
         var source = _lighting.Content;
         var isShared = source.Kind is ContentKind.Effect or ContentKind.Music;
 
-        foreach (var deviceId in _groupIds.Where(id => id != _lighting.DeviceId))
+        foreach (var deviceId in groupIds.Where(id => id != _lighting.DeviceId))
         {
             var lighting = _config.EnsureDeviceLighting(deviceId);
             var copy = source.Clone();
@@ -611,12 +651,10 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Подписи устройств в списке: состояние связи или «Выкл».
-    /// </summary>
-    /// <summary>
     /// Пресет настраивают: у устройств в списке видны отметки, какие из них войдут в пресет.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AreMarksShown), nameof(IsGroupMarkShown), nameof(AreAllMarked))]
     private bool _isEditingPreset;
 
     /// <summary>
@@ -650,6 +688,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
             device.IsInPreset = false;
     }
 
+    /// <summary>
+    /// Подписи устройств в списке: состояние связи или «Выкл».
+    /// </summary>
     public void RefreshSummaries()
     {
         foreach (var device in Devices)
