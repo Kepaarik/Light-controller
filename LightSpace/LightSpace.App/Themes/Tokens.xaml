@@ -128,8 +128,6 @@
     <sys:Double x:Key="DevicesColumnMinWidth">230</sys:Double>
     <sys:Double x:Key="DeviceColumnMinWidth">360</sys:Double>
     <sys:Double x:Key="EffectsColumnMinWidth">320</sys:Double>
-    <!-- Плашка-цвет сверху плитки пресета -->
-    <sys:Double x:Key="PresetStripeHeight">24</sys:Double>
     <!-- Образец цвета внутри кнопки выбора цвета -->
     <sys:Double x:Key="SwatchSmallSize">16</sys:Double>
     <sys:Double x:Key="EmptyStateMaxWidth">360</sys:Double>
