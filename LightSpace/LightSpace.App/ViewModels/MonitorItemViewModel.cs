@@ -117,7 +117,7 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         set
         {
             if (value)
-                EditLayout(() => Layout.IsClockwise = true);
+                EditLayout(() => KeepSideCount(() => Layout.IsClockwise = true));
         }
     }
 
@@ -130,7 +130,7 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         set
         {
             if (value)
-                EditLayout(() => Layout.IsClockwise = false);
+                EditLayout(() => KeepSideCount(() => Layout.IsClockwise = false));
         }
     }
 
@@ -163,27 +163,80 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         get
         {
             var used = UsedSides().ToHashSet();
-            var clockwise = new[] { "Слева", "Сверху", "Справа", "Снизу" };
-            var order = Layout.IsClockwise ? clockwise : new[] { "Слева", "Снизу", "Справа", "Сверху" };
-
-            // Сторона, с которой лента начинается: от угла по выбранному направлению
-            var first = (Layout.StartCorner, Layout.IsClockwise) switch
-            {
-                (ScreenCorner.BottomLeft, true) => "Слева",
-                (ScreenCorner.BottomLeft, false) => "Снизу",
-                (ScreenCorner.TopLeft, true) => "Сверху",
-                (ScreenCorner.TopLeft, false) => "Слева",
-                (ScreenCorner.TopRight, true) => "Справа",
-                (ScreenCorner.TopRight, false) => "Сверху",
-                (ScreenCorner.BottomRight, true) => "Снизу",
-                _ => "Справа"
-            };
-
-            var start = Array.IndexOf(order, first);
-            var sides = Enumerable.Range(0, 4).Select(i => order[(start + i) % 4]).Where(used.Contains).ToList();
+            var sides = SidesFromStart().Where(used.Contains).ToList();
 
             return string.Join("  ›  ", sides.Select((side, i) => $"{i + 1}. {side}"));
         }
+    }
+
+    public bool IsOneSide
+    {
+        get => UsedSides().Count() == 1;
+        set => SetSideCount(value, 1);
+    }
+
+    public bool IsTwoSides
+    {
+        get => UsedSides().Count() == 2;
+        set => SetSideCount(value, 2);
+    }
+
+    public bool IsThreeSides
+    {
+        get => UsedSides().Count() == 3;
+        set => SetSideCount(value, 3);
+    }
+
+    public bool IsFourSides
+    {
+        get => UsedSides().Count() == 4;
+        set => SetSideCount(value, 4);
+    }
+
+    /// <summary>
+    /// Все четыре стороны в том порядке, в котором по ним пошла бы лента от начального угла в выбранном направлении.
+    /// </summary>
+    private string[] SidesFromStart()
+    {
+        var order = Layout.IsClockwise
+            ? new[] { "Слева", "Сверху", "Справа", "Снизу" }
+            : new[] { "Слева", "Снизу", "Справа", "Сверху" };
+
+        // Сторона, с которой лента начинается: от угла по выбранному направлению
+        var first = (Layout.StartCorner, Layout.IsClockwise) switch
+        {
+            (ScreenCorner.BottomLeft, true) => "Слева",
+            (ScreenCorner.BottomLeft, false) => "Снизу",
+            (ScreenCorner.TopLeft, true) => "Сверху",
+            (ScreenCorner.TopLeft, false) => "Слева",
+            (ScreenCorner.TopRight, true) => "Справа",
+            (ScreenCorner.TopRight, false) => "Сверху",
+            (ScreenCorner.BottomRight, true) => "Снизу",
+            _ => "Справа"
+        };
+
+        var start = Array.IndexOf(order, first);
+
+        return Enumerable.Range(0, 4).Select(i => order[(start + i) % 4]).ToArray();
+    }
+
+    private void SetSideCount(bool isChosen, int count)
+    {
+        if (isChosen)
+            EditLayout(() => UseSides(count));
+    }
+
+    /// <summary>
+    /// Лента занимает count сторон подряд от начального угла.
+    /// </summary>
+    private void UseSides(int count)
+    {
+        var sides = SidesFromStart().Take(count).ToHashSet();
+
+        Layout.UseLeft = sides.Contains("Слева");
+        Layout.UseTop = sides.Contains("Сверху");
+        Layout.UseRight = sides.Contains("Справа");
+        Layout.UseBottom = sides.Contains("Снизу");
     }
 
     private IEnumerable<string> UsedSides()
@@ -204,7 +257,18 @@ public sealed partial class MonitorItemViewModel : ObservableObject
     private void SetCorner(bool isChosen, ScreenCorner corner)
     {
         if (isChosen)
-            EditLayout(() => Layout.StartCorner = corner);
+            EditLayout(() => KeepSideCount(() => Layout.StartCorner = corner));
+    }
+
+    /// <summary>
+    /// Начало или направление сменили: лента занимает столько же сторон, но уже подряд от нового начала.
+    /// </summary>
+    private void KeepSideCount(Action edit)
+    {
+        var count = UsedSides().Count();
+
+        edit();
+        UseSides(count);
     }
 
     public MonitorDeviceOption Device
@@ -424,6 +488,10 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         OnPropertyChanged(nameof(DirectionText));
         OnPropertyChanged(nameof(SidesText));
         OnPropertyChanged(nameof(SideOrderText));
+        OnPropertyChanged(nameof(IsOneSide));
+        OnPropertyChanged(nameof(IsTwoSides));
+        OnPropertyChanged(nameof(IsThreeSides));
+        OnPropertyChanged(nameof(IsFourSides));
     }
 
     /// <summary>
