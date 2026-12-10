@@ -265,10 +265,17 @@
 
             <!-- Открытая лента: раскладка на открытом мониторе и привязка -->
             <DockPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,8">
-                <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="{Binding SelectedStrip.Name, FallbackValue='Лент нет'}" Style="{StaticResource Title}"/>
-                    <TextBlock Text="{Binding SelectedStrip.Details}" Style="{StaticResource Caption}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
+                <DockPanel DockPanel.Dock="Top">
+                    <!-- Удалить ленту из приложения: спросит подтверждение -->
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="32" Height="32" controls:Appearance.CornerRadius="8"
+                            controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить ленту" VerticalAlignment="Top" Margin="0,-4,-6,0"
+                            Command="{Binding DeleteStripCommand}"
+                            Visibility="{Binding HasStrip, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding SelectedStrip.Name, FallbackValue='Лент нет'}" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding SelectedStrip.Details}" Style="{StaticResource Caption}" Margin="{StaticResource GapTop4}"/>
+                    </StackPanel>
+                </DockPanel>
 
                 <!-- Привязка: внизу панели -->
                 <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding HasStrip, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">

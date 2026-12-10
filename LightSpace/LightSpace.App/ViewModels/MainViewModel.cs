@@ -55,7 +55,7 @@ public sealed partial class MainViewModel : ObservableObject
         _frameLoop = new FrameLoop(FrameSnapshot.Build(config, _deviceManager.Devices), _sources);
         Devices = new DevicesViewModel(_deviceManager, _frameLoop, Settings.ScheduleSave, OpenDevice);
         Lighting = new DeviceLightingViewModel(config, _deviceManager, _frameLoop, _sources, OnLightingEdited);
-        Monitors = new MonitorsViewModel(config, _deviceManager, OnContentChanged);
+        Monitors = new MonitorsViewModel(config, _deviceManager, OnContentChanged, ForgetStripAsync);
 
         Settings.PropertyChanged += OnSettingsChanged;
         _deviceManager.DevicesChanged += OnDevicesChanged;
@@ -650,6 +650,20 @@ public sealed partial class MainViewModel : ObservableObject
         var snapshot = FrameSnapshot.Build(_config, _deviceManager.Devices);
 
         _frameLoop.Update(snapshot with { IsLightingEnabled = IsLightOn });
+    }
+
+    /// <summary>
+    /// Лента удалена со страницы мониторов: устройство забывается, как из списка устройств, и страница перечитывает ленты.
+    /// </summary>
+    private async Task ForgetStripAsync(string deviceId)
+    {
+        var item = Devices.Items.FirstOrDefault(i => i.Device.Id == deviceId);
+
+        if (item == null)
+            return;
+
+        await Devices.ForgetCommand.ExecuteAsync(item);
+        Monitors.Refresh();
     }
 
     partial void OnSelectedPageChanged(AppPage value)

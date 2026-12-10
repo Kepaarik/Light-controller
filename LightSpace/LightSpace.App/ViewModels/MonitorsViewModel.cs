@@ -16,15 +16,18 @@ public sealed partial class MonitorsViewModel : ObservableObject
     private readonly AppConfig _config;
     private readonly DeviceManager _deviceManager;
     private readonly Action _changed;
+    private readonly Func<string, Task> _forgetStrip;
 
     /// <summary>
-    /// changed — привязка или раскладка поменялась: движку нужен новый снимок, настройки надо сохранить.
+    /// changed — привязка или раскладка поменялась: движку нужен новый снимок, настройки надо сохранить;
+    /// forgetStrip — удалить ленту из приложения, спросив подтверждение.
     /// </summary>
-    public MonitorsViewModel(AppConfig config, DeviceManager deviceManager, Action changed)
+    public MonitorsViewModel(AppConfig config, DeviceManager deviceManager, Action changed, Func<string, Task> forgetStrip)
     {
         _config = config;
         _deviceManager = deviceManager;
         _changed = changed;
+        _forgetStrip = forgetStrip;
 
         Refresh();
     }
@@ -101,6 +104,16 @@ public sealed partial class MonitorsViewModel : ObservableObject
             return;
 
         Selected.Device = Selected.Devices.First(d => d.Id == SelectedStrip.Id);
+    }
+
+    /// <summary>
+    /// Удалить открытую ленту из приложения.
+    /// </summary>
+    [RelayCommand]
+    private async Task DeleteStripAsync()
+    {
+        if (SelectedStripId is { } id)
+            await _forgetStrip(id);
     }
 
     partial void OnSelectedStripIdChanged(string? value)
