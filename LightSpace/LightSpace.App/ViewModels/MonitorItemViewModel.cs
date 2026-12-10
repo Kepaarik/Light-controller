@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using LightSpace.Core.Config;
 using LightSpace.Engine.Sources;
 
@@ -54,6 +55,158 @@ public sealed partial class MonitorItemViewModel : ObservableObject
     public string Details =>
         $"{Info.Width}×{Info.Height}, в Windows — {(Info.Width >= Info.Height ? "альбомная" : "книжная")} ориентация";
 
+    /// <summary>
+    /// Название на вкладке монитора.
+    /// </summary>
+    public string ShortTitle => $"Монитор {Info.Number}";
+
+    /// <summary>
+    /// Подпись на вкладке монитора: основной он или дополнительный и его разрешение.
+    /// </summary>
+    public string TabDetails => $"{(Info.IsPrimary ? "Основной" : "Дополнительный")} · {Info.Width}×{Info.Height}";
+
+    /// <summary>
+    /// Разрешение монитора.
+    /// </summary>
+    public string ResolutionText => $"{Info.Width} × {Info.Height}";
+
+    /// <summary>
+    /// Вокруг монитора висит лента.
+    /// </summary>
+    public bool IsBound => Device.Id != null;
+
+    /// <summary>
+    /// Снять ленту с монитора: монитор остаётся без подсветки.
+    /// </summary>
+    [RelayCommand]
+    private void Unbind()
+    {
+        Device = Devices[0];
+    }
+
+    public bool IsStartTopLeft
+    {
+        get => Layout.StartCorner == ScreenCorner.TopLeft;
+        set => SetCorner(value, ScreenCorner.TopLeft);
+    }
+
+    public bool IsStartTopRight
+    {
+        get => Layout.StartCorner == ScreenCorner.TopRight;
+        set => SetCorner(value, ScreenCorner.TopRight);
+    }
+
+    public bool IsStartBottomLeft
+    {
+        get => Layout.StartCorner == ScreenCorner.BottomLeft;
+        set => SetCorner(value, ScreenCorner.BottomLeft);
+    }
+
+    public bool IsStartBottomRight
+    {
+        get => Layout.StartCorner == ScreenCorner.BottomRight;
+        set => SetCorner(value, ScreenCorner.BottomRight);
+    }
+
+    /// <summary>
+    /// Лента идёт от начального угла по часовой стрелке.
+    /// </summary>
+    public bool IsClockwise
+    {
+        get => Layout.IsClockwise;
+        set
+        {
+            if (value)
+                EditLayout(() => Layout.IsClockwise = true);
+        }
+    }
+
+    /// <summary>
+    /// Лента идёт от начального угла против часовой стрелки.
+    /// </summary>
+    public bool IsCounterClockwise
+    {
+        get => !Layout.IsClockwise;
+        set
+        {
+            if (value)
+                EditLayout(() => Layout.IsClockwise = false);
+        }
+    }
+
+    /// <summary>
+    /// Начальный угол словами.
+    /// </summary>
+    public string CornerText => Layout.StartCorner switch
+    {
+        ScreenCorner.TopLeft => "Верхний левый",
+        ScreenCorner.TopRight => "Верхний правый",
+        ScreenCorner.BottomRight => "Нижний правый",
+        _ => "Нижний левый"
+    };
+
+    /// <summary>
+    /// Направление ленты словами.
+    /// </summary>
+    public string DirectionText => Layout.IsClockwise ? "По часовой стрелке" : "Против часовой стрелки";
+
+    /// <summary>
+    /// Сколько сторон монитора занято лентой.
+    /// </summary>
+    public string SidesText => $"{UsedSides().Count()} / 4 стороны";
+
+    /// <summary>
+    /// Стороны в том порядке, в котором по ним идёт лента от начала: «1. Слева › 2. Сверху».
+    /// </summary>
+    public string SideOrderText
+    {
+        get
+        {
+            var used = UsedSides().ToHashSet();
+            var clockwise = new[] { "Слева", "Сверху", "Справа", "Снизу" };
+            var order = Layout.IsClockwise ? clockwise : new[] { "Слева", "Снизу", "Справа", "Сверху" };
+
+            // Сторона, с которой лента начинается: от угла по выбранному направлению
+            var first = (Layout.StartCorner, Layout.IsClockwise) switch
+            {
+                (ScreenCorner.BottomLeft, true) => "Слева",
+                (ScreenCorner.BottomLeft, false) => "Снизу",
+                (ScreenCorner.TopLeft, true) => "Сверху",
+                (ScreenCorner.TopLeft, false) => "Слева",
+                (ScreenCorner.TopRight, true) => "Справа",
+                (ScreenCorner.TopRight, false) => "Сверху",
+                (ScreenCorner.BottomRight, true) => "Снизу",
+                _ => "Справа"
+            };
+
+            var start = Array.IndexOf(order, first);
+            var sides = Enumerable.Range(0, 4).Select(i => order[(start + i) % 4]).Where(used.Contains).ToList();
+
+            return string.Join("  ›  ", sides.Select((side, i) => $"{i + 1}. {side}"));
+        }
+    }
+
+    private IEnumerable<string> UsedSides()
+    {
+        if (UseLeft)
+            yield return "Слева";
+
+        if (UseTop)
+            yield return "Сверху";
+
+        if (UseRight)
+            yield return "Справа";
+
+        if (UseBottom)
+            yield return "Снизу";
+    }
+
+    private void SetCorner(bool isChosen, ScreenCorner corner)
+    {
+        if (isChosen)
+            EditLayout(() => Layout.StartCorner = corner);
+    }
+
     public MonitorDeviceOption Device
     {
         get => _device;
@@ -71,6 +224,7 @@ public sealed partial class MonitorItemViewModel : ObservableObject
             OnPropertyChanged(nameof(DeviceText));
             OnPropertyChanged(nameof(HasLayout));
             OnPropertyChanged(nameof(LedCount));
+            OnPropertyChanged(nameof(IsBound));
             _changed();
         }
     }
@@ -232,6 +386,7 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         OnPropertyChanged(nameof(DeviceText));
         OnPropertyChanged(nameof(HasLayout));
         OnPropertyChanged(nameof(LedCount));
+        OnPropertyChanged(nameof(IsBound));
     }
 
     private void EditLayout(Action edit)
@@ -259,6 +414,16 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         OnPropertyChanged(nameof(Offset));
         OnPropertyChanged(nameof(SelectedStart));
         OnPropertyChanged(nameof(LayoutSummary));
+        OnPropertyChanged(nameof(IsStartTopLeft));
+        OnPropertyChanged(nameof(IsStartTopRight));
+        OnPropertyChanged(nameof(IsStartBottomLeft));
+        OnPropertyChanged(nameof(IsStartBottomRight));
+        OnPropertyChanged(nameof(IsClockwise));
+        OnPropertyChanged(nameof(IsCounterClockwise));
+        OnPropertyChanged(nameof(CornerText));
+        OnPropertyChanged(nameof(DirectionText));
+        OnPropertyChanged(nameof(SidesText));
+        OnPropertyChanged(nameof(SideOrderText));
     }
 
     /// <summary>

@@ -66,13 +66,30 @@
                 <!-- Кольцо оттенка во всю колонку со свечением главного цвета; в середине яркость и что играет -->
                 <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
                     <!-- Свечение — ореол за кольцом, шире него; середину кольца закрывает его заливка -->
-                    <Ellipse Margin="-6" Fill="{Binding MainBrush}" IsHitTestVisible="False">
+                    <Ellipse Margin="-24" Fill="{Binding MainBrush}" IsHitTestVisible="False">
                         <Ellipse.Effect>
-                            <BlurEffect Radius="56"/>
+                            <BlurEffect Radius="90"/>
                         </Ellipse.Effect>
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
-                                <Setter Property="Opacity" Value="0.3"/>
+                                <Setter Property="Opacity" Value="0.45"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
+                                        <Setter Property="Opacity" Value="0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+
+                    <!-- Ближний ореол: плотнее и уже, у самого края кольца -->
+                    <Ellipse Margin="-8" Fill="{Binding MainBrush}" IsHitTestVisible="False">
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="36"/>
+                        </Ellipse.Effect>
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Opacity" Value="0.5"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
                                         <Setter Property="Opacity" Value="0"/>

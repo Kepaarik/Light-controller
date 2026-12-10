@@ -84,6 +84,11 @@ public sealed partial class ProfileOption : ObservableObject
     public string DevicesText => $"Устройств: {Settings.DeviceLighting.Count}";
 
     /// <summary>
+    /// Названия устройств пресета через запятую — подпись на карточке.
+    /// </summary>
+    public string DeviceNamesText => Devices.Count > 0 ? string.Join(", ", Devices.Select(d => d.Name)) : "Нет устройств";
+
+    /// <summary>
     /// Полоса плитки пресета: цвет, который в пресете преобладает; радуга — у того, что играет, своего цвета нет.
     /// </summary>
     public Brush PresetBrush
@@ -166,6 +171,7 @@ public sealed partial class ProfileOption : ObservableObject
             Devices.Add(new ProfileDeviceViewModel(lighting, _findDevice(lighting.DeviceId), OnDeviceChanged, Remove));
 
         OnPropertyChanged(nameof(DevicesText));
+        OnPropertyChanged(nameof(DeviceNamesText));
         OnPropertyChanged(nameof(PresetBrush));
         OnPropertyChanged(nameof(SummaryText));
     }
@@ -183,6 +189,7 @@ public sealed partial class ProfileOption : ObservableObject
         Devices.Remove(device);
 
         OnPropertyChanged(nameof(DevicesText));
+        OnPropertyChanged(nameof(DeviceNamesText));
         OnPropertyChanged(nameof(PresetBrush));
         OnPropertyChanged(nameof(SummaryText));
         _changed();

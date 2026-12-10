@@ -35,7 +35,7 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
+            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Ленты и мониторы"
                     HorizontalAlignment="Stretch" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
         </Border>
 

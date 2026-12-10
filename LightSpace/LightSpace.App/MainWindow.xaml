@@ -48,46 +48,44 @@
             <!-- Устройства: название приложения, разделы значками, список устройств с выключателями -->
             <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
                 <DockPanel>
-                    <!-- Кнопка «…» лежит в углу поверх строки названия, а не рядом с ним: название получает всю ширину -->
-                    <Grid DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}">
-                        <!-- Разделы — в меню за кнопкой «…»: открываются поверх колонок. Точка — найдена новая версия -->
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-12,0" Panel.ZIndex="1">
+                    <!-- Название, число устройств и меню разделов, как в боковой панели разделов. Поиск устройств — значком в углу -->
+                    <StackPanel DockPanel.Dock="Top">
+                        <Grid>
                             <!-- Поиск устройств прямо здесь: найденные появляются в списке ниже. Во время поиска кнопка недоступна -->
                             <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE721;" ToolTip="Найти устройства"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-12,0" Panel.ZIndex="1"
                                     Command="{Binding FindDevicesCommand}"
                                     IsEnabled="{Binding Devices.IsSearching, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
-                            <Grid>
-                                <ToggleButton x:Name="MenuOpener" Width="{StaticResource IconButtonSize}" Height="{StaticResource IconButtonSize}"
-                                              Padding="{StaticResource SpaceNone}" Background="Transparent" BorderBrush="Transparent"
-                                              controls:Appearance.Icon="&#xE712;" ToolTip="Разделы"
-                                              IsHitTestVisible="{Binding IsOpen, ElementName=MenuFlyout, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
-                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+
+                            <StackPanel>
+                                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
+                                <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                                <TextBlock Text="Идёт поиск устройств…" Style="{StaticResource Hint}" Foreground="{DynamicResource AccentBrush}"
+                                           Margin="{StaticResource GapTop4}"
+                                           Visibility="{Binding Devices.IsSearching, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Меню разделов: «Подсветка» — этот экран, поэтому подсвечена -->
+                        <StackPanel Margin="0,20,0,0">
+                            <Border Background="{DynamicResource SelectedBrush}" CornerRadius="{StaticResource RadiusControl}">
+                                <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE781;" Content="Подсветка"
+                                        HorizontalAlignment="Stretch"/>
+                            </Border>
+                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Ленты и мониторы"
+                                    HorizontalAlignment="Stretch" Margin="{StaticResource GapTop4}"
+                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
+                            <Grid Margin="{StaticResource GapTop4}">
+                                <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
+                                        HorizontalAlignment="Stretch"
+                                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}"/>
+                                <!-- Точка — найдена новая версия -->
+                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
                                          Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
                                          Visibility="{Binding Settings.HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                                <Popup x:Name="MenuFlyout" PlacementTarget="{Binding ElementName=MenuOpener}" Placement="Bottom" StaysOpen="False"
-                                       HorizontalOffset="{StaticResource FlyoutOffsetX}" VerticalOffset="{StaticResource FlyoutOffsetY}"
-                                       AllowsTransparency="True" PopupAnimation="Fade"
-                                       IsOpen="{Binding IsChecked, ElementName=MenuOpener, Mode=TwoWay}">
-                                    <Border Style="{StaticResource FlyoutCard}" MinWidth="{StaticResource FlyoutMinWidth}">
-                                        <StackPanel>
-                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Мониторы"
-                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}" Click="OnMenuItemClick"/>
-                                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
-                                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}" Click="OnMenuItemClick"/>
-                                        </StackPanel>
-                                    </Border>
-                                </Popup>
                             </Grid>
                         </StackPanel>
-
-                        <StackPanel>
-                            <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
-                            <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                            <TextBlock Text="Идёт поиск устройств…" Style="{StaticResource Hint}" Foreground="{DynamicResource AccentBrush}"
-                                       Margin="{StaticResource GapTop4}"
-                                       Visibility="{Binding Devices.IsSearching, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                        </StackPanel>
-                    </Grid>
+                    </StackPanel>
 
                     <!-- Вся подсветка разом -->
                     <Button DockPanel.Dock="Bottom" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch"
@@ -105,9 +103,18 @@
                             Padding="{StaticResource PaddingBanner}" Margin="{StaticResource GapTop12}"
                             Visibility="{Binding IsEditingPreset, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis">
-                                <Run Text="Пресет «"/><Run Text="{Binding EditedPreset.Name, Mode=OneWay}"/><Run Text="»"/>
-                            </TextBlock>
+                            <!-- Переименовать и удалить настраиваемый пресет: на карточке пресета только значок настройки -->
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,-6,-8,-6">
+                                    <Button Style="{StaticResource IconButton}" Width="28" Height="28" controls:Appearance.Icon="&#xE70F;"
+                                            ToolTip="Переименовать пресет" Command="{Binding EditedPreset.RenameCommand}"/>
+                                    <Button Style="{StaticResource IconButton}" Width="28" Height="28" controls:Appearance.Icon="&#xE74D;"
+                                            ToolTip="Удалить пресет" Command="{Binding DeleteProfileCommand}" CommandParameter="{Binding EditedPreset}"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                    <Run Text="Пресет «"/><Run Text="{Binding EditedPreset.Name, Mode=OneWay}"/><Run Text="»"/>
+                                </TextBlock>
+                            </DockPanel>
                             <TextBlock Text="Отметьте устройства и настройте их" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                             <Button Content="Сохранить" Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch"
                                     Margin="{StaticResource GapTop12}" Command="{Binding SavePresetCommand}"/>
@@ -239,17 +246,20 @@
                 <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
                     <StackPanel>
                         <DockPanel Margin="{StaticResource GapBottom12}">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                                 <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE710;"
                                         ToolTip="Сохранить то, что играет сейчас, новым пресетом" Command="{Binding NewProfileCommand}"/>
                             </StackPanel>
-                            <TextBlock Text="Пресеты" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"
-                                       VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Пресеты" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
+                                <TextBlock Text="Настройка сразу для нескольких устройств" Style="{StaticResource Hint}"
+                                           Margin="{StaticResource GapTop4}"/>
+                            </StackPanel>
                         </DockPanel>
 
                         <ScrollViewer MaxHeight="232" VerticalScrollBarVisibility="Auto">
-                            <!-- Пресет — карточка: сверху его цвета, снизу название и устройства. Щелчок применяет пресет;
-                                 кнопки настройки, названия и удаления появляются на цветной части под курсором -->
+                            <!-- Пресет — карточка: сверху полоса его цвета, ниже название, значок настройки и устройства.
+                                 Щелчок по карточке применяет пресет; значок открывает настройку пресета -->
                             <ItemsControl ItemsSource="{Binding Profiles}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -258,21 +268,19 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="vm:ProfileOption">
-                                        <Grid x:Name="Card" Margin="0,0,8,8">
+                                        <Grid Margin="0,0,8,8">
                                             <Button Cursor="Hand" FocusVisualStyle="{x:Null}" HorizontalContentAlignment="Stretch"
                                                     Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Grid>
-                                                            <Border x:Name="Tile" Background="{DynamicResource ControlBrush}" CornerRadius="{StaticResource RadiusInner}"
-                                                                    BorderBrush="Transparent" BorderThickness="{StaticResource StrokeThick}" Padding="4">
-                                                                <ContentPresenter/>
-                                                            </Border>
-                                                        </Grid>
+                                                        <Border x:Name="Tile" Background="{DynamicResource WindowBrush}" CornerRadius="10"
+                                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
+                                                            <ContentPresenter/>
+                                                        </Border>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                                                                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource ControlBrush}"/>
                                                             </Trigger>
                                                             <!-- Играющий пресет обведён акцентом -->
                                                             <DataTrigger Binding="{Binding IsActive}" Value="True">
@@ -282,9 +290,9 @@
                                                     </ControlTemplate>
                                                 </Button.Template>
                                                 <StackPanel>
-                                                    <!-- Цвет, который в пресете преобладает: отдельная скруглённая плашка внутри карточки -->
-                                                    <Border Height="44" CornerRadius="10" Background="{Binding PresetBrush}"/>
-                                                    <StackPanel Margin="8,8,8,6">
+                                                    <!-- Цвет, который в пресете преобладает -->
+                                                    <Border Height="20" CornerRadius="9,9,0,0" Background="{Binding PresetBrush}"/>
+                                                    <StackPanel Margin="10,7,30,8">
                                                         <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
                                                                    TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                                                    Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
@@ -293,38 +301,20 @@
                                                                  KeyDown="OnPresetNameKeyDown" LostKeyboardFocus="OnPresetNameLostFocus"
                                                                  IsVisibleChanged="OnPresetNameVisibleChanged" ToolTip="Название пресета"
                                                                  Visibility="{Binding IsRenaming, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                                                        <TextBlock Text="{Binding DevicesText}" Style="{StaticResource Caption}"
-                                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding DeviceNamesText}" Style="{StaticResource Caption}" Margin="0,2,-22,0"
+                                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding SummaryText}"/>
                                                     </StackPanel>
                                                 </StackPanel>
                                             </Button>
 
-                                            <!-- Настройка, переименование и удаление: под курсором, значками прямо на цветной плашке -->
-                                            <Border x:Name="Actions" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0"
-                                                    Visibility="Collapsed">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" controls:Appearance.Icon="&#xE713;"
-                                                            ToolTip="Настроить пресет"
-                                                            Command="{Binding DataContext.EditPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                            CommandParameter="{Binding}"/>
-                                                    <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" controls:Appearance.Icon="&#xE70F;"
-                                                            ToolTip="Переименовать пресет" Command="{Binding RenameCommand}"/>
-                                                    <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="12" controls:Appearance.Icon="&#xE74D;"
-                                                            ToolTip="Удалить пресет"
-                                                            Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                            CommandParameter="{Binding}"/>
-                                                </StackPanel>
-                                            </Border>
+                                            <!-- Единственная кнопка карточки — настройка пресета: там же его переименовывают и удаляют -->
+                                            <Button Style="{StaticResource IconButton}" Width="24" Height="24" controls:Appearance.Icon="&#xE9E9;"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,4,0"
+                                                    ToolTip="Настроить пресет"
+                                                    Command="{Binding DataContext.EditPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
                                         </Grid>
-                                        <DataTemplate.Triggers>
-                                            <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Actions" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                            <!-- Пока вводят название, кнопки не нужны -->
-                                            <DataTrigger Binding="{Binding IsRenaming}" Value="True">
-                                                <Setter TargetName="Actions" Property="Visibility" Value="Collapsed"/>
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

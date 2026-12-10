@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using LightSpace.Core.Config;
 using LightSpace.Engine;
 using LightSpace.Engine.Sources;
@@ -9,7 +10,7 @@ namespace LightSpace.App.ViewModels;
 /// Страница «Мониторы»: у каждого монитора своя лента, ориентация и раскладка. Когда группа ленты играет экран,
 /// лента берёт цвета краёв своего монитора.
 /// </summary>
-public sealed class MonitorsViewModel
+public sealed partial class MonitorsViewModel : ObservableObject
 {
     private readonly AppConfig _config;
     private readonly DeviceManager _deviceManager;
@@ -30,6 +31,17 @@ public sealed class MonitorsViewModel
     public ObservableCollection<MonitorItemViewModel> Items { get; } = new();
 
     /// <summary>
+    /// Монитор, открытый на странице.
+    /// </summary>
+    [ObservableProperty]
+    private MonitorItemViewModel? _selected;
+
+    /// <summary>
+    /// Мониторы, вокруг которых висит лента, — список лент в боковой панели.
+    /// </summary>
+    public IEnumerable<MonitorItemViewModel> BoundItems => Items.Where(i => i.IsBound).ToList();
+
+    /// <summary>
     /// Перечитывает мониторы и устройства: их могли подключить или отключить.
     /// </summary>
     public void Refresh()
@@ -39,10 +51,16 @@ public sealed class MonitorsViewModel
         devices.AddRange(_deviceManager.Devices.Select(d => new MonitorDeviceOption(d.Id, d.Name,
             d.Capabilities is { IsAddressable: true } capabilities ? capabilities.LedCount : 0)));
 
+        var selectedKey = Selected?.Info.Key;
+
         Items.Clear();
 
         foreach (var info in Monitors.List())
             Items.Add(new MonitorItemViewModel(info, ConfigOf(info.Key), devices, OnDeviceChanged, _changed));
+
+        // Открытый монитор остаётся открытым, пока он подключён
+        Selected = Items.FirstOrDefault(i => i.Info.Key == selectedKey) ?? Items.FirstOrDefault();
+        OnPropertyChanged(nameof(BoundItems));
     }
 
     /// <summary>
@@ -66,6 +84,8 @@ public sealed class MonitorsViewModel
     /// </summary>
     private void OnDeviceChanged(MonitorItemViewModel changed)
     {
+        OnPropertyChanged(nameof(BoundItems));
+
         if (changed.Config.DeviceId == null)
             return;
 
@@ -74,5 +94,7 @@ public sealed class MonitorsViewModel
 
         foreach (var item in Items.Where(i => i != changed && i.Config.DeviceId == null && i.Device.Id != null))
             item.ClearDevice();
+
+        OnPropertyChanged(nameof(BoundItems));
     }
 }
