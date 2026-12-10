@@ -72,7 +72,7 @@
                         </Ellipse.Effect>
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
-                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="Opacity" Value="{Binding GlowOpacity}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
                                         <Setter Property="Opacity" Value="0"/>
@@ -89,7 +89,7 @@
                         </Ellipse.Effect>
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
-                                <Setter Property="Opacity" Value="0.5"/>
+                                <Setter Property="Opacity" Value="{Binding NearGlowOpacity}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
                                         <Setter Property="Opacity" Value="0"/>
@@ -106,6 +106,8 @@
                                       IsHitTestVisible="{Binding HasMainColor}" ToolTip="Оттенок главного цвета">
                         <controls:HueRing.Style>
                             <Style TargetType="controls:HueRing">
+                                <!-- Кольцо тускнеет вместе с яркостью -->
+                                <Setter Property="Opacity" Value="{Binding RingOpacity}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Device.IsOn}" Value="False">
                                         <Setter Property="Opacity" Value="0.3"/>

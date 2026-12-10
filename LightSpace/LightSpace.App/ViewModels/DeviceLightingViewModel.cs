@@ -129,8 +129,31 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
             _lighting.Brightness = brightness;
             OnPropertyChanged();
+            NotifyBrightnessLook();
             _changed();
         }
+    }
+
+    /// <summary>
+    /// Насколько видно дальнее свечение вокруг кольца: тускнеет вместе с яркостью.
+    /// </summary>
+    public double GlowOpacity => 0.5 * Brightness / 100;
+
+    /// <summary>
+    /// Насколько видно ближнее свечение у края кольца.
+    /// </summary>
+    public double NearGlowOpacity => 0.55 * Brightness / 100;
+
+    /// <summary>
+    /// Насколько ярко само кольцо: при нулевой яркости оно приглушено, но цвета ещё видны.
+    /// </summary>
+    public double RingOpacity => 0.35 + 0.65 * Brightness / 100;
+
+    private void NotifyBrightnessLook()
+    {
+        OnPropertyChanged(nameof(GlowOpacity));
+        OnPropertyChanged(nameof(NearGlowOpacity));
+        OnPropertyChanged(nameof(RingOpacity));
     }
 
     /// <summary>
@@ -498,6 +521,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
         OnPropertyChanged(nameof(Device));
         OnPropertyChanged(nameof(Brightness));
+        NotifyBrightnessLook();
         OnPropertyChanged(nameof(IsStripSelected));
         OnPropertyChanged(nameof(SelectedMonitor));
         OnPropertyChanged(nameof(HasMonitor));
