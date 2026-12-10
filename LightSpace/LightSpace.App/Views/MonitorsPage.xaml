@@ -38,6 +38,29 @@
             </Setter>
         </Style>
 
+        <!-- Вариант в списке ориентаций: прямоугольник со скруглением, как остальные кнопки страницы, а не пилюля -->
+        <Style x:Key="RectSegmentItem" TargetType="ListBoxItem" BasedOn="{StaticResource SegmentItem}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="8"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource WindowBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Значок в плашке угла и направления -->
         <Style x:Key="CornerArrow" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
             <Setter Property="FontSize" Value="12"/>
@@ -252,12 +275,12 @@
                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
 
                     <StackPanel Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                        <Border Background="#6E5A9A" CornerRadius="{StaticResource RadiusPill}" Height="34">
+                        <Border Background="#6E5A9A" CornerRadius="8" Height="38">
                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#E6DBFF" Style="{StaticResource Body}">
                                 <Run Text="&#xE71B;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Привязано"/>
                             </TextBlock>
                         </Border>
-                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="{StaticResource GapTop8}"
+                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="{StaticResource GapTop8}" controls:Appearance.CornerRadius="8"
                                 Command="{Binding Selected.UnbindCommand}">
                             <TextBlock>
                                 <Run Text="&#xE711;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Отвязать ленту"/>
@@ -265,7 +288,7 @@
                         </Button>
                     </StackPanel>
 
-                    <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch" Command="{Binding BindCommand}"
+                    <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch" Height="38" controls:Appearance.CornerRadius="8" Command="{Binding BindCommand}"
                             Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
                         <TextBlock>
                             <Run Text="&#xE71B;" FontFamily="{StaticResource FontIcon}"/><Run Text="  "/><Run Text="{Binding BindText, Mode=OneWay}"/>
@@ -334,7 +357,8 @@
                             <Expander Style="{StaticResource Disclosure}" Header="Дополнительно" Margin="0,16,0,0">
                                 <StackPanel>
                                     <TextBlock Text="Ориентация монитора" Style="{StaticResource Caption}" Margin="0,8,0,6"/>
-                                    <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}">
+                                    <ListBox Style="{StaticResource Segments}" ItemContainerStyle="{StaticResource RectSegmentItem}"
+                                             ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}">
                                         <ListBox.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel/>
