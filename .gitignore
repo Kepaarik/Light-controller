@@ -3,3 +3,6 @@ obj/
 .vs/
 *.user
 publish/
+
+# Временный проект, который WPF создаёт при сборке
+*_wpftmp.csproj
