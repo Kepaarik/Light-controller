@@ -58,7 +58,7 @@
                                     IsEnabled="{Binding Devices.IsSearching, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
 
                             <StackPanel>
-                                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}" FontSize="24"/>
+                                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}" FontSize="22" Margin="0,0,24,0"/>
                                 <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                                 <TextBlock Text="Идёт поиск устройств…" Style="{StaticResource Hint}" Foreground="{DynamicResource AccentBrush}"
                                            Margin="{StaticResource GapTop4}"
@@ -111,9 +111,18 @@
                                     <Button Style="{StaticResource IconButton}" Width="28" Height="28" controls:Appearance.Icon="&#xE74D;"
                                             ToolTip="Удалить пресет" Command="{Binding DeleteProfileCommand}" CommandParameter="{Binding EditedPreset}"/>
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                                    <Run Text="Пресет «"/><Run Text="{Binding EditedPreset.Name, Mode=OneWay}"/><Run Text="»"/>
-                                </TextBlock>
+                                <Grid Height="22">
+                                    <TextBlock Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                               Visibility="{Binding EditedPreset.IsRenamingInBanner, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}, FallbackValue=Visible}">
+                                        <Run Text="Пресет «"/><Run Text="{Binding EditedPreset.Name, Mode=OneWay}"/><Run Text="»"/>
+                                    </TextBlock>
+                                    <!-- Название настраиваемого пресета правится здесь же, рядом с карандашом -->
+                                    <TextBox Style="{StaticResource InlineNameBox}" DataContext="{Binding EditedPreset}"
+                                             Text="{Binding Name, UpdateSourceTrigger=Explicit}"
+                                             KeyDown="OnPresetNameKeyDown" LostKeyboardFocus="OnPresetNameLostFocus"
+                                             IsVisibleChanged="OnPresetNameVisibleChanged" ToolTip="Название пресета"
+                                             Visibility="{Binding IsRenamingInBanner, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}"/>
+                                </Grid>
                             </DockPanel>
                             <TextBlock Text="Отметьте устройства и настройте их" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                             <Button Content="Сохранить" Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch"
@@ -293,14 +302,17 @@
                                                     <!-- Цвет, который в пресете преобладает -->
                                                     <Border Height="20" CornerRadius="9,9,0,0" Background="{Binding PresetBrush}"/>
                                                     <StackPanel Margin="10,7,30,8">
-                                                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}"
-                                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                                                   Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
-                                                        <!-- Поле названия на месте названия: Enter или уход фокуса сохраняют название -->
-                                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=Explicit}"
-                                                                 KeyDown="OnPresetNameKeyDown" LostKeyboardFocus="OnPresetNameLostFocus"
-                                                                 IsVisibleChanged="OnPresetNameVisibleChanged" ToolTip="Название пресета"
-                                                                 Visibility="{Binding IsRenaming, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                                        <!-- Название и поле названия в одной строке той же высоты: плитка не растягивается -->
+                                                        <Grid Height="18">
+                                                            <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}" VerticalAlignment="Center"
+                                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                                       Visibility="{Binding IsRenamingOnTile, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+                                                            <!-- Поле названия на месте названия: Enter или уход фокуса сохраняют название -->
+                                                            <TextBox Style="{StaticResource InlineNameBox}" Text="{Binding Name, UpdateSourceTrigger=Explicit}"
+                                                                     KeyDown="OnPresetNameKeyDown" LostKeyboardFocus="OnPresetNameLostFocus"
+                                                                     IsVisibleChanged="OnPresetNameVisibleChanged" ToolTip="Название пресета"
+                                                                     Visibility="{Binding IsRenamingOnTile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                                        </Grid>
                                                         <TextBlock Text="{Binding DeviceNamesText}" Style="{StaticResource Caption}" Margin="0,2,-22,0"
                                                                    TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding SummaryText}"/>
                                                     </StackPanel>
@@ -313,7 +325,7 @@
                                                     ToolTip="Настроить пресет"
                                                     Command="{Binding DataContext.EditPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}"
-                                                    Visibility="{Binding IsRenaming, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+                                                    Visibility="{Binding IsRenamingOnTile, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

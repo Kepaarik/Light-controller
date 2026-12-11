@@ -62,7 +62,25 @@ public sealed partial class ProfileOption : ObservableObject
     /// Название пресета правится прямо на его плитке.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRenamingOnTile), nameof(IsRenamingInBanner))]
     private bool _isRenaming;
+
+    /// <summary>
+    /// Пресет сейчас настраивают: его название правится в плашке настройки слева, а не на плитке.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRenamingOnTile), nameof(IsRenamingInBanner))]
+    private bool _isEdited;
+
+    /// <summary>
+    /// Поле названия видно на плитке пресета.
+    /// </summary>
+    public bool IsRenamingOnTile => IsRenaming && !IsEdited;
+
+    /// <summary>
+    /// Поле названия видно в плашке настройки пресета.
+    /// </summary>
+    public bool IsRenamingInBanner => IsRenaming && IsEdited;
 
     /// <summary>
     /// Открывает на плитке поле названия.

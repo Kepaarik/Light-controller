@@ -335,6 +335,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsEditingPreset => EditedPreset != null;
 
+    partial void OnEditedPresetChanged(ProfileOption? oldValue, ProfileOption? newValue)
+    {
+        if (oldValue != null)
+            oldValue.IsEdited = false;
+
+        if (newValue != null)
+            newValue.IsEdited = true;
+    }
+
     /// <summary>
     /// Начинает настройку пресета: его подсветка играет на устройствах, в списке отмечены устройства, которые были
     /// в нём в последний раз. Устройства настраивают как обычно, пока не нажмут «Сохранить».
