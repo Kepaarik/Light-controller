@@ -118,7 +118,7 @@
                     </controls:HueRing>
 
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                        <TextBlock Text="{Binding Brightness, StringFormat={}{0:0}%}" FontSize="{StaticResource FontSizeHero}"
+                        <TextBlock Text="{Binding Brightness, StringFormat={}{0:0}%}" FontSize="{StaticResource FontSizeHero}" FontFamily="{StaticResource FontDisplay}"
                                    FontWeight="Black" HorizontalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
                         <TextBlock Text="{Binding PlayingTitle}" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{DynamicResource MutedBrush}"
                                    HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>

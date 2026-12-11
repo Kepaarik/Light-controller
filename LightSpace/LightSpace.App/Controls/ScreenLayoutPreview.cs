@@ -266,7 +266,7 @@ public sealed class ScreenLayoutPreview : FrameworkElement
             text,
             CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight,
-            new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, weight, FontStretches.Normal),
+            new Typeface((FontFamily)FindResource(weight == FontWeights.Bold ? "FontDisplay" : "FontText"), FontStyles.Normal, weight, FontStretches.Normal),
             size,
             brush,
             VisualTreeHelper.GetDpi(this).PixelsPerDip);

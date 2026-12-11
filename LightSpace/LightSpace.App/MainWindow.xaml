@@ -58,7 +58,7 @@
                                     IsEnabled="{Binding Devices.IsSearching, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
 
                             <StackPanel>
-                                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
+                                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}" FontSize="24"/>
                                 <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                                 <TextBlock Text="Идёт поиск устройств…" Style="{StaticResource Hint}" Foreground="{DynamicResource AccentBrush}"
                                            Margin="{StaticResource GapTop4}"

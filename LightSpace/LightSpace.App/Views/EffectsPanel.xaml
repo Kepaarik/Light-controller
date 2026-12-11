@@ -100,18 +100,6 @@
                                           Value="{Binding ScreenEditor.Brightness}" Margin="{StaticResource GapBottom16}"/>
                     <controls:ValueSlider Label="Сглаживание" Unit="%" Minimum="0" Maximum="95" Step="5"
                                           Value="{Binding ScreenEditor.Smoothing}"/>                </StackPanel>
-
-                <!-- Лента за монитором: пока она играет «Экран», она берёт цвета краёв этого монитора -->
-                <StackPanel Margin="{StaticResource GapTop16}"
-                            Visibility="{Binding IsStripSelected, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                    <TextBlock Text="Монитор ленты" Style="{StaticResource Caption}" Margin="{StaticResource GapBottom8}"/>
-                    <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding MonitorOptions}" SelectedItem="{Binding SelectedMonitor}">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel/>
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                    </ListBox>                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

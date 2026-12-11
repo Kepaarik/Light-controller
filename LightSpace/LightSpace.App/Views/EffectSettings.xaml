@@ -17,31 +17,9 @@
                                   Value="{Binding Value}" Margin="{StaticResource GapBottom16}"/>
         </DataTemplate>
 
-        <!-- Цвет: подпись слева, кнопка с образцом справа открывает круг цветов -->
+        <!-- Цвет эффекта здесь не выбирают: главный цвет задаёт кольцо в средней колонке -->
         <DataTemplate DataType="{x:Type vm:ColorParameterViewModel}">
-            <StackPanel Margin="{StaticResource GapBottom16}">
-                <DockPanel>
-                    <controls:ColorPicker DockPanel.Dock="Right" SelectedColor="{Binding Color}"/>
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" VerticalAlignment="Center"/>
-                </DockPanel>
-
-                <!-- Готовые цвета: круглые образцы, щелчок сразу ставит цвет -->
-                <ItemsControl ItemsSource="{Binding Presets}" Margin="{StaticResource GapTop8}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Style="{StaticResource SwatchButton}" Background="{Binding Swatch}" Width="26" Height="26" Margin="0,0,10,10"
-                                    ToolTip="{Binding Title}"
-                                    Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+            <Border Visibility="Collapsed"/>
         </DataTemplate>
 
         <!-- Выбор из вариантов: сегменты, которые переносятся на новую строку, если не помещаются -->
@@ -68,8 +46,5 @@
     <StackPanel>
         <TextBlock Text="{Binding SelectedTile.Title}" Style="{StaticResource SectionLabel}"/>
         <ItemsControl ItemsSource="{Binding Parameters}"/>
-
-        <Button Style="{StaticResource GhostButton}" Content="Сбросить настройки эффекта" controls:Appearance.Icon="&#xE72C;"
-                HorizontalAlignment="Left" Command="{Binding ResetParametersCommand}"/>
     </StackPanel>
 </UserControl>

@@ -17,7 +17,7 @@
     <!-- Верх боковой панели на всех разделах: название и меню разделов, текущий подсвечен -->
     <StackPanel>
         <StackPanel Margin="0,0,0,24">
-            <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}"/>
+            <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}" FontSize="24"/>
             <TextBlock Text="Управление подсветкой ПК" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
         </StackPanel>
 

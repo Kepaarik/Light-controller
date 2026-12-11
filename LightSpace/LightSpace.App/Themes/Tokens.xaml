@@ -79,7 +79,9 @@
     <Thickness x:Key="SectionLabelMargin">4,20,0,8</Thickness>
 
     <!-- Шрифты -->
-    <FontFamily x:Key="FontText">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <!-- Текст — Inter, заголовки — широкий Unbounded; оба шрифта лежат в приложении (Assets/Fonts) -->
+    <FontFamily x:Key="FontText">pack://application:,,,/LightSpace;component/Assets/Fonts/#Inter, Segoe UI</FontFamily>
+    <FontFamily x:Key="FontDisplay">pack://application:,,,/LightSpace;component/Assets/Fonts/#Unbounded, Segoe UI</FontFamily>
     <FontFamily x:Key="FontIcon">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Размеры шрифта -->

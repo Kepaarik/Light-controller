@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\LightSpace.ico" />
+    <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
 
   <ItemGroup>
