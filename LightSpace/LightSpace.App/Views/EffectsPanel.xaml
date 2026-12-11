@@ -51,9 +51,17 @@
                                    Visibility="{Binding BuiltinEditor.Device.HasVariants, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}"/>
 
             <!-- Свой цвет — только у устройств, которые умеют играть эффект одним цветом; сам цвет — кольцом в средней колонке -->
-            <CheckBox Content="Свой цвет вместо цветов эффекта" IsChecked="{Binding BuiltinEditor.UseColor}"
-                      HorizontalAlignment="Left" Margin="{StaticResource GapTop12}"
-                      Visibility="{Binding BuiltinEditor.IsColorShown, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+            <Border Style="{StaticResource SettingRow}" Margin="{StaticResource GapTop12}"
+                    Visibility="{Binding BuiltinEditor.IsColorShown, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding BuiltinEditor.UseColor}"
+                              ToolTip="Эффект играет цветом с кольца в средней колонке"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Свой цвет" Style="{StaticResource BodyStrong}"/>
+                        <TextBlock Text="Цвет с кольца вместо цветов эффекта" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
 
             <controls:ValueSlider Label="Скорость" Unit="%" Minimum="0" Maximum="100" Step="1" Margin="{StaticResource GapTop16}"
                                   Value="{Binding BuiltinEditor.Speed}"/>
