@@ -1,0 +1,246 @@
+using System.Diagnostics;
+using System.Net.Http;
+using LightSpace.Core;
+using LightSpace.Core.Config;
+using LightSpace.Engine.Dota;
+using LightSpace.Engine.Space;
+
+namespace LightSpace.Tests;
+
+/// <summary>
+/// Синхронизация с Dota 2: разбор состояния игры, события матча, наложение на кадр и настройки.
+/// </summary>
+public sealed class DotaTests
+{
+    private const string InMatch = """
+        {
+          "map": { "game_state": "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", "daytime": true, "nightstalker_night": false },
+          "hero": { "alive": true, "health": 600, "max_health": 1200, "mana": 100, "max_mana": 400 },
+          "abilities": {
+            "ability0": { "ultimate": false, "can_cast": true, "cooldown": 0, "level": 1 },
+            "ability5": { "ultimate": true, "can_cast": true, "cooldown": 0, "level": 1 }
+          }
+        }
+        """;
+
+    [Fact]
+    public void ParserReadsHeroAndMap()
+    {
+        var state = DotaGsiParser.TryParse(InMatch)!;
+
+        Assert.True(state.IsInMatch);
+        Assert.True(state.HasHero);
+        Assert.True(state.IsAlive);
+        Assert.False(state.IsNight);
+        Assert.True(state.IsUltimateReady);
+        Assert.Equal(0.5, state.HealthFraction);
+        Assert.Equal(0.25, state.ManaFraction);
+    }
+
+    [Fact]
+    public void ParserTreatsDarkDaytimeAsNight()
+    {
+        var state = DotaGsiParser.TryParse("""{ "map": { "game_state": "DOTA_GAMERULES_STATE_PRE_GAME", "daytime": false } }""")!;
+
+        Assert.True(state.IsInMatch);
+        Assert.True(state.IsNight);
+        Assert.False(state.HasHero);
+    }
+
+    [Fact]
+    public void ParserSeesNoMatchInMenu()
+    {
+        var state = DotaGsiParser.TryParse("""{ "provider": { "name": "Dota 2" } }""")!;
+
+        Assert.False(state.IsInMatch);
+        Assert.False(state.HasHero);
+    }
+
+    [Fact]
+    public void ParserSkipsUltimateOnCooldownAndGarbage()
+    {
+        const string onCooldown = """
+            {
+              "map": { "game_state": "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", "daytime": true },
+              "hero": { "alive": true, "health": 600, "max_health": 1200, "mana": 100, "max_mana": 400 },
+              "abilities": { "ability5": { "ultimate": true, "can_cast": false, "cooldown": 30, "level": 1 } }
+            }
+            """;
+
+        Assert.False(DotaGsiParser.TryParse(onCooldown)!.IsUltimateReady);
+        Assert.Null(DotaGsiParser.TryParse("не json"));
+        Assert.Null(DotaGsiParser.TryParse("[1, 2]"));
+    }
+
+    [Fact]
+    public void FeedReportsDeathUltimateAndDayChange()
+    {
+        var feed = new DotaFeed();
+        var now = Stopwatch.GetTimestamp();
+
+        feed.Update(State(isAlive: true, isNight: false, isUltimateReady: false), now);
+        Assert.Empty(feed.Pulses);
+
+        feed.Update(State(isAlive: true, isNight: true, isUltimateReady: true), now + Seconds(1));
+        Assert.Equal(new[] { DotaEventKind.Night, DotaEventKind.UltimateReady }, feed.Pulses.Select(p => p.Kind));
+
+        feed.Update(State(isAlive: false, isNight: false, isUltimateReady: true), now + Seconds(2));
+        Assert.Contains(feed.Pulses, p => p.Kind == DotaEventKind.Death);
+        Assert.Contains(feed.Pulses, p => p.Kind == DotaEventKind.Day);
+    }
+
+    [Fact]
+    public void RespawnDoesNotFlashUltimate()
+    {
+        var feed = new DotaFeed();
+        var now = Stopwatch.GetTimestamp();
+
+        feed.Update(State(isAlive: false, isNight: false, isUltimateReady: false), now);
+        feed.Update(State(isAlive: true, isNight: false, isUltimateReady: true), now + Seconds(1));
+
+        Assert.Empty(feed.Pulses);
+    }
+
+    [Fact]
+    public void FeedAnnouncesMatchStartAndEnd()
+    {
+        var feed = new DotaFeed();
+        var changes = new List<bool>();
+        var now = Stopwatch.GetTimestamp();
+
+        feed.MatchChanged += changes.Add;
+
+        feed.Update(DotaGameState.None, now);
+        feed.Update(State(isAlive: true, isNight: false, isUltimateReady: false), now + Seconds(1));
+        feed.Update(State(isAlive: true, isNight: false, isUltimateReady: false), now + Seconds(2));
+        feed.Update(DotaGameState.None, now + Seconds(3));
+
+        Assert.Equal(new[] { true, false }, changes);
+    }
+
+    [Fact]
+    public void SilentGameEndsMatch()
+    {
+        var feed = new DotaFeed();
+        var changes = new List<bool>();
+        var now = Stopwatch.GetTimestamp();
+
+        feed.MatchChanged += changes.Add;
+        feed.Update(State(isAlive: true, isNight: false, isUltimateReady: false), now);
+
+        feed.Expire(now + Seconds(5));
+        Assert.True(feed.State.IsInMatch);
+
+        feed.Expire(now + Seconds(30));
+        Assert.False(feed.State.IsInMatch);
+        Assert.Equal(new[] { true, false }, changes);
+    }
+
+    [Fact]
+    public void BarsFillStripByHealth()
+    {
+        var geometry = DeviceGeometry.Strip("a", 10);
+        var settings = Settings(showBars: true);
+        var state = State(isAlive: true, isNight: false, isUltimateReady: false) with { Health = 500, MaxHealth = 1000 };
+
+        var frame = DotaOverlay.Apply(new RgbColor[10], geometry, settings, state, Array.Empty<DotaPulse>(), Stopwatch.GetTimestamp());
+
+        Assert.Equal(settings.Health, frame[0]);
+        Assert.Equal(settings.Health, frame[4]);
+        Assert.NotEqual(settings.Health, frame[5]);
+        Assert.Equal(settings.Health.Scale(12), frame[9]);
+    }
+
+    [Fact]
+    public void PulseColorsFrameAndFadesOut()
+    {
+        var geometry = DeviceGeometry.Strip("a", 4);
+        var settings = Settings(showBars: false);
+        var now = Stopwatch.GetTimestamp();
+        var pulse = new DotaPulse(DotaEventKind.Death, now);
+        var original = new RgbColor[4];
+
+        var atStart = DotaOverlay.Apply(original, geometry, settings, DotaGameState.None, new[] { pulse }, now);
+        var afterEnd = DotaOverlay.Apply(original, geometry, settings, DotaGameState.None, new[] { pulse }, now + Seconds(10));
+
+        Assert.All(atStart, c => Assert.Equal(settings.Events[DotaEventKind.Death], c));
+        Assert.All(original, c => Assert.Equal(RgbColor.Black, c));
+        Assert.Same(original, afterEnd);
+    }
+
+    [Fact]
+    public void DisabledEventDoesNotFlash()
+    {
+        var config = new DotaConfig { IsEnabled = true };
+
+        config.EventOf(DotaEventKind.Death).IsEnabled = false;
+
+        Assert.False(DotaOverlaySettings.From(config)!.Events.ContainsKey(DotaEventKind.Death));
+        Assert.Null(DotaOverlaySettings.From(new DotaConfig()));
+    }
+
+    [Fact]
+    public void NormalizeRestoresMissingEventsAndKeepsOwnColors()
+    {
+        var config = new DotaConfig
+        {
+            Events = new List<DotaEventConfig> { new(DotaEventKind.Night, "#112233"), new(DotaEventKind.Night, "#445566"), new(DotaEventKind.Day, "не цвет") },
+            HealthColor = "тоже не цвет"
+        };
+
+        config.Normalize();
+
+        Assert.Equal(4, config.Events.Count);
+        Assert.Equal("#112233", config.EventOf(DotaEventKind.Night).Color);
+        Assert.Equal("#FFB347", config.EventOf(DotaEventKind.Day).Color);
+        Assert.Equal("#3DDC4E", config.HealthColor);
+    }
+
+    [Fact]
+    public void ConfigFileMentionsListenerAddress()
+    {
+        var content = DotaGsiConfigFile.Content();
+
+        Assert.Contains(DotaGsiListener.Address, content);
+        Assert.Contains("\"hero\"", content);
+    }
+
+    [Fact]
+    public async Task ListenerAcceptsStateFromGame()
+    {
+        var feed = new DotaFeed();
+
+        using var listener = new DotaGsiListener(feed);
+
+        listener.Start();
+        Assert.Null(listener.Error);
+
+        using var client = new HttpClient();
+        using var response = await client.PostAsync(DotaGsiListener.Address, new StringContent(InMatch));
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.True(feed.State.IsInMatch);
+        Assert.Equal(600, feed.State.Health);
+        Assert.True(feed.IsConnected);
+
+        using var rejected = await client.GetAsync(DotaGsiListener.Address);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, rejected.StatusCode);
+    }
+
+    private static DotaGameState State(bool isAlive, bool isNight, bool isUltimateReady)
+    {
+        return new DotaGameState(true, true, isAlive, 1000, 1000, 300, 300, isNight, isUltimateReady);
+    }
+
+    private static DotaOverlaySettings Settings(bool showBars)
+    {
+        return new DotaOverlaySettings(showBars, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
+            new Dictionary<DotaEventKind, RgbColor> { [DotaEventKind.Death] = new RgbColor(255, 0, 0) });
+    }
+
+    private static long Seconds(double seconds)
+    {
+        return (long)(seconds * Stopwatch.Frequency);
+    }
+}

@@ -56,6 +56,7 @@ public sealed partial class MainViewModel : ObservableObject
         Devices = new DevicesViewModel(_deviceManager, _frameLoop, Settings.ScheduleSave, OpenDevice);
         Lighting = new DeviceLightingViewModel(config, _deviceManager, _frameLoop, _sources, OnLightingEdited);
         Monitors = new MonitorsViewModel(config, _deviceManager, OnContentChanged, ForgetStripAsync);
+        Dota = new DotaViewModel(config.Dota, _sources.Dota, Profiles, OnContentChanged, OnDotaMatchChanged);
 
         Settings.PropertyChanged += OnSettingsChanged;
         _deviceManager.DevicesChanged += OnDevicesChanged;
@@ -155,6 +156,10 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.PropertyChanged -= OnSettingsChanged;
         _deviceManager.DevicesChanged -= OnDevicesChanged;
         Lighting.SetLive(false, false);
+
+        // Выход посреди матча не должен оставить в настройках подсветку профиля матча вместо прежней
+        RestoreLightingBeforeMatch();
+        Dota.Dispose();
 
         // Сначала поток кадров: иначе он клал бы кадры в уже закрытые выводы устройств
         _frameLoop.Dispose();
@@ -452,6 +457,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
 
         _config.Profiles.Remove(profile.Settings);
+        Dota.ProfileDeleted(profile.Settings.Id);
         Profiles.Remove(profile);
 
         if (EditedPreset == profile)

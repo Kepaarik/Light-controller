@@ -1,4 +1,5 @@
 using LightSpace.Core.Config;
+using LightSpace.Engine.Dota;
 using LightSpace.Engine.Effects;
 using LightSpace.Engine.Output;
 using LightSpace.Engine.Sources;
@@ -94,6 +95,11 @@ public sealed record FrameGroup(string Id, FrameContent Active, int Brightness, 
 public sealed record FrameSnapshot(bool IsLightingEnabled, IReadOnlyList<FrameGroup> Groups)
 {
     /// <summary>
+    /// Что накладывать на подсветку из матча Dota 2; null — синхронизация выключена.
+    /// </summary>
+    public DotaOverlaySettings? Dota { get; init; }
+
+    /// <summary>
     /// Снимок текущих настроек и подключённых устройств, готовых принимать кадры.
     /// Вызывается в потоке окна: копирует всё, что потом может поменяться в настройках.
     /// </summary>
@@ -123,7 +129,7 @@ public sealed record FrameSnapshot(bool IsLightingEnabled, IReadOnlyList<FrameGr
             groups.Add(new FrameGroup(lighting.DeviceId, FrameContent.From(lighting.Content), Dimmed(lighting.Brightness, config), targets));
         }
 
-        return new FrameSnapshot(config.LightingEnabled, groups);
+        return new FrameSnapshot(config.LightingEnabled, groups) { Dota = DotaOverlaySettings.From(config.Dota) };
     }
 
     /// <summary>

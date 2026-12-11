@@ -1,3 +1,5 @@
+using LightSpace.Engine.Dota;
+
 namespace LightSpace.Engine.Sources;
 
 /// <summary>
@@ -35,6 +37,11 @@ public sealed class SourceHub : IDisposable
     private IReadOnlyDictionary<AudioInput, AudioCapture> _inputs = new Dictionary<AudioInput, AudioCapture>();
 
     private bool _isDisposed;
+
+    /// <summary>
+    /// Состояние матча Dota 2, которое присылает игра; поток кадров накладывает его на подсветку, если синхронизация включена.
+    /// </summary>
+    public DotaFeed Dota { get; } = new();
 
     /// <summary>
     /// Запоминает, что нужно потребителю user, вместо того, что ему было нужно раньше; источники, которые стали

@@ -31,7 +31,7 @@ public sealed class XamlTests
             {
                 UiThread.ShowOffscreen(window);
 
-                foreach (var page in new[] { AppPage.Monitors, AppPage.Settings })
+                foreach (var page in new[] { AppPage.Monitors, AppPage.Dota, AppPage.Settings })
                 {
                     vm.SelectedPage = page;
                     vm.Devices.SelectedItem = connected;

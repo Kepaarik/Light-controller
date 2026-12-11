@@ -75,6 +75,9 @@
                             <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Ленты и мониторы"
                                     HorizontalAlignment="Stretch" Margin="{StaticResource GapTop4}"
                                     Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
+                            <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7FC;" Content="Dota 2"
+                                    HorizontalAlignment="Stretch" Margin="{StaticResource GapTop4}"
+                                    Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Dota}"/>
                             <Grid Margin="{StaticResource GapTop4}">
                                 <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE713;" Content="Настройки"
                                         HorizontalAlignment="Stretch"
@@ -352,6 +355,8 @@
                 <Grid>
                     <views:MonitorsPage DataContext="{Binding Monitors}"
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Monitors}"/>
+                    <views:DotaPage DataContext="{Binding Dota}"
+                                    Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Dota}"/>
                     <views:SettingsPage DataContext="{Binding Settings}"
                                         Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Settings}"/>
                 </Grid>

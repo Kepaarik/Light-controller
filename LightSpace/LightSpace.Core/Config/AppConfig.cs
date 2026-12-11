@@ -56,6 +56,11 @@ public sealed class AppConfig
     public List<ProfileConfig> Profiles { get; set; } = new();
 
     /// <summary>
+    /// Синхронизация подсветки с матчем Dota 2.
+    /// </summary>
+    public DotaConfig Dota { get; set; } = new();
+
+    /// <summary>
     /// Сохраняет то, что сейчас играет на устройствах, новым пресетом: яркость и содержимое каждого устройства.
     /// </summary>
     public ProfileConfig SaveProfile(string name)
@@ -138,6 +143,14 @@ public sealed class AppConfig
 
         foreach (var profile in Profiles)
             profile.Normalize();
+
+        // В файлах до синхронизации с Dota 2 этого раздела нет — тогда он получает настройки по умолчанию
+        Dota ??= new DotaConfig();
+        Dota.Normalize();
+
+        // Профиль, которого больше нет, не включить
+        if (Dota.ProfileId != null && Profiles.All(p => p.Id != Dota.ProfileId))
+            Dota.ProfileId = null;
     }
 
     /// <summary>

@@ -7,6 +7,11 @@ public enum AppPage
 {
     Monitors,
 
+    /// <summary>
+    /// Синхронизация подсветки с матчем Dota 2.
+    /// </summary>
+    Dota,
+
     Settings,
 
     /// <summary>

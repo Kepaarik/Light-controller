@@ -1,0 +1,174 @@
+<UserControl x:Class="LightSpace.App.Views.DotaPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
+             xmlns:controls="clr-namespace:LightSpace.App.Controls"
+             xmlns:views="clr-namespace:LightSpace.App.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:DotaViewModel}">
+
+    <Grid Margin="{StaticResource LayerMargin}">
+        <Grid.ColumnDefinitions>
+            <!-- Те же колонки, что на главном экране: боковая панель везде одной ширины -->
+            <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
+            <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Боковая панель как на главном экране: название и разделы -->
+        <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}"
+                DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+            <DockPanel>
+                <views:AppNav DockPanel.Dock="Top"/>
+                <Border/>
+            </DockPanel>
+        </Border>
+
+        <!-- Содержимое в карточке, как колонки главного экрана -->
+        <Border Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Заголовок страницы; справа — состояние подключения -->
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="{DynamicResource ControlBrush}"
+                                CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusPill}}"
+                                Padding="12,6">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="{StaticResource GapRight8}">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource ControlHoverBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" Foreground="{DynamicResource TextBrush}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="Dota 2" Style="{StaticResource DisplayTitle}"/>
+                            <TextBlock Text="Подсветка следует за матчем" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Две колонки: слева подключение и профиль, справа то, что показывает подсветка -->
+                    <Grid Margin="{StaticResource GapTop24}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MinWidth="320"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MinWidth="320"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Подключение и профиль -->
+                        <StackPanel Margin="0,0,32,0">
+                            <TextBlock Text="ПОДКЛЮЧЕНИЕ" Style="{StaticResource Eyebrow}"/>
+                            <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                                <CheckBox IsChecked="{Binding IsEnabled}">
+                                    <TextBlock Text="Синхронизировать с Dota 2" Style="{StaticResource Body}"/>
+                                </CheckBox>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}">
+                                <StackPanel>
+                                    <TextBlock Text="Папка игры" Style="{StaticResource Caption}"/>
+                                    <TextBlock Text="{Binding GameFolderText}" Style="{StaticResource Body}" TextWrapping="Wrap"
+                                               Margin="{StaticResource GapTop4}"/>
+                                    <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTop12}">
+                                        <Button Style="{StaticResource OutlineButton}" Content="Найти" Command="{Binding FindGameCommand}"
+                                                Margin="{StaticResource GapRight8}"/>
+                                        <Button Style="{StaticResource OutlineButton}" Content="Выбрать папку…" Command="{Binding ChooseFolderCommand}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SetupHint}" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+                                    <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTop12}">
+                                        <Button Style="{StaticResource AccentButton}" Content="Записать файл интеграции"
+                                                Command="{Binding InstallCommand}" Margin="{StaticResource GapRight8}"
+                                                Visibility="{Binding CanInstall, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                        <Button Style="{StaticResource OutlineButton}" Content="Убрать файл"
+                                                Command="{Binding UninstallCommand}"
+                                                Visibility="{Binding IsInstalled, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding HeroText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                               Margin="{StaticResource GapTop12}"
+                                               Visibility="{Binding HasHeroText, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="ПРОФИЛЬ НА ВРЕМЯ МАТЧА" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                            <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                                <CheckBox IsChecked="{Binding IsProfileSwitchEnabled}">
+                                    <TextBlock Text="Включать профиль, когда начинается матч" Style="{StaticResource Body}"/>
+                                </CheckBox>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}"
+                                    Visibility="{Binding IsProfileSwitchEnabled, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                <StackPanel>
+                                    <controls:SearchPicker ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
+                                                           DisplayMemberPath="Name" Placeholder="Выберите профиль"/>
+                                    <CheckBox IsChecked="{Binding RestoreAfterMatch}" Margin="{StaticResource GapTop12}">
+                                        <TextBlock Text="После матча вернуть прежнюю подсветку" Style="{StaticResource Body}"/>
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <Border Grid.Column="1" Width="{StaticResource StrokeWidth}" Background="{DynamicResource BorderBrush}"/>
+
+                        <!-- Что показывает подсветка -->
+                        <StackPanel Grid.Column="2" Margin="32,0,0,0">
+                            <TextBlock Text="ЗДОРОВЬЕ И МАНА" Style="{StaticResource Eyebrow}"/>
+                            <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                                <CheckBox IsChecked="{Binding ShowBars}">
+                                    <TextBlock Text="Показывать полосками на клавиатуре и лентах" Style="{StaticResource Body}"/>
+                                </CheckBox>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <DockPanel>
+                                    <controls:ColorPicker DockPanel.Dock="Right" SelectedColor="{Binding HealthColor}"/>
+                                    <TextBlock Text="Здоровье" Style="{StaticResource Body}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource SettingRow}">
+                                <DockPanel>
+                                    <controls:ColorPicker DockPanel.Dock="Right" SelectedColor="{Binding ManaColor}"/>
+                                    <TextBlock Text="Мана" Style="{StaticResource Body}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Text="Здоровье — верхняя половина клавиатуры, мана — нижняя; на ленте — здоровье вдоль всей ленты. Встроенные эффекты устройств полоски и вспышки не показывают."
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="{StaticResource GapTop4}"/>
+
+                            <TextBlock Text="СОБЫТИЯ" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                            <ItemsControl ItemsSource="{Binding Events}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:DotaEventRow">
+                                        <Border Style="{StaticResource SettingRow}">
+                                            <DockPanel>
+                                                <controls:ColorPicker DockPanel.Dock="Right" SelectedColor="{Binding Color}"/>
+                                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center"
+                                                          Margin="{StaticResource GapHorizontal12}"/>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"/>
+                                                    <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

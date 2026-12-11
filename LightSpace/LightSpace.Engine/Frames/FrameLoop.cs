@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using LightSpace.Core;
+using LightSpace.Engine.Dota;
 using LightSpace.Engine.Effects;
 using LightSpace.Engine.Output;
 using LightSpace.Engine.Sources;
@@ -308,6 +309,10 @@ public sealed class FrameLoop : IDisposable
                 }
 
                 var colors = playback.Render(device);
+
+                // Матч Dota 2 ложится поверх того, что играет на устройстве; встроенному эффекту кадры не отправляются, его не наложить
+                if (snapshot.Dota is { } dota)
+                    colors = DotaOverlay.Apply(colors, device.Geometry, dota, _sources.Dota.State, _sources.Dota.Pulses, Stopwatch.GetTimestamp());
 
                 var frame = device.Geometry.IsAddressable
                     ? OutputFrame.PerLed(colors, brightness)
