@@ -9,18 +9,16 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:DeviceLightingViewModel}">
 
-    <!-- Эффекты открытого устройства: заголовок с вкладками «Мои · Контроллер · Музыка · Экран» справа, поиск и эффекты
+    <!-- Эффекты открытого устройства: заголовок, под ним вкладки «Мои · Контроллер · Музыка · Экран», эффекты
          таблетками; внизу карточки — настройки того, что выбрано: варианты свечения, скорость, параметры эффекта -->
     <DockPanel>
-        <DockPanel DockPanel.Dock="Top">
-            <!-- Переключение вкладок только показывает их эффекты: играет прежнее, пока здесь не выберут эффект -->
-            <ListBox DockPanel.Dock="Right" Style="{StaticResource TabStrip}" VerticalAlignment="Center" Margin="{StaticResource GapLeft8}"
-                     ItemsSource="{Binding ContentKinds}" SelectedItem="{Binding SelectedContentKind}" DisplayMemberPath="TabTitle"/>
-            <TextBlock Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}" VerticalAlignment="Center"
-                       TextWrapping="NoWrap">
-                <Run Text="Эффекты · "/><Run Text="{Binding Device.Name, Mode=OneWay}"/>
-            </TextBlock>
-        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}" TextWrapping="NoWrap">
+            <Run Text="Эффекты · "/><Run Text="{Binding Device.Name, Mode=OneWay}"/>
+        </TextBlock>
+
+        <!-- Вкладки строкой под заголовком. Переключение вкладок только показывает их эффекты: играет прежнее, пока здесь не выберут эффект -->
+        <ListBox DockPanel.Dock="Top" Style="{StaticResource TabStrip}" HorizontalAlignment="Left" Margin="{StaticResource GapTop12}"
+                 ItemsSource="{Binding ContentKinds}" SelectedItem="{Binding SelectedContentKind}" DisplayMemberPath="TabTitle"/>
 
         <!-- Вкладку только открыли: играет прежнее, пока здесь не выберут эффект или не нажмут «Включить» -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusInner}"
@@ -33,14 +31,6 @@
                            Margin="{StaticResource GapRight8}"/>
             </DockPanel>
         </Border>
-
-        <!-- Поиск — у вкладок с эффектами таблетками -->
-        <Grid DockPanel.Dock="Top" Margin="{StaticResource GapTop16}">
-            <TextBox x:Name="EffectSearch" Style="{StaticResource SearchField}" Tag="Поиск эффекта…" TextChanged="OnSearchChanged"
-                     Visibility="{Binding IsEffectContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-            <TextBox x:Name="BuiltinSearch" Style="{StaticResource SearchField}" Tag="Поиск эффекта…" TextChanged="OnSearchChanged"
-                     Visibility="{Binding IsBuiltinContent, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-        </Grid>
 
         <!-- Низ карточки у встроенных эффектов: варианты свечения, свой цвет и скорость -->
         <StackPanel DockPanel.Dock="Bottom" Margin="{StaticResource GapTop16}"
@@ -67,7 +57,7 @@
                                   Value="{Binding BuiltinEditor.Speed}"/>
         </StackPanel>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource GapTop12}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource GapTop16}">
             <StackPanel>
                 <!-- Мои: эффекты приложения таблетками -->
                 <ListBox x:Name="EffectList" Style="{StaticResource ChipList}" DisplayMemberPath="Title"
