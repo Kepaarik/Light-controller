@@ -210,20 +210,31 @@ public sealed class DotaTests
     {
         var feed = new DotaFeed();
 
-        using var listener = new DotaGsiListener(feed);
+        // Свободный порт, чтобы тест не зависел от запущенного приложения, которое держит порт игры
+        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+
+        probe.Start();
+
+        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+
+        probe.Stop();
+
+        var address = DotaGsiListener.AddressOf(port);
+
+        using var listener = new DotaGsiListener(feed, port);
 
         listener.Start();
         Assert.Null(listener.Error);
 
         using var client = new HttpClient();
-        using var response = await client.PostAsync(DotaGsiListener.Address, new StringContent(InMatch));
+        using var response = await client.PostAsync(address, new StringContent(InMatch));
 
         Assert.True(response.IsSuccessStatusCode);
         Assert.True(feed.State.IsInMatch);
         Assert.Equal(600, feed.State.Health);
         Assert.True(feed.IsConnected);
 
-        using var rejected = await client.GetAsync(DotaGsiListener.Address);
+        using var rejected = await client.GetAsync(address);
 
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, rejected.StatusCode);
     }

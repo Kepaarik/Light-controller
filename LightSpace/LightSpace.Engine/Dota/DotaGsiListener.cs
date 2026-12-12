@@ -21,20 +21,29 @@ public sealed class DotaGsiListener : IDisposable
     private static readonly TimeSpan ExpireInterval = TimeSpan.FromSeconds(1);
 
     private readonly DotaFeed _feed;
+    private readonly int _port;
     private readonly object _lock = new();
 
     private HttpListener? _listener;
     private Timer? _expireTimer;
 
-    public DotaGsiListener(DotaFeed feed)
+    /// <param name="feed">Куда передавать принятое состояние.</param>
+    /// <param name="port">Порт приёма; игра шлёт на <see cref="Port"/>, другой нужен только там, где он может быть занят.</param>
+    public DotaGsiListener(DotaFeed feed, int port = Port)
     {
         _feed = feed;
+        _port = port;
     }
 
     /// <summary>
     /// Адрес, на который игра шлёт состояние.
     /// </summary>
-    public static string Address => $"http://127.0.0.1:{Port}/";
+    public static string Address => AddressOf(Port);
+
+    /// <summary>
+    /// Адрес приёма на заданном порту.
+    /// </summary>
+    public static string AddressOf(int port) => $"http://127.0.0.1:{port}/";
 
     /// <summary>
     /// Приёмник запущен и ждёт игру.
@@ -65,7 +74,7 @@ public sealed class DotaGsiListener : IDisposable
 
             var listener = new HttpListener();
 
-            listener.Prefixes.Add(Address);
+            listener.Prefixes.Add(AddressOf(_port));
 
             try
             {
@@ -74,7 +83,7 @@ public sealed class DotaGsiListener : IDisposable
             catch (HttpListenerException e)
             {
                 // Порт занят другой программой или запрещён системой: игра в этом случае ничего не передаст
-                Error = $"Не удалось занять порт {Port}: {e.Message}";
+                Error = $"Не удалось занять порт {_port}: {e.Message}";
                 listener.Close();
 
                 return;
