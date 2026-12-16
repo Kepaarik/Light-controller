@@ -147,8 +147,8 @@ public sealed class DotaTests
 
         Assert.Equal(settings.Health, frame[0]);
         Assert.Equal(settings.Health, frame[4]);
-        Assert.NotEqual(settings.Health, frame[5]);
-        Assert.Equal(settings.Health.Scale(12), frame[9]);
+        Assert.Equal(RgbColor.Black, frame[5]);
+        Assert.Equal(RgbColor.Black, frame[9]);
     }
 
     [Fact]

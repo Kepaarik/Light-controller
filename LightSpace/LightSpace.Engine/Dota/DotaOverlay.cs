@@ -38,8 +38,8 @@ public sealed record DotaOverlaySettings(bool ShowBars, RgbColor Health, RgbColo
 /// </summary>
 public static class DotaOverlay
 {
-    // Непотухшая часть полоски светится слабо, чтобы было видно, сколько здоровья или маны ушло
-    private const int EmptyBarBrightness = 12;
+    // Устройство одного цвета не может показать количество, поэтому здоровье на нём — яркость, но не темнее этой
+    private const int SingleDeviceMinBrightness = 12;
 
     /// <summary>
     /// Кадр устройства с наложенным матчем; исходный массив не меняется. Без матча возвращается он же.
@@ -100,7 +100,7 @@ public static class DotaOverlay
     {
         if (!geometry.IsAddressable)
         {
-            frame[0] = settings.Health.Scale(Math.Max(EmptyBarBrightness, (int)Math.Round(state.HealthFraction * 100)));
+            frame[0] = settings.Health.Scale(Math.Max(SingleDeviceMinBrightness, (int)Math.Round(state.HealthFraction * 100)));
             return;
         }
 
@@ -116,7 +116,8 @@ public static class DotaOverlay
             var color = isMana ? settings.Mana : settings.Health;
             var position = isKeyboard ? point.X / geometry.Width : point.X;
 
-            frame[i] = position < fraction ? color : color.Scale(EmptyBarBrightness);
+            // Здоровье и мана — число горящих светодиодов; ушедшая часть полностью гаснет
+            frame[i] = position < fraction ? color : RgbColor.Black;
         }
     }
 
