@@ -83,7 +83,7 @@
                     <StackPanel Orientation="Horizontal" Margin="{StaticResource GapBottom16}">
                         <TextBlock Text="&#xE9E9;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentBrush}"
                                    VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                        <TextBlock Text="Программа" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
+                        <TextBlock Text="Программа" Style="{StaticResource SectionTitle}"/>
                     </StackPanel>
 
                     <!-- Подсветка -->
@@ -129,7 +129,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Foreground="{DynamicResource SuccessBrush}"
                                        VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                            <TextBlock Text="Логи" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
+                            <TextBlock Text="Логи" Style="{StaticResource SectionTitle}"/>
                         </StackPanel>
                     </DockPanel>
 

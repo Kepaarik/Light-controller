@@ -12,7 +12,7 @@
     <!-- Эффекты открытого устройства: заголовок, под ним вкладки «Мои · Контроллер · Музыка · Экран», эффекты
          таблетками; внизу карточки — настройки того, что выбрано: варианты свечения, скорость, параметры эффекта -->
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}" TextWrapping="NoWrap">
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}" TextWrapping="NoWrap">
             <Run Text="Эффекты · "/><Run Text="{Binding Device.Name, Mode=OneWay}"/>
         </TextBlock>
 
