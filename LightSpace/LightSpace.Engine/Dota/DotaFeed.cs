@@ -150,6 +150,10 @@ public sealed class DotaFeed
         if (previous.IsAlive && !next.IsAlive)
             yield return DotaEventKind.Death;
 
+        // Здоровье упало, а герой жив: получен урон (смерть — отдельное событие)
+        if (previous.IsAlive && next.IsAlive && next.Health < previous.Health)
+            yield return DotaEventKind.Damage;
+
         // Возрождение возвращает ультимейт сразу же — это не событие
         if (previous.IsAlive && next.IsAlive && !previous.IsUltimateReady && next.IsUltimateReady)
             yield return DotaEventKind.UltimateReady;

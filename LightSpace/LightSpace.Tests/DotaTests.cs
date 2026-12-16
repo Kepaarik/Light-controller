@@ -90,6 +90,42 @@ public sealed class DotaTests
     }
 
     [Fact]
+    public void DamageIsReportedOnlyWhenHeroLosesHealthAndStaysAlive()
+    {
+        var feed = new DotaFeed();
+        var now = Stopwatch.GetTimestamp();
+        var full = State(isAlive: true, isNight: false, isUltimateReady: false);
+
+        feed.Update(full, now);
+        feed.Update(full with { Health = 900 }, now + Seconds(1));
+        Assert.Equal(new[] { DotaEventKind.Damage }, feed.Pulses.Select(p => p.Kind));
+
+        // Лечение — не урон
+        feed.Update(full with { Health = 950 }, now + Seconds(2));
+        Assert.Single(feed.Pulses);
+
+        // Смерть — своё событие, урона отдельно нет
+        feed.Update(full with { Health = 0, IsAlive = false }, now + Seconds(3));
+        Assert.Single(feed.Pulses, p => p.Kind == DotaEventKind.Damage);
+        Assert.Contains(feed.Pulses, p => p.Kind == DotaEventKind.Death);
+    }
+
+    [Fact]
+    public void DamageBlinksOnlySingleColorDevices()
+    {
+        var settings = new DotaOverlaySettings(false, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
+            new Dictionary<DotaEventKind, RgbColor> { [DotaEventKind.Damage] = new RgbColor(255, 0, 0) });
+        var now = Stopwatch.GetTimestamp();
+        var pulse = new[] { new DotaPulse(DotaEventKind.Damage, now) };
+
+        var single = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, DotaGameState.None, pulse, now);
+        var strip = DotaOverlay.Apply(new RgbColor[10], DeviceGeometry.Strip("b", 10), settings, DotaGameState.None, pulse, now);
+
+        Assert.Equal(new RgbColor(255, 0, 0), single[0]);
+        Assert.All(strip, c => Assert.Equal(RgbColor.Black, c));
+    }
+
+    [Fact]
     public void RespawnDoesNotFlashUltimate()
     {
         var feed = new DotaFeed();
@@ -190,7 +226,7 @@ public sealed class DotaTests
 
         config.Normalize();
 
-        Assert.Equal(4, config.Events.Count);
+        Assert.Equal(5, config.Events.Count);
         Assert.Equal("#112233", config.EventOf(DotaEventKind.Night).Color);
         Assert.Equal("#FFB347", config.EventOf(DotaEventKind.Day).Color);
         Assert.Equal("#3DDC4E", config.HealthColor);

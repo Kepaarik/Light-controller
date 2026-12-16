@@ -31,6 +31,16 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
+    <!-- Название приложения -->
+    <Style x:Key="AppName" TargetType="TextBlock" BasedOn="{StaticResource DisplayTitle}">
+        <Setter Property="FontSize" Value="{StaticResource FontSizeAppName}"/>
+    </Style>
+
+    <!-- Заголовок карточки внутри колонки: «Пресеты», «Эффекты», «Программа», «Логи» -->
+    <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource DisplayTitle}">
+        <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}"/>
+    </Style>
+
     <!-- Подпись над списком прописными буквами с разрядкой, как «УСТРОЙСТВА» -->
     <Style x:Key="Eyebrow" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11"/>

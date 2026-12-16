@@ -58,7 +58,7 @@
                                     IsEnabled="{Binding Devices.IsSearching, Converter={x:Static controls:InverseBooleanConverter.Instance}}"/>
 
                             <StackPanel>
-                                <TextBlock Text="Light Space" Style="{StaticResource DisplayTitle}" FontSize="22" Margin="0,0,24,0"/>
+                                <TextBlock Text="Light Space" Style="{StaticResource AppName}" Margin="0,0,24,0"/>
                                 <TextBlock Text="{Binding DeviceCountText}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                                 <TextBlock Text="Идёт поиск устройств…" Style="{StaticResource Hint}" Foreground="{DynamicResource AccentBrush}"
                                            Margin="{StaticResource GapTop4}"
@@ -263,7 +263,7 @@
                                         ToolTip="Сохранить то, что играет сейчас, новым пресетом" Command="{Binding NewProfileCommand}"/>
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Пресеты" Style="{StaticResource DisplayTitle}" FontSize="{StaticResource FontSizeTitle}"/>
+                                <TextBlock Text="Пресеты" Style="{StaticResource SectionTitle}"/>
                                 <TextBlock Text="Настройка сразу для нескольких устройств" Style="{StaticResource Hint}"
                                            Margin="{StaticResource GapTop4}"/>
                             </StackPanel>

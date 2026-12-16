@@ -58,6 +58,10 @@ public static class DotaOverlay
 
         foreach (var pulse in pulses)
         {
+            // Урон мигает только на устройствах одного цвета: на адресных здоровье и так видно на полоске
+            if (pulse.Kind == DotaEventKind.Damage && geometry.IsAddressable)
+                continue;
+
             if (settings.Events.TryGetValue(pulse.Kind, out var color) && Strength(pulse, now) is var strength and > 0)
             {
                 Flash(frame, geometry, color, strength);
@@ -88,6 +92,7 @@ public static class DotaOverlay
         {
             DotaEventKind.Death => 3,
             DotaEventKind.UltimateReady => 1.5,
+            DotaEventKind.Damage => 0.5,
             _ => 4
         };
     }

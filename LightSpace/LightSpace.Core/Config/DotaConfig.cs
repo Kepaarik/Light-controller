@@ -15,7 +15,10 @@ public enum DotaEventKind
     Night,
 
     /// <summary>В игре наступил день.</summary>
-    Day
+    Day,
+
+    /// <summary>Герой получил урон и остался жив. Мигают только устройства одного цвета: у остальных здоровье видно на полоске.</summary>
+    Damage
 }
 
 /// <summary>
@@ -144,7 +147,8 @@ public sealed class DotaConfig
             new(DotaEventKind.Death, "#FF2A2A"),
             new(DotaEventKind.UltimateReady, "#FFC21A"),
             new(DotaEventKind.Night, "#3A4BFF"),
-            new(DotaEventKind.Day, "#FFB347")
+            new(DotaEventKind.Day, "#FFB347"),
+            new(DotaEventKind.Damage, "#FF2A2A")
         };
     }
 }

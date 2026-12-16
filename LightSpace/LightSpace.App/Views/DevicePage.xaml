@@ -21,8 +21,7 @@
             <StackPanel VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Grid>
-                        <TextBlock x:Name="TitleText" Text="{Binding Device.Name}" Style="{StaticResource DisplayTitle}"
-                                   FontSize="{StaticResource FontSizeDeviceTitle}"/>
+                        <TextBlock x:Name="TitleText" Text="{Binding Device.Name}" Style="{StaticResource DisplayTitle}"/>
                         <!-- Поле названия: Enter или уход фокуса сохраняет, Esc — отменяет; пустое возвращает название устройства -->
                         <TextBox x:Name="NameBox" FontSize="{StaticResource FontSizeTitle}" MinWidth="240" HorizontalAlignment="Left"
                                  VerticalContentAlignment="Center" Visibility="Collapsed"
