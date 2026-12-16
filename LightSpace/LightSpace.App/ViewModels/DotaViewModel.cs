@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -68,6 +69,9 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
 
+    // Имя процесса игры без .exe
+    private const string GameProcessName = "dota2";
+
     private readonly DotaConfig _config;
     private readonly DotaFeed _feed;
     private readonly DotaGsiListener _listener;
@@ -108,7 +112,11 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
         _feed.MatchChanged += OnFeedMatchChanged;
 
         _timer = new DispatcherTimer { Interval = RefreshInterval };
-        _timer.Tick += (_, _) => RefreshStatus();
+        _timer.Tick += (_, _) =>
+        {
+            SyncListeningWithGame();
+            RefreshStatus();
+        };
 
         ApplyListening();
     }
@@ -414,13 +422,14 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Приёмник работает, пока синхронизация включена.
+    /// Приёмник открывает порт только пока запущена Dota 2: без игры слушать нечего. Проверка идёт раз в секунду, пока
+    /// синхронизация включена.
     /// </summary>
     private void ApplyListening()
     {
         if (_config.IsEnabled)
         {
-            _listener.Start();
+            SyncListeningWithGame();
             _timer.Start();
         }
         else
@@ -430,6 +439,24 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
         }
 
         RefreshStatus();
+    }
+
+    private void SyncListeningWithGame()
+    {
+        if (IsGameRunning())
+            _listener.Start();
+        else
+            _listener.Stop();
+    }
+
+    private static bool IsGameRunning()
+    {
+        var processes = Process.GetProcessesByName(GameProcessName);
+
+        foreach (var process in processes)
+            process.Dispose();
+
+        return processes.Length > 0;
     }
 
     private void OnEdited()
