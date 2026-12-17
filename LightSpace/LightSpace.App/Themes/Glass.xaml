@@ -7,40 +7,32 @@
                     mc:Ignorable="po">
 
     <!-- Поверхности: фон окна, карточки, всплывающие панели, элементы управления -->
-    <SolidColorBrush x:Key="WindowBrush" Color="#0E0D16"/>
-    <SolidColorBrush x:Key="PopupBrush" Color="#1D1B27"/>
-    <SolidColorBrush x:Key="InsetBrush" Color="#0E0D16"/>
-    <SolidColorBrush x:Key="ControlBrush" Color="#25232F"/>
-    <SolidColorBrush x:Key="ControlHoverBrush" Color="#302C3E"/>
-    <SolidColorBrush x:Key="SelectedBrush" Color="#302C3E"/>
+    <SolidColorBrush x:Key="WindowBrush" Color="#0F0F10"/>
+    <SolidColorBrush x:Key="PopupBrush" Color="#1D1D20"/>
+    <SolidColorBrush x:Key="InsetBrush" Color="#0F0F10"/>
+    <SolidColorBrush x:Key="ControlBrush" Color="#232325"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#2C2C2F"/>
+    <SolidColorBrush x:Key="SelectedBrush" Color="#2C2C2F"/>
     <SolidColorBrush x:Key="BorderBrush" Color="#17FFFFFF"/>
-    <SolidColorBrush x:Key="TextBrush" Color="#F2F1F8"/>
-    <SolidColorBrush x:Key="MutedBrush" Color="#9D9AAB"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#EDEDED"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#A1A1A6"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#C69CFF"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#D4B3FF"/>
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#40C69CFF"/>
     <!-- Текст и ручки на акцентной заливке: акцент светлый, поэтому они тёмные -->
-    <SolidColorBrush x:Key="AccentTextBrush" Color="#14121C"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#141415"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="#5FD99A"/>
     <SolidColorBrush x:Key="WarningBrush" Color="#F5B95F"/>
     <SolidColorBrush x:Key="DangerBrush" Color="#E8505B"/>
     <!-- Затемнение окна под модальной карточкой -->
-    <SolidColorBrush x:Key="OverlayBrush" Color="#990A0910"/>
+    <SolidColorBrush x:Key="OverlayBrush" Color="#990A0A0B"/>
     <!-- Надписи на клавишах, закрашенных живыми цветами: зависят от яркости цвета клавиши -->
     <SolidColorBrush x:Key="KeyLabelOnBrightBrush" Color="#D9000000"/>
     <SolidColorBrush x:Key="KeyLabelOnDarkBrush" Color="#E6FFFFFF"/>
 
     <!-- Карточка: сплошная, чуть светлее фона окна, с тонкой рамкой -->
-    <SolidColorBrush x:Key="CardBrush" Color="#17151F"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#19191B"/>
     <SolidColorBrush x:Key="GlassEdgeBrush" Color="#17FFFFFF"/>
-    <LinearGradientBrush x:Key="AccentGradientBrush" po:Freeze="True" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Offset="0" Color="#C69CFF"/>
-        <GradientStop Offset="1" Color="#B68AF7"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="AccentGradientHoverBrush" po:Freeze="True" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Offset="0" Color="#D4B3FF"/>
-        <GradientStop Offset="1" Color="#C69CFF"/>
-    </LinearGradientBrush>
 
     <!-- Тени всплывающих карточек, ручек и модальных окон -->
     <DropShadowEffect x:Key="ShadowFlyout" po:Freeze="True" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.55" Color="#000000"/>

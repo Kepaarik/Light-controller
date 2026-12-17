@@ -98,11 +98,11 @@
         <Setter Property="Template" Value="{StaticResource ButtonTemplate}"/>
     </Style>
 
-    <!-- Главное действие: заливка акцентным градиентом -->
+    <!-- Главное действие: заливка акцентным цветом -->
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource AccentGradientBrush}"/>
-        <Setter Property="controls:Appearance.HoverBrush" Value="{DynamicResource AccentGradientHoverBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="controls:Appearance.HoverBrush" Value="{DynamicResource AccentHoverBrush}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
