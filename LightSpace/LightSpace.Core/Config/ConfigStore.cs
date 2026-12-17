@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -124,8 +125,16 @@ public static class ConfigStore
         // Сначала во временный файл: если приложение упадёт посреди записи, старые настройки останутся целыми
         var temporary = FilePath + ".tmp";
 
-        File.WriteAllText(temporary, JsonSerializer.Serialize(config, Options));
-        File.Move(temporary, FilePath, overwrite: true);
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(config, Options));
+            File.Move(temporary, FilePath, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Файл занят или закрыт по правам: приложение продолжает работать, следующее изменение попробует сохранить снова
+            Trace.TraceWarning($"Light Space: не удалось сохранить настройки: {e.Message}");
+        }
     }
 
     /// <summary>
