@@ -113,23 +113,39 @@ public sealed class FrameLoop : IDisposable
             // Время эффекта у каждой группы своё; часы живут только в потоке кадров
             var playbacks = new Dictionary<string, GroupPlayback>();
 
+            var isFailing = false;
+
             while (true)
             {
-                var snapshot = Volatile.Read(ref _snapshot);
-                var now = clock.Elapsed;
+                // Ошибка в одном кадре не должна завершать приложение: кадр пропускается, следующий пробует снова
+                try
+                {
+                    var snapshot = Volatile.Read(ref _snapshot);
+                    var now = clock.Elapsed;
 
-                AdvanceClocks(playbacks, snapshot, (now - lastTick).TotalSeconds, _sources);
-                lastTick = now;
+                    AdvanceClocks(playbacks, snapshot, (now - lastTick).TotalSeconds, _sources);
+                    lastTick = now;
 
-                // Экран и звук снимаются, только пока их играет хоть одна группа
-                _sources.Require(this, DemandOf(snapshot, playbacks));
+                    // Экран и звук снимаются, только пока их играет хоть одна группа
+                    _sources.Require(this, DemandOf(snapshot, playbacks));
 
-                var isLiveDue = _isLiveColorsWanted && now - lastLive >= LiveColorsInterval;
+                    var isLiveDue = _isLiveColorsWanted && now - lastLive >= LiveColorsInterval;
 
-                if (isLiveDue)
-                    lastLive = now;
+                    if (isLiveDue)
+                        lastLive = now;
 
-                RenderFrame(snapshot, playbacks, isLiveDue);
+                    RenderFrame(snapshot, playbacks, isLiveDue);
+
+                    isFailing = false;
+                }
+                catch (Exception e)
+                {
+                    // Кадр повторяется десятки раз в секунду — предупреждение одно на всю серию ошибок
+                    if (!isFailing)
+                        Trace.TraceWarning($"Light Space: не удалось обработать кадр: {e}");
+
+                    isFailing = true;
+                }
 
                 // Отставший поток не догоняет пачкой кадров, а продолжает с текущего момента
                 next += FrameInterval;
