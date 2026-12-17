@@ -235,10 +235,44 @@ public sealed class DotaTests
     [Fact]
     public void ConfigFileMentionsListenerAddress()
     {
-        var content = DotaGsiConfigFile.Content();
+        var content = DotaGsiConfigFile.Content("secret");
 
         Assert.Contains(DotaGsiListener.Address, content);
         Assert.Contains("\"hero\"", content);
+        Assert.Contains("\"token\" \"secret\"", content);
+    }
+
+    [Fact]
+    public void StateWithoutTheRightTokenIsRejected()
+    {
+        const string withToken = """{ "auth": { "token": "secret" }, "map": { "game_state": "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS" } }""";
+
+        Assert.True(DotaGsiParser.TryParse(withToken, "secret")!.IsInMatch);
+        Assert.Null(DotaGsiParser.TryParse(withToken, "other"));
+        Assert.Null(DotaGsiParser.TryParse(InMatch, "secret"));
+        Assert.NotNull(DotaGsiParser.TryParse(InMatch));
+    }
+
+    [Fact]
+    public void ConfigFileWithoutTokenIsNotCurrent()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "lightspace-dota-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "game", "dota"));
+
+            Assert.False(DotaGsiConfigFile.IsCurrent(folder, "secret"));
+
+            DotaGsiConfigFile.Install(folder, "secret");
+
+            Assert.True(DotaGsiConfigFile.IsCurrent(folder, "secret"));
+            Assert.False(DotaGsiConfigFile.IsCurrent(folder, "other"));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]

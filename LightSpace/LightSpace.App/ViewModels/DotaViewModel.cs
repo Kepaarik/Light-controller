@@ -94,7 +94,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
         _dispatcher = Dispatcher.CurrentDispatcher;
 
         Profiles = profiles;
-        _listener = new DotaGsiListener(feed);
+        _listener = new DotaGsiListener(feed, token: config.Token);
 
         Events =
         [
@@ -108,6 +108,8 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
         // Папка игры ищется сама, пока её не нашли или не выбрали руками
         if (!DotaGsiConfigFile.IsGameFolder(config.GameFolder))
             config.GameFolder = DotaGsiConfigFile.FindGameFolder() ?? "";
+
+        RefreshInstalledFile();
 
         _feed.MatchChanged += OnFeedMatchChanged;
 
@@ -352,6 +354,24 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// Файл интеграции, записанный прежней версией, не содержит секрета, и приёмник не принял бы от игры ничего:
+    /// такой файл записывается заново. Файл, которого нет, не создаётся — его устанавливает сам пользователь.
+    /// </summary>
+    private void RefreshInstalledFile()
+    {
+        try
+        {
+            if (DotaGsiConfigFile.IsInstalled(_config.GameFolder) && !DotaGsiConfigFile.IsCurrent(_config.GameFolder, _config.Token))
+                DotaGsiConfigFile.Install(_config.GameFolder, _config.Token);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Папка игры закрыта по правам: пользователь установит файл кнопкой и увидит причину
+            Trace.TraceWarning($"Light Space: не удалось обновить файл интеграции Dota 2: {e.Message}");
+        }
+    }
+
+    /// <summary>
     /// Записывает файл интеграции в папку игры.
     /// </summary>
     [RelayCommand]
@@ -359,7 +379,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     {
         try
         {
-            DotaGsiConfigFile.Install(_config.GameFolder);
+            DotaGsiConfigFile.Install(_config.GameFolder, _config.Token);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

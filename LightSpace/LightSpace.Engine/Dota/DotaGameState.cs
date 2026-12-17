@@ -39,9 +39,10 @@ public static class DotaGsiParser
     private const string InProgress = "GAME_IN_PROGRESS";
 
     /// <summary>
-    /// Состояние из присланного JSON; null — это не JSON или не то, что присылает игра.
+    /// Состояние из присланного JSON; null — это не JSON, не то, что присылает игра, или в нём нет секрета token.
+    /// Пустой token — секрет не проверяется.
     /// </summary>
-    public static DotaGameState? TryParse(string json)
+    public static DotaGameState? TryParse(string json, string token = "")
     {
         try
         {
@@ -49,6 +50,9 @@ public static class DotaGsiParser
             var root = document.RootElement;
 
             if (root.ValueKind != JsonValueKind.Object)
+                return null;
+
+            if (token != "" && !HasToken(root, token))
                 return null;
 
             var isInMatch = false;
@@ -77,6 +81,16 @@ public static class DotaGsiParser
             // Игра прислала не то, что обещала в файле интеграции — такое состояние пропускается
             return null;
         }
+    }
+
+    /// <summary>
+    /// Игра прислала секрет из файла интеграции: раздел auth с полем token.
+    /// </summary>
+    private static bool HasToken(JsonElement root, string token)
+    {
+        return root.TryGetProperty("auth", out var auth) && auth.ValueKind == JsonValueKind.Object
+            && auth.TryGetProperty("token", out var sent) && sent.ValueKind == JsonValueKind.String
+            && sent.GetString() == token;
     }
 
     /// <summary>

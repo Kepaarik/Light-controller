@@ -44,14 +44,23 @@ public static partial class DotaGsiConfigFile
     }
 
     /// <summary>
-    /// Записывает файл интеграции в папку игры.
+    /// Файл интеграции записан в папку игры и содержит этот секрет; файл без него (от прежней версии) игра присылает
+    /// без секрета, и приёмник его не примет.
     /// </summary>
-    public static void Install(string folder)
+    public static bool IsCurrent(string? folder, string token)
+    {
+        return IsInstalled(folder) && File.ReadAllText(PathIn(folder!)) == Content(token);
+    }
+
+    /// <summary>
+    /// Записывает файл интеграции с секретом token в папку игры.
+    /// </summary>
+    public static void Install(string folder, string token)
     {
         var path = PathIn(folder);
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, Content());
+        File.WriteAllText(path, Content(token));
     }
 
     /// <summary>
@@ -66,10 +75,10 @@ public static partial class DotaGsiConfigFile
     }
 
     /// <summary>
-    /// Текст файла: адрес приёмника и то, какие разделы состояния нужны. Присылать просим раз в десятую долю секунды
-    /// при изменениях и раз в пять секунд без них.
+    /// Текст файла: адрес приёмника, секрет token, который игра добавляет к каждому состоянию, и то, какие разделы
+    /// состояния нужны. Присылать просим раз в десятую долю секунды при изменениях и раз в пять секунд без них.
     /// </summary>
-    public static string Content()
+    public static string Content(string token)
     {
         return $$"""
             "Light Space"
@@ -79,6 +88,10 @@ public static partial class DotaGsiConfigFile
                 "buffer"    "0.1"
                 "throttle"  "0.1"
                 "heartbeat" "5.0"
+                "auth"
+                {
+                    "token" "{{token}}"
+                }
                 "data"
                 {
                     "provider"  "1"

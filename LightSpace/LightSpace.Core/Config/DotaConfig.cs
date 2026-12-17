@@ -68,6 +68,12 @@ public sealed class DotaConfig
     public string GameFolder { get; set; } = "";
 
     /// <summary>
+    /// Секрет установки: он записывается в файл интеграции, и приёмник принимает только состояние с этим секретом.
+    /// Свой у каждой установки приложения; в файлах без него появляется новый.
+    /// </summary>
+    public string Token { get; set; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>
     /// Показывать здоровье и ману героя полосками на клавиатуре и лентах.
     /// </summary>
     public bool ShowBars { get; set; } = true;
@@ -116,6 +122,9 @@ public sealed class DotaConfig
     public void Normalize()
     {
         GameFolder ??= "";
+
+        if (string.IsNullOrWhiteSpace(Token))
+            Token = Guid.NewGuid().ToString("N");
 
         if (!RgbColor.TryParse(HealthColor, out _))
             HealthColor = "#3DDC4E";

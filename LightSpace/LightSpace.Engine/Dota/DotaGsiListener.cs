@@ -29,6 +29,7 @@ public sealed class DotaGsiListener : IDisposable
 
     private readonly DotaFeed _feed;
     private readonly int _port;
+    private readonly string _token;
     private readonly object _lock = new();
 
     private TcpListener? _listener;
@@ -36,10 +37,12 @@ public sealed class DotaGsiListener : IDisposable
 
     /// <param name="feed">Куда передавать принятое состояние.</param>
     /// <param name="port">Порт приёма; игра шлёт на <see cref="Port"/>, другой нужен только там, где он может быть занят.</param>
-    public DotaGsiListener(DotaFeed feed, int port = Port)
+    /// <param name="token">Секрет из файла интеграции: состояние без него не принимается; пусто — секрет не проверяется.</param>
+    public DotaGsiListener(DotaFeed feed, int port = Port, string token = "")
     {
         _feed = feed;
         _port = port;
+        _token = token;
     }
 
     /// <summary>
@@ -163,7 +166,7 @@ public sealed class DotaGsiListener : IDisposable
 
                 if (request is { Method: "POST", Body: { } body })
                 {
-                    if (DotaGsiParser.TryParse(body) is { } state)
+                    if (DotaGsiParser.TryParse(body, _token) is { } state)
                         _feed.Update(state, Stopwatch.GetTimestamp());
 
                     await RespondAsync(stream, "200 OK", timeout.Token);
