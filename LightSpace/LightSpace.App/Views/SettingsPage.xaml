@@ -87,7 +87,7 @@
                     </StackPanel>
 
                     <!-- Подсветка -->
-                    <TextBlock Text="ПОДСВЕТКА" Style="{StaticResource Eyebrow}"/>
+                    <TextBlock Text="Подсветка" Style="{StaticResource Eyebrow}"/>
                     <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                         <CheckBox IsChecked="{Binding LightingEnabled}">
                             <TextBlock Text="Подсветка включена" Style="{StaticResource Body}"/>
@@ -99,7 +99,7 @@
                     </Border>
 
                     <!-- Запуск -->
-                    <TextBlock Text="ЗАПУСК" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                    <TextBlock Text="Запуск" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
                     <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                         <CheckBox IsChecked="{Binding StartWithWindows}">
                             <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Body}"/>
@@ -107,7 +107,7 @@
                     </Border>
 
                     <!-- О приложении: версия; найденное обновление — в плашке наверху страницы -->
-                    <TextBlock Text="О ПРИЛОЖЕНИИ" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                    <TextBlock Text="О приложении" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
                     <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                         <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
                     </Border>

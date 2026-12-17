@@ -88,7 +88,7 @@
                     <TextBlock Text="{Binding MonitorCountText}" Style="{StaticResource Caption}"/>
                 </StackPanel>
 
-                <TextBlock DockPanel.Dock="Top" Text="ЛЕНТЫ" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                <TextBlock DockPanel.Dock="Top" Text="Ленты" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
 
                 <!-- Лента: название и монитор, к которому она привязана. Щелчок открывает её справа -->
                 <ListBox ItemsSource="{Binding Strips}" SelectedValuePath="Id" SelectedValue="{Binding SelectedStripId}" VerticalAlignment="Top"
@@ -195,7 +195,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="vm:MonitorItemViewModel">
                             <DockPanel>
-                                <TextBlock x:Name="TabIcon" Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="20" VerticalAlignment="Center"
+                                <TextBlock x:Name="TabIcon" Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="{StaticResource FontSizeIcon}" VerticalAlignment="Center"
                                            Margin="{StaticResource GapRight12}" Foreground="{DynamicResource MutedBrush}"/>
                                 <StackPanel>
                                     <TextBlock Text="{Binding ShortTitle}" Style="{StaticResource BodyStrong}"/>
@@ -350,10 +350,10 @@
                             <TextBlock Text="Направление" Style="{StaticResource BodyStrong}" Margin="0,14,0,8"/>
                             <UniformGrid Columns="2" Margin="0,0,-6,0">
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Direction" IsChecked="{Binding IsClockwise}" ToolTip="По часовой стрелке">
-                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}" FontSize="14"/>
+                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}" FontSize="{StaticResource FontSizeIcon}"/>
                                 </RadioButton>
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Direction" IsChecked="{Binding IsCounterClockwise}" ToolTip="Против часовой стрелки">
-                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}" FontSize="14">
+                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}" FontSize="{StaticResource FontSizeIcon}">
                                         <TextBlock.RenderTransform><ScaleTransform ScaleX="-1"/></TextBlock.RenderTransform>
                                     </TextBlock>
                                 </RadioButton>

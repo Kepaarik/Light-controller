@@ -149,7 +149,7 @@
                         </DockPanel>
                     </Border>
 
-                    <TextBlock DockPanel.Dock="Top" Text="УСТРОЙСТВА" Style="{StaticResource Eyebrow}" Margin="{StaticResource GapVertical8}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="Устройства" Style="{StaticResource Eyebrow}" Margin="{StaticResource GapVertical8}"/>
 
                     <!-- Устройств может быть много: они прокручиваются. Панель списка — обычная, а не виртуализирующая:
                          внутри чужой прокрутки та может не показать ни одного пункта -->

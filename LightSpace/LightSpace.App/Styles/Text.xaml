@@ -16,7 +16,7 @@
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FontDisplay}"/>
         <Setter Property="FontSize" Value="{StaticResource FontSizePageTitle}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         <Setter Property="Margin" Value="{StaticResource GapBottom16}"/>
@@ -26,7 +26,7 @@
     <Style x:Key="DisplayTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FontDisplay}"/>
         <Setter Property="FontSize" Value="{StaticResource FontSizeDisplay}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
@@ -41,12 +41,11 @@
         <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}"/>
     </Style>
 
-    <!-- Подпись над списком прописными буквами с разрядкой, как «УСТРОЙСТВА» -->
+    <!-- Подпись над списком, как «Устройства» -->
     <Style x:Key="Eyebrow" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-        <Setter Property="Typography.Capitals" Value="AllSmallCaps"/>
         <Setter Property="Margin" Value="{StaticResource GapBottom8}"/>
     </Style>
 
@@ -54,14 +53,14 @@
     <Style x:Key="Title" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FontDisplay}"/>
         <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
     <Style x:Key="Subtitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource FontSizeSubtitle}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
@@ -73,13 +72,13 @@
     </Style>
 
     <Style x:Key="BodyStrong" TargetType="TextBlock" BasedOn="{StaticResource Body}">
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Medium"/>
     </Style>
 
     <!-- Заголовок раздела или панели -->
     <Style x:Key="CardTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSizeSubtitle}"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Margin" Value="{StaticResource GapBottom12}"/>
@@ -87,8 +86,8 @@
 
     <!-- Подпись над группой элементов: мелкая и приглушённая -->
     <Style x:Key="SectionLabel" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
         <Setter Property="Margin" Value="{StaticResource SectionLabelMargin}"/>
     </Style>
@@ -181,7 +180,7 @@
                                                    FontSize="{StaticResource FontSizeIconSmall}" Foreground="{DynamicResource MutedBrush}"
                                                    VerticalAlignment="Center" Margin="{StaticResource GapRight8}"/>
                                         <ContentPresenter x:Name="Label" VerticalAlignment="Center"
-                                                          TextElement.FontSize="11" TextElement.FontWeight="SemiBold"
+                                                          TextElement.FontSize="{StaticResource FontSizeCaption}" TextElement.FontWeight="Medium"
                                                           TextElement.Foreground="{DynamicResource MutedBrush}"/>
                                     </StackPanel>
                                     <ControlTemplate.Triggers>

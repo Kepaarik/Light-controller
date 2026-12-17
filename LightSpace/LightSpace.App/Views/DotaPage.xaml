@@ -67,7 +67,7 @@
 
                         <!-- Подключение и профиль -->
                         <StackPanel Margin="0,0,32,0">
-                            <TextBlock Text="ПОДКЛЮЧЕНИЕ" Style="{StaticResource Eyebrow}"/>
+                            <TextBlock Text="Подключение" Style="{StaticResource Eyebrow}"/>
                             <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                                 <CheckBox IsChecked="{Binding IsEnabled}">
                                     <TextBlock Text="Синхронизировать с Dota 2" Style="{StaticResource Body}"/>
@@ -104,7 +104,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="ПРОФИЛЬ НА ВРЕМЯ МАТЧА" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                            <TextBlock Text="Профиль на время матча" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
                             <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                                 <CheckBox IsChecked="{Binding IsProfileSwitchEnabled}">
                                     <TextBlock Text="Включать профиль, когда начинается матч" Style="{StaticResource Body}"/>
@@ -126,7 +126,7 @@
 
                         <!-- Что показывает подсветка -->
                         <StackPanel Grid.Column="2" Margin="32,0,0,0">
-                            <TextBlock Text="ЗДОРОВЬЕ И МАНА" Style="{StaticResource Eyebrow}"/>
+                            <TextBlock Text="Здоровье и мана" Style="{StaticResource Eyebrow}"/>
                             <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                                 <CheckBox IsChecked="{Binding ShowBars}">
                                     <TextBlock Text="Показывать полосками на клавиатуре и лентах" Style="{StaticResource Body}"/>
@@ -147,7 +147,7 @@
                             <TextBlock Text="Здоровье — верхняя половина клавиатуры, мана — нижняя; на ленте — здоровье вдоль всей ленты. Встроенные эффекты устройств полоски и вспышки не показывают."
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="{StaticResource GapTop4}"/>
 
-                            <TextBlock Text="СОБЫТИЯ" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                            <TextBlock Text="События" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
                             <ItemsControl ItemsSource="{Binding Events}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="vm:DotaEventRow">
