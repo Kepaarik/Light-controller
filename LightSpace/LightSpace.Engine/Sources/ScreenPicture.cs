@@ -13,6 +13,9 @@ public sealed class ScreenPicture
     /// </summary>
     public static readonly ScreenPicture Empty = new(1, 1, new[] { RgbColor.Black });
 
+    // Те же клетки, что в Cells: чтение из массива напрямую обходит вызов через интерфейс на каждую выборку цвета
+    private readonly RgbColor[] _cells;
+
     /// <summary>
     /// cells — клетки по строкам; массив после этого никто не меняет.
     /// </summary>
@@ -21,6 +24,7 @@ public sealed class ScreenPicture
         Columns = columns;
         Rows = rows;
         Cells = cells;
+        _cells = cells;
     }
 
     public int Columns { get; }
@@ -47,7 +51,7 @@ public sealed class ScreenPicture
 
     public RgbColor At(int column, int row)
     {
-        return Cells[Math.Clamp(row, 0, Rows - 1) * Columns + Math.Clamp(column, 0, Columns - 1)];
+        return _cells[Math.Clamp(row, 0, Rows - 1) * Columns + Math.Clamp(column, 0, Columns - 1)];
     }
 
     /// <summary>
