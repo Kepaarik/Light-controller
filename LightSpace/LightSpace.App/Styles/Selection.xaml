@@ -73,7 +73,7 @@
         </Setter>
     </Style>
 
-    <!-- Вариант в сегментах: под курсором светлее, выбранный залит акцентным градиентом,
+    <!-- Вариант в сегментах: под курсором светлее, выбранный залит акцентным цветом,
          недоступный (IsEnabled=False) приглушён. Чтобы выключить отдельные варианты, ItemContainerStyle списка наследуется
          от этого стиля с привязкой IsEnabled -->
     <Style x:Key="SegmentItem" TargetType="ListBoxItem">
@@ -87,7 +87,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="Root" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True"
-                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusPill}}">
+                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusControl}}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -172,7 +172,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="Root" Background="Transparent" Padding="{TemplateBinding Padding}"
-                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusPill}}">
+                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusInner}}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -195,7 +195,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
                     <Border Background="{DynamicResource ControlBrush}" Padding="3"
-                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusPill}}">
+                            CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusControl}}">
                         <ItemsPresenter/>
                     </Border>
                 </ControlTemplate>

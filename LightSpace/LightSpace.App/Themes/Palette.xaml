@@ -1,4 +1,4 @@
-<!-- Палитра: сплошной тёмно-фиолетовый фон окна, непрозрачные карточки на нём и мягкий лавандовый акцент.
+<!-- Палитра: нейтральный графитовый фон окна, непрозрачные карточки на нём и мягкий лавандовый акцент.
      Цвета берутся только через DynamicResource -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -34,7 +34,7 @@
 
     <!-- Карточка: сплошная, чуть светлее фона окна, с тонкой рамкой -->
     <SolidColorBrush x:Key="CardBrush" Color="#19191B"/>
-    <SolidColorBrush x:Key="GlassEdgeBrush" Color="#17FFFFFF"/>
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#17FFFFFF"/>
 
     <!-- Цвета краёв дорожки яркости: от тёмной поверхности к акценту -->
     <Color x:Key="TrackDarkColor">#2C2C2F</Color>

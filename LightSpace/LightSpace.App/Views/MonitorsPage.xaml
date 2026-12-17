@@ -120,7 +120,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="vm:StripItem">
                             <DockPanel>
-                                <TextBlock Text="&#xEA80;" Style="{StaticResource Icon}" Foreground="#1CB5A5"
+                                <TextBlock Text="&#xEA80;" Style="{StaticResource Icon}" Foreground="{DynamicResource SuccessBrush}"
                                            VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
                                 <StackPanel>
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis"/>
@@ -147,7 +147,7 @@
 
             <!-- Шапка: название раздела и состояние привязки открытого монитора -->
             <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Top" Margin="0,8,0,0" Style="{StaticResource Caption}" Foreground="#1CB5A5"
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Top" Margin="0,8,0,0" Style="{StaticResource Caption}" Foreground="{DynamicResource SuccessBrush}"
                            Visibility="{Binding Selected.IsBound, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
                     <Run Text="&#xE73E;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Привязка применена"/>
                 </TextBlock>
@@ -267,7 +267,7 @@
             <DockPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,8">
                 <DockPanel DockPanel.Dock="Top">
                     <!-- Удалить ленту из приложения: спросит подтверждение -->
-                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="32" Height="32" controls:Appearance.CornerRadius="8"
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="32" Height="32" controls:Appearance.CornerRadius="{StaticResource RadiusControl}"
                             controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить ленту" VerticalAlignment="Top" Margin="0,-4,-6,0"
                             Command="{Binding DeleteStripCommand}"
                             Visibility="{Binding HasStrip, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
@@ -282,12 +282,12 @@
                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,16"/>
 
                     <StackPanel Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                        <Border Background="#6E5A9A" CornerRadius="8" Height="38">
-                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#E6DBFF" Style="{StaticResource Body}">
+                        <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}" Height="40">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" Style="{StaticResource Body}">
                                 <Run Text="&#xE71B;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Привязано"/>
                             </TextBlock>
                         </Border>
-                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="{StaticResource GapTop8}" controls:Appearance.CornerRadius="8"
+                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="{StaticResource GapTop8}" controls:Appearance.CornerRadius="{StaticResource RadiusControl}"
                                 Command="{Binding Selected.UnbindCommand}">
                             <TextBlock>
                                 <Run Text="&#xE711;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Отвязать ленту"/>
@@ -295,7 +295,7 @@
                         </Button>
                     </StackPanel>
 
-                    <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch" Height="38" controls:Appearance.CornerRadius="8" Command="{Binding BindCommand}"
+                    <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch" Height="40" controls:Appearance.CornerRadius="{StaticResource RadiusControl}" Command="{Binding BindCommand}"
                             Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
                         <TextBlock>
                             <Run Text="&#xE71B;" FontFamily="{StaticResource FontIcon}"/><Run Text="  "/><Run Text="{Binding BindText, Mode=OneWay}"/>

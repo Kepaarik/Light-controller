@@ -286,7 +286,7 @@
                                                     CommandParameter="{Binding}">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="Tile" Background="{DynamicResource WindowBrush}" CornerRadius="10"
+                                                        <Border x:Name="Tile" Background="{DynamicResource WindowBrush}" CornerRadius="{StaticResource RadiusTile}"
                                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
                                                             <ContentPresenter/>
                                                         </Border>
@@ -303,7 +303,7 @@
                                                 </Button.Template>
                                                 <StackPanel>
                                                     <!-- Цвет, который в пресете преобладает -->
-                                                    <Border Height="20" CornerRadius="9,9,0,0" Background="{Binding PresetBrush}"/>
+                                                    <Border Height="20" CornerRadius="11,11,0,0" Background="{Binding PresetBrush}"/>
                                                     <StackPanel Margin="12,8,32,8">
                                                         <!-- Название и поле названия в одной строке той же высоты: плитка не растягивается -->
                                                         <Grid Height="18">

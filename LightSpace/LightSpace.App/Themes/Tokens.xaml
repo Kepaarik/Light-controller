@@ -1,25 +1,25 @@
 <!-- Токены дизайн-системы: радиусы, отступы, шрифты, размеры, движение.
-     Цвета и тени лежат в Glass.xaml и берутся только через DynamicResource -->
+     Цвета и тени лежат в Palette.xaml и берутся только через DynamicResource -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- Радиусы скругления: чем крупнее и «внешнее» поверхность, тем больше радиус —
-         карточка раздела 26, модальная карточка 24, карточки 22, плитки и всплывающие меню 16; кнопки и поля — «таблетки» -->
+         карточка раздела и модальная карточка 20, карточки 16, плитки и всплывающие меню 12, кнопки и поля 10 -->
     <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
-    <!-- Кнопки и поля — «таблетки»: при высоте поля 40 радиус 20 скругляет края целиком -->
-    <CornerRadius x:Key="RadiusControl">20</CornerRadius>
+    <!-- Кнопки и поля -->
+    <CornerRadius x:Key="RadiusControl">10</CornerRadius>
     <!-- Элемент внутри скруглённого контейнера с узким отступом, например вариант в сегментах или подсказка -->
-    <CornerRadius x:Key="RadiusInner">14</CornerRadius>
-    <CornerRadius x:Key="RadiusCard">22</CornerRadius>
+    <CornerRadius x:Key="RadiusInner">8</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">16</CornerRadius>
     <!-- Плитка галереи эффектов -->
-    <CornerRadius x:Key="RadiusTile">16</CornerRadius>
+    <CornerRadius x:Key="RadiusTile">12</CornerRadius>
     <!-- Всплывающая карточка: меню, выпадающие списки, меню трея -->
-    <CornerRadius x:Key="RadiusFlyout">16</CornerRadius>
-    <CornerRadius x:Key="RadiusOverlay">24</CornerRadius>
+    <CornerRadius x:Key="RadiusFlyout">12</CornerRadius>
+    <CornerRadius x:Key="RadiusOverlay">20</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
     <!-- Карточка раздела поверх трёх колонок окна; она внешняя для карточек страницы, поэтому скруглена сильнее их -->
-    <CornerRadius x:Key="RadiusLayer">26</CornerRadius>
+    <CornerRadius x:Key="RadiusLayer">20</CornerRadius>
     <Thickness x:Key="LayerMargin">16,0,16,16</Thickness>
     <!-- Промежуток между колонками окна -->
     <Thickness x:Key="ColumnGap">16,0,0,0</Thickness>

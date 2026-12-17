@@ -8,7 +8,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <!-- Палитра окна: сплошные тёмно-фиолетовые фон, карточки и акцент -->
-                <ResourceDictionary Source="/LightSpace;component/Themes/Glass.xaml"/>
+                <ResourceDictionary Source="/LightSpace;component/Themes/Palette.xaml"/>
                 <ResourceDictionary Source="/LightSpace;component/Themes/Tokens.xaml"/>
 
                 <!-- Компоненты дизайн-системы -->

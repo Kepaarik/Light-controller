@@ -117,10 +117,10 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Стеклянная панель — для того, что должно выделяться: карточки устройств, выбранный элемент, холст -->
+    <!-- Карточка — для того, что должно выделяться: карточки устройств, выбранный элемент, холст -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="{StaticResource StrokeThin}"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
         <Setter Property="Padding" Value="{StaticResource PaddingCard}"/>
@@ -149,7 +149,7 @@
     <!-- Модальная карточка поверх окна -->
     <Style x:Key="DialogCard" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource PopupBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="{StaticResource StrokeThin}"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusOverlay}"/>
         <Setter Property="Padding" Value="{StaticResource PaddingOverlay}"/>

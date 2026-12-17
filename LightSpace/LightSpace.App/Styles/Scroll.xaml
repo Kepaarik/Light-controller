@@ -10,7 +10,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="Root" CornerRadius="4" Background="#3A3E4C"/>
+                    <Border x:Name="Root" CornerRadius="4" Background="#3A3A3E"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="#555A6E"/>
