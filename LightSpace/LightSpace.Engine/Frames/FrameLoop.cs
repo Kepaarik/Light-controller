@@ -477,7 +477,7 @@ public sealed class FrameLoop : IDisposable
         {
             // Встроенный эффект кадрами не показать: устройство без встроенных эффектов не светится
             if (content.Builtin != null)
-                return Dark(device);
+                return DarkFrame(device);
 
             if (content.Screen != null || content.Music != null)
                 return RenderSource(content, clock, device);
@@ -497,7 +497,7 @@ public sealed class FrameLoop : IDisposable
                 if (clock.FailingDevices.Add(device.Id))
                     Trace.TraceWarning($"Light Space: не удалось посчитать кадр устройства {device.Id}: {e.Message}");
 
-                return Dark(device);
+                return DarkFrame(device);
             }
         }
 
@@ -530,7 +530,7 @@ public sealed class FrameLoop : IDisposable
                 if (clock.FailingDevices.Add(device.Id))
                     Trace.TraceWarning($"Light Space: не удалось посчитать кадр устройства {device.Id}: {e.Message}");
 
-                return Dark(device);
+                return DarkFrame(device);
             }
         }
 
@@ -540,14 +540,6 @@ public sealed class FrameLoop : IDisposable
         private static IReadOnlyList<EffectPixel?> PointsOf(DeviceGeometry geometry)
         {
             return geometry.IsAddressable ? geometry.Points : new EffectPixel?[] { geometry.Center };
-        }
-
-        /// <summary>
-        /// Погасшее устройство: чёрный цвет на каждый светодиод, у устройства одного цвета — один.
-        /// </summary>
-        private static RgbColor[] Dark(FrameDevice device)
-        {
-            return DarkFrame(device);
         }
     }
 
