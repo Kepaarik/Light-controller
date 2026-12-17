@@ -78,7 +78,24 @@ public static class ConfigStore
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or IOException)
         {
+            KeepBrokenFile();
+
             return new AppConfig();
+        }
+    }
+
+    /// <summary>
+    /// Откладывает нечитаемый файл настроек рядом с ним: следующее сохранение перезапишет config.json, а настройки можно будет вернуть вручную.
+    /// </summary>
+    private static void KeepBrokenFile()
+    {
+        try
+        {
+            File.Copy(FilePath, FilePath + ".bad", overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Копию сделать не вышло — запуск с настройками по умолчанию важнее
         }
     }
 
