@@ -80,7 +80,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
         <Setter Property="Padding" Value="12,8"/>
-        <Setter Property="Margin" Value="3"/>
+        <Setter Property="Margin" Value="4"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
@@ -118,7 +118,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
                     <!-- Отступы между вариантами не должны сдвигать сегменты относительно соседей -->
-                    <ItemsPresenter x:Name="Root" Margin="-3"/>
+                    <ItemsPresenter x:Name="Root" Margin="-4"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="{StaticResource OpacityDisabled}"/>
@@ -164,7 +164,7 @@
     <!-- Вкладки в «таблетке»: выбранная — тёмная подложка на светлой полосе, как переключатель «Мои · Контроллер» -->
     <Style x:Key="TabItem" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-        <Setter Property="Padding" Value="10,4"/>
+        <Setter Property="Padding" Value="12,4"/>
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -194,7 +194,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
-                    <Border Background="{DynamicResource ControlBrush}" Padding="3"
+                    <Border Background="{DynamicResource ControlBrush}" Padding="4"
                             CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusControl}}">
                         <ItemsPresenter/>
                     </Border>
