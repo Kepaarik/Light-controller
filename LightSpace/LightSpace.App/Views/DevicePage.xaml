@@ -149,8 +149,8 @@
                                           Value="{Binding Brightness}">
                         <controls:ValueSlider.Track>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#2A2735" Offset="0"/>
-                                <GradientStop Color="#9C8BFF" Offset="1"/>
+                                <GradientStop Color="{DynamicResource TrackDarkColor}" Offset="0"/>
+                                <GradientStop Color="{DynamicResource AccentColor}" Offset="1"/>
                             </LinearGradientBrush>
                         </controls:ValueSlider.Track>
                     </controls:ValueSlider>
