@@ -48,7 +48,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Style="{StaticResource SwatchButton}" Background="{Binding Swatch}" Width="26" Height="26" Margin="0,0,10,10"
+                        <Button Style="{StaticResource SwatchButton}" Background="{Binding Swatch}" Width="28" Height="28" Margin="0,0,8,8"
                                 ToolTip="{Binding Title}"
                                 Command="{Binding DataContext.ApplyColorPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}"/>

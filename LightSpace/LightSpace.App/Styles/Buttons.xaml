@@ -37,7 +37,7 @@
                     <TextBlock x:Name="IconGlyph"
                                Text="{Binding (controls:Appearance.Icon), RelativeSource={RelativeSource TemplatedParent}}"
                                FontFamily="{StaticResource FontIcon}" FontSize="{StaticResource FontSizeIcon}"
-                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                               VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <ContentPresenter x:Name="Content" Grid.Column="1" RecognizesAccessKey="True" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

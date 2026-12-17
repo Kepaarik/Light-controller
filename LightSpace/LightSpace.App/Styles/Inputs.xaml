@@ -18,7 +18,7 @@
                 <ControlTemplate TargetType="CheckBox">
                     <DockPanel x:Name="Root" Background="Transparent">
                         <Border x:Name="Track" DockPanel.Dock="Right" Width="{StaticResource ToggleWidth}" Height="{StaticResource ToggleHeight}"
-                                CornerRadius="11" Margin="{StaticResource GapLeft12}"
+                                CornerRadius="12" Margin="{StaticResource GapLeft12}"
                                 Background="{DynamicResource ControlHoverBrush}" VerticalAlignment="Center">
                             <Ellipse x:Name="Knob" Width="16" Height="16" Fill="{DynamicResource MutedBrush}"
                                      HorizontalAlignment="Left" Margin="{StaticResource ToggleKnobMargin}"

@@ -128,7 +128,7 @@
                 <Grid Grid.Row="1" Margin="{StaticResource GapTop12}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="36"/>
+                        <ColumnDefinition Width="32"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <controls:ValueSlider Label="Оттенок" Unit="°" Minimum="0" Maximum="359" Step="1"
@@ -167,7 +167,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="vm:ColorPreset">
                             <Button Style="{StaticResource SwatchButton}" Background="{Binding Swatch}" ToolTip="{Binding Title}"
-                                    Margin="5,0"
+                                    Margin="4,0"
                                     Command="{Binding DataContext.SetMainColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                     CommandParameter="{Binding}"/>
                         </DataTemplate>

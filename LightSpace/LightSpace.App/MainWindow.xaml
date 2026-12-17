@@ -67,7 +67,7 @@
                         </Grid>
 
                         <!-- Меню разделов: «Подсветка» — этот экран, поэтому подсвечена -->
-                        <StackPanel Margin="0,20,0,0">
+                        <StackPanel Margin="0,24,0,0">
                             <Border Background="{DynamicResource SelectedBrush}" CornerRadius="{StaticResource RadiusControl}">
                                 <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE781;" Content="Подсветка"
                                         HorizontalAlignment="Stretch"/>
@@ -83,7 +83,7 @@
                                         HorizontalAlignment="Stretch"
                                         Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Settings}"/>
                                 <!-- Точка — найдена новая версия -->
-                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
+                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"
                                          Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
                                          Visibility="{Binding Settings.HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
                             </Grid>
@@ -114,7 +114,7 @@
                                     <Button Style="{StaticResource IconButton}" Width="28" Height="28" controls:Appearance.Icon="&#xE74D;"
                                             ToolTip="Удалить пресет" Command="{Binding DeleteProfileCommand}" CommandParameter="{Binding EditedPreset}"/>
                                 </StackPanel>
-                                <Grid Height="22">
+                                <Grid Height="24">
                                     <TextBlock Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                                Visibility="{Binding EditedPreset.IsRenamingInBanner, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}, FallbackValue=Visible}">
                                         <Run Text="Пресет «"/><Run Text="{Binding EditedPreset.Name, Mode=OneWay}"/><Run Text="»"/>
@@ -176,7 +176,7 @@
                                                     <BlurEffect Radius="8"/>
                                                 </Ellipse.Effect>
                                             </Ellipse>
-                                            <Ellipse x:Name="Dot" Width="9" Height="9" Fill="{Binding Device.Preview}"/>
+                                            <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{Binding Device.Preview}"/>
                                         </Grid>
 
                                         <!-- Отметка группы: играет ли устройство то же, что открытое -->
@@ -304,7 +304,7 @@
                                                 <StackPanel>
                                                     <!-- Цвет, который в пресете преобладает -->
                                                     <Border Height="20" CornerRadius="9,9,0,0" Background="{Binding PresetBrush}"/>
-                                                    <StackPanel Margin="10,7,30,8">
+                                                    <StackPanel Margin="12,8,32,8">
                                                         <!-- Название и поле названия в одной строке той же высоты: плитка не растягивается -->
                                                         <Grid Height="18">
                                                             <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}" VerticalAlignment="Center"
@@ -316,7 +316,7 @@
                                                                      IsVisibleChanged="OnPresetNameVisibleChanged" ToolTip="Название пресета"
                                                                      Visibility="{Binding IsRenamingOnTile, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
                                                         </Grid>
-                                                        <TextBlock Text="{Binding DeviceNamesText}" Style="{StaticResource Caption}" Margin="0,2,-22,0"
+                                                        <TextBlock Text="{Binding DeviceNamesText}" Style="{StaticResource Caption}" Margin="0,2,-24,0"
                                                                    TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding SummaryText}"/>
                                                     </StackPanel>
                                                 </StackPanel>

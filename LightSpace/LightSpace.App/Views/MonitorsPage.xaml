@@ -14,8 +14,8 @@
         <Style x:Key="TileRadio" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-            <Setter Property="Height" Value="38"/>
-            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
@@ -101,7 +101,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Row" Background="Transparent" CornerRadius="10" Padding="12,10">
+                                        <Border x:Name="Row" Background="Transparent" CornerRadius="10" Padding="12,8">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>
@@ -174,7 +174,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Tab" Background="{DynamicResource CardBrush}" CornerRadius="8" Padding="12,10"
+                                        <Border x:Name="Tab" Background="{DynamicResource CardBrush}" CornerRadius="8" Padding="12,8"
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
                                             <ContentPresenter/>
                                         </Border>
@@ -212,7 +212,7 @@
                 </ListBox>
 
                 <!-- Порядок сторон, по которым идёт лента -->
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Selected.SideOrderText}" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Selected.SideOrderText}" Style="{StaticResource Caption}" Margin="0,8,0,0"
                            Visibility="{Binding Selected.HasLayout, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}"/>
 
                 <!-- Схема: монитор и лента на нём -->
@@ -220,7 +220,7 @@
                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
                     <DockPanel>
                         <!-- Сторона, с которой смотрим (щелчок переворачивает), и разрешение -->
-                        <DockPanel DockPanel.Dock="Top" Margin="12,10,12,0">
+                        <DockPanel DockPanel.Dock="Top" Margin="12,8,12,0">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Selected.ResolutionText}" Style="{StaticResource Caption}"/>
                             <CheckBox HorizontalAlignment="Left" IsChecked="{Binding Selected.IsViewedFromBack}" Cursor="Hand"
                                       ToolTip="Перевернуть: вид спереди или сзади">
@@ -247,8 +247,8 @@
                         <DockPanel DockPanel.Dock="Bottom"
                                    Visibility="{Binding Selected.HasLayout, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
                             <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BorderBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Selected.SidesText}" Style="{StaticResource Caption}" Margin="12,10"/>
-                            <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}" Margin="12,10">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Selected.SidesText}" Style="{StaticResource Caption}" Margin="12,8"/>
+                            <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}" Margin="12,8">
                                 <Run Text="&#xE91F;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Начало ленты"/>
                             </TextBlock>
                         </DockPanel>
@@ -261,7 +261,7 @@
             </DockPanel>
 
             <!-- Разделитель между схемой и лентой -->
-            <Border Grid.Row="1" Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}" Margin="22,0,22,8"/>
+            <Border Grid.Row="1" Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}" Margin="24,0,24,8"/>
 
             <!-- Открытая лента: раскладка на открытом мониторе и привязка -->
             <DockPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,8">
@@ -279,7 +279,7 @@
 
                 <!-- Привязка: внизу панели -->
                 <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding HasStrip, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,14"/>
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,16"/>
 
                     <StackPanel Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                         <Border Background="#6E5A9A" CornerRadius="8" Height="38">
@@ -317,15 +317,15 @@
                         <StackPanel DataContext="{Binding Selected}"
                                     Visibility="{Binding DataContext.IsLayoutShown, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                             <TextBlock Text="Количество сторон" Style="{StaticResource BodyStrong}" Margin="0,0,0,8"/>
-                            <UniformGrid Rows="1" Margin="0,0,-6,0">
+                            <UniformGrid Rows="1" Margin="0,0,-8,0">
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="1" IsChecked="{Binding IsOneSide}"/>
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="2" IsChecked="{Binding IsTwoSides}"/>
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="3" IsChecked="{Binding IsThreeSides}"/>
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="4" IsChecked="{Binding IsFourSides}"/>
                             </UniformGrid>
 
-                            <TextBlock Text="Начальный угол" Style="{StaticResource BodyStrong}" Margin="0,14,0,8"/>
-                            <UniformGrid Columns="2" Margin="0,0,-6,0">
+                            <TextBlock Text="Начальный угол" Style="{StaticResource BodyStrong}" Margin="0,16,0,8"/>
+                            <UniformGrid Columns="2" Margin="0,0,-8,0">
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Corner" IsChecked="{Binding IsStartTopLeft}" ToolTip="Верхний левый">
                                     <TextBlock Text="&#xE742;" Style="{StaticResource CornerArrow}"/>
                                 </RadioButton>
@@ -347,8 +347,8 @@
                             </UniformGrid>
                             <TextBlock Text="{Binding CornerText}" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}"/>
 
-                            <TextBlock Text="Направление" Style="{StaticResource BodyStrong}" Margin="0,14,0,8"/>
-                            <UniformGrid Columns="2" Margin="0,0,-6,0">
+                            <TextBlock Text="Направление" Style="{StaticResource BodyStrong}" Margin="0,16,0,8"/>
+                            <UniformGrid Columns="2" Margin="0,0,-8,0">
                                 <RadioButton Style="{StaticResource TileRadio}" GroupName="Direction" IsChecked="{Binding IsClockwise}" ToolTip="По часовой стрелке">
                                     <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}" FontSize="{StaticResource FontSizeIcon}"/>
                                 </RadioButton>
@@ -363,7 +363,7 @@
                             <!-- Редкие настройки: ориентация монитора, светодиоды по сторонам, сдвиг начала -->
                             <Expander Style="{StaticResource Disclosure}" Header="Дополнительно" Margin="0,16,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Ориентация монитора" Style="{StaticResource Caption}" Margin="0,8,0,6"/>
+                                    <TextBlock Text="Ориентация монитора" Style="{StaticResource Caption}" Margin="0,8,0,8"/>
                                     <ListBox Style="{StaticResource Segments}" ItemContainerStyle="{StaticResource RectSegmentItem}"
                                              ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}">
                                         <ListBox.ItemsPanel>
@@ -379,11 +379,11 @@
                                     </ListBox>
 
                                     <TextBlock Text="Светодиодов слева, сверху, справа, снизу (0 — автоматически)" Style="{StaticResource Caption}"
-                                               TextWrapping="Wrap" Margin="0,12,0,6"/>
+                                               TextWrapping="Wrap" Margin="0,12,0,8"/>
                                     <UniformGrid Rows="1">
-                                        <TextBox Text="{Binding LeftCount, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" ToolTip="Слева"/>
-                                        <TextBox Text="{Binding TopCount, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" ToolTip="Сверху"/>
-                                        <TextBox Text="{Binding RightCount, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" ToolTip="Справа"/>
+                                        <TextBox Text="{Binding LeftCount, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" ToolTip="Слева"/>
+                                        <TextBox Text="{Binding TopCount, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" ToolTip="Сверху"/>
+                                        <TextBox Text="{Binding RightCount, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" ToolTip="Справа"/>
                                         <TextBox Text="{Binding BottomCount, UpdateSourceTrigger=PropertyChanged}" ToolTip="Снизу"/>
                                     </UniformGrid>
 
