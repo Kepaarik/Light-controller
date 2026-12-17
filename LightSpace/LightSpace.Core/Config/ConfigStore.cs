@@ -76,7 +76,7 @@ public static class ConfigStore
         {
             return Parse(File.ReadAllText(FilePath));
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or IOException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             KeepBrokenFile();
 
