@@ -339,87 +339,33 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Мониторы, за которыми может висеть лента: «Без монитора» и все подключённые мониторы.
+    /// Открытая лента висит за подключённым монитором: ей доступен «Экран» — цвета краёв этого монитора.
     /// </summary>
-    public IReadOnlyList<DeviceMonitorOption> MonitorOptions { get; private set; } = Array.Empty<DeviceMonitorOption>();
-
-    /// <summary>
-    /// Открытое устройство — адресная лента: её можно повесить за монитор.
-    /// </summary>
-    public bool IsStripSelected => Device is { IsStrip: true };
-
-    /// <summary>
-    /// Открытая лента висит за монитором: ей доступен «Экран» — цвета краёв этого монитора.
-    /// </summary>
-    public bool HasMonitor => IsStripSelected && SelectedMonitor?.MonitorKey != null;
-
-    /// <summary>
-    /// Монитор, за которым висит открытая лента. Монитор, который сейчас не подключён, показывается как «Без монитора»,
-    /// но в настройках не стирается.
-    /// </summary>
-    public DeviceMonitorOption? SelectedMonitor
-    {
-        get
-        {
-            var deviceId = Device?.Id;
-            var key = _config.Monitors.FirstOrDefault(m => m.DeviceId != null && m.DeviceId == deviceId)?.MonitorKey;
-
-            return MonitorOptions.FirstOrDefault(o => o.MonitorKey == key) ?? MonitorOptions.FirstOrDefault();
-        }
-        set
-        {
-            if (value == null || !IsStripSelected || Device is not { } device)
-                return;
-
-            // Лента висит только за одним монитором, а за монитором — только одна лента
-            foreach (var monitor in _config.Monitors.Where(m => m.DeviceId == device.Id))
-                monitor.DeviceId = null;
-
-            if (value.MonitorKey != null)
-            {
-                var monitor = _config.Monitors.FirstOrDefault(m => m.MonitorKey == value.MonitorKey);
-
-                if (monitor == null)
-                {
-                    monitor = new MonitorConfig { MonitorKey = value.MonitorKey };
-                    _config.Monitors.Add(monitor);
-                }
-
-                monitor.DeviceId = device.Id;
-            }
-
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(HasMonitor));
-
-            // Без монитора «Экрана» нет: лента, которая его играла, переходит на обычный эффект
-            if (!HasMonitor && _viewedKind == ContentKindOption.Screen)
-                _viewedKind = null;
-
-            OnPropertyChanged(nameof(ContentKinds));
-            OnPropertyChanged(nameof(SelectedContentKind));
-
-            if (!HasMonitor && PlayingContentKind == ContentKindOption.Screen)
-                Play(ContentKindOption.Effect);
-            else
-                OnContentKindChanged();
-
-            _changed();
-        }
-    }
+    private bool HasMonitor => Device is { IsStrip: true } device
+        && _config.Monitors.FirstOrDefault(m => m.DeviceId == device.Id) is { } bound
+        && Monitors.List().Any(m => m.Key == bound.MonitorKey);
 
     /// <summary>
     /// Открывает страницу устройства из левого меню.
     /// </summary>
     public void OpenDevice(string deviceId)
     {
-        // Мониторы могли подключить или отключить, пока страница была закрыта
-        MonitorOptions = new[] { new DeviceMonitorOption(null, "Без монитора") }
-            .Concat(Monitors.List().Select(m => new DeviceMonitorOption(m.Key,
-                m.IsPrimary ? $"Монитор {m.Number} · основной" : $"Монитор {m.Number}")))
-            .ToList();
-
-        OnPropertyChanged(nameof(MonitorOptions));
         Show(Devices.FirstOrDefault(d => d.Id == deviceId));
+    }
+
+    /// <summary>
+    /// Ленту повесили за монитор или сняли с него: у открытой ленты появляется или пропадает вкладка «Экран».
+    /// </summary>
+    public void RefreshMonitor()
+    {
+        if (!HasMonitor && _viewedKind == ContentKindOption.Screen)
+            _viewedKind = null;
+
+        OnPropertyChanged(nameof(ContentKinds));
+        OnPropertyChanged(nameof(SelectedContentKind));
+
+        OnContentKindChanged();
+        OnMainColorChanged();
     }
 
     /// <summary>
@@ -522,9 +468,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         OnPropertyChanged(nameof(Device));
         OnPropertyChanged(nameof(Brightness));
         NotifyBrightnessLook();
-        OnPropertyChanged(nameof(IsStripSelected));
-        OnPropertyChanged(nameof(SelectedMonitor));
-        OnPropertyChanged(nameof(HasMonitor));
 
         var content = _lighting?.Content;
 

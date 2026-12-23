@@ -55,7 +55,7 @@ public sealed partial class MainViewModel : ObservableObject
         _frameLoop = new FrameLoop(FrameSnapshot.Build(config, _deviceManager.Devices), _sources);
         Devices = new DevicesViewModel(_deviceManager, _frameLoop, Settings.ScheduleSave, OpenDevice);
         Lighting = new DeviceLightingViewModel(config, _deviceManager, _frameLoop, _sources, OnLightingEdited);
-        Monitors = new MonitorsViewModel(config, _deviceManager, OnContentChanged, ForgetStripAsync);
+        Monitors = new MonitorsViewModel(config, _deviceManager, OnMonitorsChanged, ForgetStripAsync);
         Dota = new DotaViewModel(config.Dota, _sources.Dota, Profiles, OnContentChanged, OnDotaMatchChanged);
 
         Settings.PropertyChanged += OnSettingsChanged;
@@ -673,6 +673,16 @@ public sealed partial class MainViewModel : ObservableObject
     {
         UpdateFrames();
         Settings.ScheduleSave();
+    }
+
+    /// <summary>
+    /// Ленту повесили за монитор, сняли с него или поменяли её раскладку: лента без монитора перестаёт играть экран.
+    /// </summary>
+    private void OnMonitorsChanged()
+    {
+        DropUnavailableContent();
+        Lighting.RefreshMonitor();
+        OnContentChanged();
     }
 
     /// <summary>

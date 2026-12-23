@@ -48,13 +48,6 @@ public sealed partial class MonitorItemViewModel : ObservableObject
 
     public IReadOnlyList<RotationOption> Rotations => RotationOption.All;
 
-    public IReadOnlyList<StartOption> StartOptions => StartOption.All;
-
-    public string Title => Info.IsPrimary ? $"Монитор {Info.Number} · основной" : $"Монитор {Info.Number}";
-
-    public string Details =>
-        $"{Info.Width}×{Info.Height}, в Windows — {(Info.Width >= Info.Height ? "альбомная" : "книжная")} ориентация";
-
     /// <summary>
     /// Название на вкладке монитора.
     /// </summary>
@@ -346,12 +339,6 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         set => EditLayout(() => Layout.IsViewedFromBack = value);
     }
 
-    public bool IsViewedFromFront
-    {
-        get => !Layout.IsViewedFromBack;
-        set => EditLayout(() => Layout.IsViewedFromBack = !value);
-    }
-
     public bool UseLeft
     {
         get => Layout.UseLeft;
@@ -409,25 +396,6 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         set => EditLayout(() => Layout.Offset = Math.Max(0, (int)Math.Round(value)));
     }
 
-    /// <summary>
-    /// Начало и направление ленты одним выбором; хранится в раскладке как угол и «по часовой».
-    /// </summary>
-    public StartOption? SelectedStart
-    {
-        get => StartOption.All.FirstOrDefault(o => o.Corner == Layout.StartCorner && o.IsClockwise == Layout.IsClockwise);
-        set
-        {
-            if (value == null)
-                return;
-
-            EditLayout(() =>
-            {
-                Layout.StartCorner = value.Corner;
-                Layout.IsClockwise = value.IsClockwise;
-            });
-        }
-    }
-
     public string LayoutSummary
     {
         get
@@ -469,7 +437,6 @@ public sealed partial class MonitorItemViewModel : ObservableObject
     private void NotifyLayout()
     {
         OnPropertyChanged(nameof(IsViewedFromBack));
-        OnPropertyChanged(nameof(IsViewedFromFront));
         OnPropertyChanged(nameof(UseLeft));
         OnPropertyChanged(nameof(UseTop));
         OnPropertyChanged(nameof(UseRight));
@@ -479,7 +446,6 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         OnPropertyChanged(nameof(RightCount));
         OnPropertyChanged(nameof(BottomCount));
         OnPropertyChanged(nameof(Offset));
-        OnPropertyChanged(nameof(SelectedStart));
         OnPropertyChanged(nameof(LayoutSummary));
         OnPropertyChanged(nameof(IsStartTopLeft));
         OnPropertyChanged(nameof(IsStartTopRight));

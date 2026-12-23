@@ -130,6 +130,43 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public void ScreenTabFollowsStripBindingOnMonitorsPage()
+    {
+        var config = Config(("a", "Лента"));
+
+        WithViewModel(vm =>
+        {
+            vm.Devices.Items.Single().Device.Connect(new FakeStrip("a"), isLightingEnabled: false);
+            vm.Lighting.Reload();
+
+            var changed = new List<string?>();
+            vm.Lighting.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            // Ленту повесили за монитор и вернулись на главный экран: у неё появился «Экран»
+            vm.OpenPageCommand.Execute(AppPage.Monitors);
+            vm.Monitors.SelectedStripId = "a";
+            vm.Monitors.BindCommand.Execute(null);
+            vm.CloseOverlayCommand.Execute(null);
+
+            Assert.Contains(nameof(DeviceLightingViewModel.ContentKinds), changed);
+            Assert.Contains(ContentKindOption.Screen, vm.Lighting.ContentKinds);
+
+            vm.Lighting.SelectedContentKind = ContentKindOption.Screen;
+            vm.Lighting.PlayViewedKindCommand.Execute(null);
+
+            Assert.Equal(ContentKind.Screen, config.EnsureDeviceLighting("a").Content.Kind);
+
+            // Ленту сняли с монитора: «Экран» пропал, играет обычный эффект
+            vm.OpenPageCommand.Execute(AppPage.Monitors);
+            vm.Monitors.Selected!.UnbindCommand.Execute(null);
+            vm.CloseOverlayCommand.Execute(null);
+
+            Assert.Equal(ContentKind.Effect, config.EnsureDeviceLighting("a").Content.Kind);
+            Assert.DoesNotContain(ContentKindOption.Screen, vm.Lighting.ContentKinds);
+        }, config);
+    }
+
+    [Fact]
     public void NewProfileIsOpenedAndMarkedPlaying()
     {
         WithViewModel(vm =>

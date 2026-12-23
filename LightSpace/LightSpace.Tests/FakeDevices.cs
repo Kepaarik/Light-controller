@@ -53,6 +53,23 @@ public sealed class FakeKeyboard : FakeLed, IKeyboardDevice
 }
 
 /// <summary>
+/// Адресная лента для тестов: её можно повесить за монитор.
+/// </summary>
+public sealed class FakeStrip : FakeLed, IAddressableLedDevice
+{
+    public FakeStrip(string id) : base(id)
+    {
+    }
+
+    public int LedCount => 10;
+
+    public Task SetLedColorsAsync(IReadOnlyList<RgbColor> colors, int brightness, CancellationToken ct = default)
+    {
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
 /// Контроллер со встроенными эффектами для тестов.
 /// </summary>
 public sealed class FakeBuiltinLed : FakeLed, IBuiltinEffectsDevice
