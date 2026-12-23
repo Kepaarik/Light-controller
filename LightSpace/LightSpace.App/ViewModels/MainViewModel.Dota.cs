@@ -12,7 +12,7 @@ public sealed partial class MainViewModel
     private ProfileOption? _profileBeforeMatch;
 
     /// <summary>
-    /// Страница «Dota 2»: подключение игры, вспышки на события и профиль на время матча.
+    /// Страница «Dota 2»: подключение игры, цвета событий и профиль на время матча.
     /// </summary>
     public DotaViewModel Dota { get; }
 

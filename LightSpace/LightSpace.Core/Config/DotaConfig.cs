@@ -1,7 +1,7 @@
 namespace LightSpace.Core.Config;
 
 /// <summary>
-/// Событие матча Dota 2, на которое подсветка вспыхивает цветом.
+/// Событие матча Dota 2, на которое подсветка откликается цветом.
 /// </summary>
 public enum DotaEventKind
 {
@@ -22,7 +22,7 @@ public enum DotaEventKind
 }
 
 /// <summary>
-/// Настройка одного события матча: вспыхивает ли подсветка и каким цветом.
+/// Настройка одного события матча: откликается ли подсветка и каким цветом.
 /// </summary>
 public sealed class DotaEventConfig
 {
@@ -42,12 +42,12 @@ public sealed class DotaEventConfig
     public DotaEventKind Kind { get; set; }
 
     /// <summary>
-    /// Подсветка вспыхивает на это событие.
+    /// Подсветка откликается на это событие.
     /// </summary>
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
-    /// Цвет вспышки в формате #RRGGBB.
+    /// Цвет события в формате #RRGGBB.
     /// </summary>
     public string Color { get; set; } = "#FFFFFF";
 }
@@ -89,7 +89,7 @@ public sealed class DotaConfig
     public string ManaColor { get; set; } = "#2F7BFF";
 
     /// <summary>
-    /// События матча, на которые подсветка вспыхивает: по одной записи на событие.
+    /// События матча, на которые подсветка откликается: по одной записи на событие.
     /// </summary>
     public List<DotaEventConfig> Events { get; set; } = DefaultEvents();
 

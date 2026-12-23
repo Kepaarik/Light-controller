@@ -144,10 +144,12 @@
                                     <TextBlock Text="Мана" Style="{StaticResource Body}" VerticalAlignment="Center"/>
                                 </DockPanel>
                             </Border>
-                            <TextBlock Text="Здоровье — верхняя половина клавиатуры, мана — нижняя; на ленте — здоровье вдоль всей ленты. Встроенные эффекты устройств полоски и вспышки не показывают."
+                            <TextBlock Text="Здоровье — верхняя половина клавиатуры, мана — нижняя; на ленте — здоровье вдоль всей ленты. Встроенные эффекты устройств полоски и события не показывают."
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="{StaticResource GapTop4}"/>
 
                             <TextBlock Text="События" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                            <TextBlock Text="Подсветка плавно перетекает в цвет события и возвращается обратно"
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="{StaticResource GapBottom8}"/>
                             <ItemsControl ItemsSource="{Binding Events}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="vm:DotaEventRow">

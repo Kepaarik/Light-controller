@@ -111,22 +111,22 @@ public sealed class DotaTests
     }
 
     [Fact]
-    public void DamageBlinksOnlySingleColorDevices()
+    public void DamageColorsOnlySingleColorDevices()
     {
         var settings = new DotaOverlaySettings(false, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
             new Dictionary<DotaEventKind, RgbColor> { [DotaEventKind.Damage] = new RgbColor(255, 0, 0) });
         var now = Stopwatch.GetTimestamp();
         var pulse = new[] { new DotaPulse(DotaEventKind.Damage, now) };
 
-        var single = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, DotaGameState.None, pulse, now);
-        var strip = DotaOverlay.Apply(new RgbColor[10], DeviceGeometry.Strip("b", 10), settings, DotaGameState.None, pulse, now);
+        var single = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, null, pulse, now + Seconds(1));
+        var strip = DotaOverlay.Apply(new RgbColor[10], DeviceGeometry.Strip("b", 10), settings, null, pulse, now + Seconds(1));
 
         Assert.Equal(new RgbColor(255, 0, 0), single[0]);
         Assert.All(strip, c => Assert.Equal(RgbColor.Black, c));
     }
 
     [Fact]
-    public void FrequentHitsMergeIntoOneFlash()
+    public void FrequentHitsMergeIntoSteadyColor()
     {
         var damage = new RgbColor(255, 0, 0);
         var settings = new DotaOverlaySettings(true, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
@@ -139,28 +139,78 @@ public sealed class DotaTests
 
         feed.Update(full, now);
 
-        // Бой: удар каждые 0,4 с, кадры — 20 раз в секунду
-        for (var tick = 0; tick < 80; tick++)
+        // Бой: удар каждые 0,4 с, кадры — 20 раз в секунду; через 8 с после начала бой уже кончился
+        for (var tick = 0; tick < 180; tick++)
         {
             var time = now + Seconds(1 + tick * 0.05);
 
-            if (tick % 8 == 0)
+            if (tick < 80 && tick % 8 == 0)
                 feed.Update(full with { Health = 990 - tick * 10 }, time);
 
-            colors.Add(DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, feed.State, feed.Pulses, time)[0]);
+            colors.Add(DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, feed.Bars, feed.Pulses, time)[0]);
         }
 
-        Assert.All(colors, c => Assert.Equal(damage, c));
+        // Цвет урона наплыл и держится, пока идут удары
+        Assert.All(colors.Skip(20).Take(60), c => Assert.InRange(c.R, 240, 255));
 
-        // После боя цвет здоровья возвращается
-        var after = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, feed.State, feed.Pulses, now + Seconds(8))[0];
+        // После боя возвращается цвет здоровья
+        Assert.Equal(0, colors[^1].R);
+        Assert.True(colors[^1].G > 0);
 
-        Assert.Equal(0, after.R);
-        Assert.True(after.G > 0);
+        AssertSmooth(colors);
+    }
+
+    [Theory]
+    [InlineData(DotaEventKind.Death)]
+    [InlineData(DotaEventKind.UltimateReady)]
+    [InlineData(DotaEventKind.Night)]
+    [InlineData(DotaEventKind.Day)]
+    [InlineData(DotaEventKind.Damage)]
+    public void EventColorFlowsInAndOut(DotaEventKind kind)
+    {
+        var color = new RgbColor(255, 0, 0);
+        var settings = new DotaOverlaySettings(false, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
+            new Dictionary<DotaEventKind, RgbColor> { [kind] = color });
+        var now = Stopwatch.GetTimestamp();
+        var pulse = new[] { new DotaPulse(kind, now) };
+
+        var colors = Enumerable.Range(0, 120)
+            .Select(tick => DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, null, pulse, now + Seconds(tick * 0.05))[0])
+            .ToList();
+
+        Assert.Equal(RgbColor.Black, colors[0]);
+        Assert.Contains(color, colors);
+        Assert.Equal(RgbColor.Black, colors[^1]);
+
+        AssertSmooth(colors);
     }
 
     [Fact]
-    public void DamageDoesNotHideUltimateFlash()
+    public void HealthBarFlowsToNewValue()
+    {
+        var settings = Settings(showBars: true);
+        var geometry = DeviceGeometry.Strip("a", 10);
+        var feed = new DotaFeed();
+        var now = Stopwatch.GetTimestamp();
+        var full = State(isAlive: true, isNight: false, isUltimateReady: false);
+
+        feed.Update(full, now);
+        feed.Update(full with { Health = 200 }, now + Seconds(1));
+
+        var frames = Enumerable.Range(0, 30)
+            .Select(tick => DotaOverlay.Apply(new RgbColor[10], geometry, settings, feed.Bars, Array.Empty<DotaPulse>(), now + Seconds(1 + tick * 0.05)))
+            .ToList();
+
+        // Полоска начинает с прежнего здоровья и доходит до нового, никогда не прибавляя по пути
+        Assert.All(frames[0], c => Assert.Equal(settings.Health, c));
+        Assert.Equal(2, frames[^1].Count(c => c == settings.Health));
+        Assert.Equal(8, frames[^1].Count(c => c == RgbColor.Black));
+        Assert.All(frames.Zip(frames.Skip(1)), pair => Assert.True(pair.Second.Sum(c => c.G) <= pair.First.Sum(c => c.G)));
+        Assert.InRange(frames[4].Sum(c => c.G), 2 * 255 + 1, 10 * 255 - 1);
+    }
+
+    [Fact]
+    public void DamageDoesNotHideUltimate()
     {
         var ultimate = new RgbColor(255, 200, 0);
         var settings = new DotaOverlaySettings(false, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
@@ -168,7 +218,7 @@ public sealed class DotaTests
         var now = Stopwatch.GetTimestamp();
         var pulses = new[] { new DotaPulse(DotaEventKind.UltimateReady, now), new DotaPulse(DotaEventKind.Damage, now) };
 
-        var frame = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, DotaGameState.None, pulses, now);
+        var frame = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, null, pulses, now + Seconds(1));
 
         Assert.Equal(ultimate, frame[0]);
     }
@@ -240,7 +290,8 @@ public sealed class DotaTests
         var settings = Settings(showBars: true);
         var state = State(isAlive: true, isNight: false, isUltimateReady: false) with { Health = 500, MaxHealth = 1000 };
 
-        var frame = DotaOverlay.Apply(new RgbColor[10], geometry, settings, state, Array.Empty<DotaPulse>(), Stopwatch.GetTimestamp());
+        var now = Stopwatch.GetTimestamp();
+        var frame = DotaOverlay.Apply(new RgbColor[10], geometry, settings, DotaBars.Next(null, state, now), Array.Empty<DotaPulse>(), now);
 
         Assert.Equal(settings.Health, frame[0]);
         Assert.Equal(settings.Health, frame[4]);
@@ -257,10 +308,10 @@ public sealed class DotaTests
         var pulse = new DotaPulse(DotaEventKind.Death, now);
         var original = new RgbColor[4];
 
-        var atStart = DotaOverlay.Apply(original, geometry, settings, DotaGameState.None, new[] { pulse }, now);
-        var afterEnd = DotaOverlay.Apply(original, geometry, settings, DotaGameState.None, new[] { pulse }, now + Seconds(10));
+        var atPeak = DotaOverlay.Apply(original, geometry, settings, null, new[] { pulse }, now + Seconds(1));
+        var afterEnd = DotaOverlay.Apply(original, geometry, settings, null, new[] { pulse }, now + Seconds(10));
 
-        Assert.All(atStart, c => Assert.Equal(settings.Events[DotaEventKind.Death], c));
+        Assert.All(atPeak, c => Assert.Equal(settings.Events[DotaEventKind.Death], c));
         Assert.All(original, c => Assert.Equal(RgbColor.Black, c));
         Assert.Same(original, afterEnd);
     }
@@ -379,6 +430,18 @@ public sealed class DotaTests
     {
         return new DotaOverlaySettings(showBars, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
             new Dictionary<DotaEventKind, RgbColor> { [DotaEventKind.Death] = new RgbColor(255, 0, 0) });
+    }
+
+    /// <summary>
+    /// Соседние кадры отличаются немного: цвет перетекает, а не вспыхивает.
+    /// </summary>
+    private static void AssertSmooth(IReadOnlyList<RgbColor> colors)
+    {
+        for (var i = 1; i < colors.Count; i++)
+        {
+            Assert.InRange(Math.Abs(colors[i].R - colors[i - 1].R), 0, 40);
+            Assert.InRange(Math.Abs(colors[i].G - colors[i - 1].G), 0, 40);
+        }
     }
 
     private static long Seconds(double seconds)

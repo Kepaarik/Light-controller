@@ -4,7 +4,7 @@ using LightSpace.Core.Config;
 namespace LightSpace.Engine.Dota;
 
 /// <summary>
-/// Вспышка подсветки на событие матча.
+/// Событие матча, на которое откликается подсветка.
 /// </summary>
 /// <param name="StartedAt">Когда событие случилось, в отсчётах <see cref="Stopwatch.GetTimestamp"/>.</param>
 public sealed record DotaPulse(DotaEventKind Kind, long StartedAt);
@@ -18,13 +18,14 @@ public sealed class DotaFeed
     // Игра шлёт состояние раз в несколько секунд, даже когда ничего не меняется; тишина дольше — игру закрыли
     private static readonly TimeSpan SilenceLimit = TimeSpan.FromSeconds(15);
 
-    // События старше этого уже никому не нужны: самая долгая вспышка короче
+    // События старше этого уже никому не нужны: цвет самого долгого уходит раньше
     private static readonly TimeSpan PulseLifetime = TimeSpan.FromSeconds(10);
 
     private readonly object _lock = new();
 
     private DotaGameState _state = DotaGameState.None;
     private DotaPulse[] _pulses = Array.Empty<DotaPulse>();
+    private DotaBars? _bars;
     private long _receivedAt;
     private bool _hasReceived;
 
@@ -42,6 +43,11 @@ public sealed class DotaFeed
     /// События последних секунд.
     /// </summary>
     public IReadOnlyList<DotaPulse> Pulses => Volatile.Read(ref _pulses);
+
+    /// <summary>
+    /// Здоровье и мана для полосок; null — героя в матче нет.
+    /// </summary>
+    public DotaBars? Bars => Volatile.Read(ref _bars);
 
     /// <summary>
     /// Игра присылала состояние недавно.
@@ -79,6 +85,7 @@ public sealed class DotaFeed
             pulses.AddRange(events.Select(kind => new DotaPulse(kind, now)));
 
             Volatile.Write(ref _pulses, pulses.ToArray());
+            Volatile.Write(ref _bars, DotaBars.Next(_bars, next, now));
             Volatile.Write(ref _state, next);
 
             if (previous.IsInMatch != next.IsInMatch)
@@ -106,6 +113,7 @@ public sealed class DotaFeed
             _hasReceived = false;
 
             Volatile.Write(ref _state, DotaGameState.None);
+            Volatile.Write(ref _bars, null);
             Volatile.Write(ref _pulses, Array.Empty<DotaPulse>());
         }
 
@@ -127,6 +135,7 @@ public sealed class DotaFeed
             _hasReceived = false;
 
             Volatile.Write(ref _state, DotaGameState.None);
+            Volatile.Write(ref _bars, null);
             Volatile.Write(ref _pulses, Array.Empty<DotaPulse>());
         }
 

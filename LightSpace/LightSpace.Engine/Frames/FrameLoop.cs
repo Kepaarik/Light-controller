@@ -317,7 +317,7 @@ public sealed class FrameLoop : IDisposable
 
                 // Матч Dota 2 ложится поверх того, что играет на устройстве; встроенному эффекту кадры не отправляются, его не наложить
                 if (snapshot.Dota is { } dota)
-                    colors = DotaOverlay.Apply(colors, device.Geometry, dota, _sources.Dota.State, _sources.Dota.Pulses, Stopwatch.GetTimestamp());
+                    colors = DotaOverlay.Apply(colors, device.Geometry, dota, _sources.Dota.Bars, _sources.Dota.Pulses, Stopwatch.GetTimestamp());
 
                 var frame = device.Geometry.IsAddressable
                     ? OutputFrame.PerLed(colors, brightness)

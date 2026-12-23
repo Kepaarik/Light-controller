@@ -12,7 +12,7 @@ using LightSpace.Engine.Dota;
 namespace LightSpace.App.ViewModels;
 
 /// <summary>
-/// Событие матча на странице «Dota 2»: включается ли вспышка и каким цветом.
+/// Событие матча на странице «Dota 2»: откликается ли подсветка и каким цветом.
 /// </summary>
 public sealed class DotaEventRow : ObservableObject
 {
@@ -98,11 +98,11 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
 
         Events =
         [
-            new(config.EventOf(DotaEventKind.Death), "Смерть героя", "Красная вспышка, когда герой погибает", OnEdited),
-            new(config.EventOf(DotaEventKind.UltimateReady), "Ультимейт готов", "Вспышка, когда ультимейт снова можно использовать", OnEdited),
-            new(config.EventOf(DotaEventKind.Night), "Наступила ночь", "Вспышка при смене дня на ночь", OnEdited),
-            new(config.EventOf(DotaEventKind.Day), "Наступил день", "Вспышка при смене ночи на день", OnEdited),
-            new(config.EventOf(DotaEventKind.Damage), "Получен урон", "Мигают устройства одного цвета; на лентах со светодиодами здоровье видно на полоске", OnEdited)
+            new(config.EventOf(DotaEventKind.Death), "Смерть героя", "Когда герой погибает", OnEdited),
+            new(config.EventOf(DotaEventKind.UltimateReady), "Ультимейт готов", "Когда ультимейт снова можно использовать", OnEdited),
+            new(config.EventOf(DotaEventKind.Night), "Наступила ночь", "При смене дня на ночь", OnEdited),
+            new(config.EventOf(DotaEventKind.Day), "Наступил день", "При смене ночи на день", OnEdited),
+            new(config.EventOf(DotaEventKind.Damage), "Получен урон", "Только на устройствах одного цвета; на лентах со светодиодами здоровье видно на полоске", OnEdited)
         ];
 
         // Папка игры ищется сама, пока её не нашли или не выбрали руками
@@ -129,7 +129,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     public ObservableCollection<ProfileOption> Profiles { get; }
 
     /// <summary>
-    /// События матча, на которые подсветка вспыхивает.
+    /// События матча, на которые подсветка откликается.
     /// </summary>
     public IReadOnlyList<DotaEventRow> Events { get; }
 
