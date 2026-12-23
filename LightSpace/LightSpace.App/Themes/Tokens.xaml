@@ -17,9 +17,7 @@
     <!-- Всплывающая карточка: меню, выпадающие списки, меню трея -->
     <CornerRadius x:Key="RadiusFlyout">12</CornerRadius>
     <CornerRadius x:Key="RadiusOverlay">20</CornerRadius>
-    <CornerRadius x:Key="RadiusPill">999</CornerRadius>
-    <!-- Карточка раздела поверх трёх колонок окна; она внешняя для карточек страницы, поэтому скруглена сильнее их -->
-    <CornerRadius x:Key="RadiusLayer">20</CornerRadius>
+    <!-- Поля раздела поверх трёх колонок окна -->
     <Thickness x:Key="LayerMargin">16,0,16,16</Thickness>
     <!-- Промежуток между колонками окна -->
     <Thickness x:Key="ColumnGap">16,0,0,0</Thickness>
@@ -29,10 +27,8 @@
     <!-- Отступы по сетке 4/8 px -->
     <Thickness x:Key="SpaceNone">0</Thickness>
     <Thickness x:Key="Space4">4</Thickness>
-    <Thickness x:Key="Space8">8</Thickness>
     <Thickness x:Key="Space12">12</Thickness>
     <Thickness x:Key="Space24">24</Thickness>
-    <Thickness x:Key="GapRight4">0,0,4,0</Thickness>
     <Thickness x:Key="GapRight8">0,0,8,0</Thickness>
     <Thickness x:Key="GapRight12">0,0,12,0</Thickness>
     <Thickness x:Key="GapBottom4">0,0,0,4</Thickness>
@@ -42,19 +38,13 @@
     <Thickness x:Key="GapLeft8">8,0,0,0</Thickness>
     <Thickness x:Key="GapLeft12">12,0,0,0</Thickness>
     <Thickness x:Key="GapLeft16">16,0,0,0</Thickness>
-    <Thickness x:Key="GapLeft24">24,0,0,0</Thickness>
     <Thickness x:Key="GapTop4">0,4,0,0</Thickness>
     <Thickness x:Key="GapTop8">0,8,0,0</Thickness>
     <Thickness x:Key="GapTop12">0,12,0,0</Thickness>
     <Thickness x:Key="GapTop16">0,16,0,0</Thickness>
     <Thickness x:Key="GapTop24">0,24,0,0</Thickness>
-    <Thickness x:Key="GapVertical4">0,4</Thickness>
     <Thickness x:Key="GapVertical8">0,8</Thickness>
     <Thickness x:Key="GapHorizontal12">12,0</Thickness>
-    <!-- Подпись над полем или переключателем: отступ от того, что выше, и небольшой — до самого поля -->
-    <Thickness x:Key="FieldLabelMargin">0,16,0,8</Thickness>
-    <!-- Подпись справа от значка: в левом меню, в списке устройств -->
-    <Thickness x:Key="IconLabelGap">12,0,0,0</Thickness>
     <!-- Плашка с сообщением и кнопкой справа: слева место под текст, справа кнопка ближе к краю -->
     <Thickness x:Key="PaddingBanner">16,8,8,8</Thickness>
     <!-- Значок слева от ползунка: внизу, вровень с дорожкой под подписью -->
@@ -66,7 +56,6 @@
     <Thickness x:Key="PaddingOverlay">24</Thickness>
     <Thickness x:Key="PaddingFlyout">4</Thickness>
     <Thickness x:Key="PaddingListItem">12,8</Thickness>
-    <Thickness x:Key="PaddingPage">32,28,32,24</Thickness>
     <Thickness x:Key="PaddingTooltip">8,4</Thickness>
     <Thickness x:Key="PaddingMenuItem">12,8</Thickness>
     <!-- Место вокруг всплывающей карточки, чтобы тень не обрезалась краем окна-попапа -->
@@ -89,7 +78,6 @@
     <sys:Double x:Key="FontSizeBody">13</sys:Double>
     <sys:Double x:Key="FontSizeSubtitle">15</sys:Double>
     <sys:Double x:Key="FontSizeTitle">18</sys:Double>
-    <sys:Double x:Key="FontSizePageTitle">28</sys:Double>
     <!-- Название приложения: одно и то же на главном экране и в боковой панели разделов -->
     <sys:Double x:Key="FontSizeAppName">24</sys:Double>
     <!-- Заголовок колонки или раздела: название устройства, «Настройки», «Dota 2», «Ленты и мониторы» -->
@@ -134,28 +122,17 @@
     <!-- Образец цвета внутри кнопки выбора цвета -->
     <sys:Double x:Key="SwatchSmallSize">16</sys:Double>
     <sys:Double x:Key="EmptyStateMaxWidth">360</sys:Double>
-    <!-- Колонка списка слева от панели выбранного элемента -->
-    <GridLength x:Key="ListPaneWidth">300</GridLength>
-    <!-- Самые узкие колонки карточек: уже них колонок становится меньше. Карточка монитора шире — в ней две колонки полей -->
-    <sys:Double x:Key="MonitorCardMinWidth">640</sys:Double>
-    <!-- Раскладка клавиатуры: сторона стандартной клавиши и зазор между клавишами -->
-    <sys:Double x:Key="KeyUnitSize">32</sys:Double>
-    <sys:Double x:Key="KeyGap">4</sys:Double>
 
     <!-- Обводки -->
     <Thickness x:Key="StrokeThin">1</Thickness>
-    <Thickness x:Key="StrokeThick">2</Thickness>
     <sys:Double x:Key="StrokeWidth">1</sys:Double>
-    <sys:Double x:Key="StrokeWidthThick">2</sys:Double>
 
     <!-- Прозрачность выключенного элемента -->
     <sys:Double x:Key="OpacityDisabled">0.4</sys:Double>
 
-    <!-- Движение: длительности и кривые. Быстрое — отклик на курсор, обычное — появление и смена страниц,
-         медленное — выезжающие панели -->
+    <!-- Движение: длительности и кривые. Быстрое — отклик на курсор, обычное — появление и смена страниц -->
     <Duration x:Key="MotionFast">0:0:0.083</Duration>
     <Duration x:Key="MotionNormal">0:0:0.167</Duration>
-    <Duration x:Key="MotionSlow">0:0:0.250</Duration>
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut"/>
     <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut"/>
 

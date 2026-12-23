@@ -1,7 +1,6 @@
 using LightSpace.Core.Config;
 using LightSpace.Devices;
 using LightSpace.Engine.Output;
-using LightSpace.Engine.Space;
 
 namespace LightSpace.Engine;
 
@@ -45,10 +44,6 @@ public sealed class ManagedDevice
     /// </summary>
     public string Name => string.IsNullOrWhiteSpace(Settings.CustomName) ? Device?.Name ?? Settings.Name : Settings.CustomName;
 
-    public string Protocol => Device?.Protocol ?? Settings.Protocol;
-
-    public string Address => Device?.Address ?? Settings.Address;
-
     /// <summary>
     /// Вывод кадров на устройство; null, пока устройство не подключено.
     /// </summary>
@@ -64,11 +59,6 @@ public sealed class ManagedDevice
     /// </summary>
     public DeviceCapabilities? Capabilities => Device?.Capabilities;
 
-    /// <summary>
-    /// Пространство устройства по его возможностям; пока устройство не подключено и возможности неизвестны, оно — одна точка.
-    /// </summary>
-    public DeviceGeometry Geometry => Capabilities is { } capabilities ? DeviceGeometry.For(Id, capabilities) : DeviceGeometry.Single(Id);
-
     public DeviceStatus Status
     {
         get
@@ -82,16 +72,6 @@ public sealed class ManagedDevice
             return Output.Diagnostics.IsFailing ? DeviceStatus.Failing : DeviceStatus.Connected;
         }
     }
-
-    /// <summary>
-    /// Пояснение к состоянию: чего не хватает устройству или почему не дошла команда; null, если всё в порядке.
-    /// </summary>
-    public string? StatusText => Status switch
-    {
-        DeviceStatus.NeedsSetup => Output?.Device.StatusText,
-        DeviceStatus.Failing => Output?.Diagnostics.LastError,
-        _ => null
-    };
 
     /// <summary>
     /// Подключает найденное устройство: запоминает, как оно называется и где находится, и открывает вывод кадров.

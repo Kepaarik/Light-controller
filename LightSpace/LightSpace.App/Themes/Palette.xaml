@@ -28,9 +28,6 @@
     <SolidColorBrush x:Key="DangerBrush" Color="#E8505B"/>
     <!-- Затемнение окна под модальной карточкой -->
     <SolidColorBrush x:Key="OverlayBrush" Color="#990A0A0B"/>
-    <!-- Надписи на клавишах, закрашенных живыми цветами: зависят от яркости цвета клавиши -->
-    <SolidColorBrush x:Key="KeyLabelOnBrightBrush" Color="#D9000000"/>
-    <SolidColorBrush x:Key="KeyLabelOnDarkBrush" Color="#E6FFFFFF"/>
 
     <!-- Карточка: сплошная, чуть светлее фона окна, с тонкой рамкой -->
     <SolidColorBrush x:Key="CardBrush" Color="#19191B"/>

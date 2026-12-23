@@ -188,7 +188,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         set
         {
             // Сегменты сбрасывают выбор в null, когда пересобираются
-            if (_lighting == null || value == null || !value.IsAvailable || value == SelectedContentKind)
+            if (_lighting == null || value == null || value == SelectedContentKind)
                 return;
 
             _viewedKind = value;
@@ -754,9 +754,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         var seconds = (now - _lastTick).TotalSeconds;
         _lastTick = now;
 
-        // Превью редакторов считаются, только пока их видно
-        if (_isPreviewShown)
-            AdvancePreview(seconds);
+        // Превью музыки считается, только пока его видно
+        if (_isPreviewShown && IsMusicContent)
+            MusicEditor.Advance(seconds);
 
         var live = _loop.LiveColors;
 
@@ -769,16 +769,5 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
             device.IsBuiltinPlaying = colors?.IsBuiltin == true;
             device.RefreshStatus();
         }
-    }
-
-    /// <summary>
-    /// Следующий кадр превью во вкладке, которая открыта.
-    /// </summary>
-    private void AdvancePreview(double seconds)
-    {
-        if (IsMusicContent)
-            MusicEditor.Advance(seconds);
-        else if (IsEffectContent)
-            Editor.Advance(seconds);
     }
 }

@@ -56,18 +56,6 @@ public sealed class DotaGsiListener : IDisposable
     public static string AddressOf(int port) => $"http://127.0.0.1:{port}/";
 
     /// <summary>
-    /// Приёмник запущен и ждёт игру.
-    /// </summary>
-    public bool IsListening
-    {
-        get
-        {
-            lock (_lock)
-                return _listener != null;
-        }
-    }
-
-    /// <summary>
     /// Почему приёмник не запустился; null — ошибок нет.
     /// </summary>
     public string? Error { get; private set; }

@@ -34,25 +34,6 @@ public class FakeLed : LedDevice
 }
 
 /// <summary>
-/// Клавиатура для тестов: две клавиши с подсветкой.
-/// </summary>
-public sealed class FakeKeyboard : FakeLed, IKeyboardDevice
-{
-    public FakeKeyboard(string id) : base(id, "Клавиатура")
-    {
-    }
-
-    public int LedCount => Keys.Count;
-
-    public IReadOnlyList<KeyboardKey> Keys { get; } = new[] { new KeyboardKey(0, "Q", 0, 0), new KeyboardKey(1, "W", 1, 0) };
-
-    public Task SetLedColorsAsync(IReadOnlyList<RgbColor> colors, int brightness, CancellationToken ct = default)
-    {
-        return Task.CompletedTask;
-    }
-}
-
-/// <summary>
 /// Адресная лента для тестов: её можно повесить за монитор.
 /// </summary>
 public sealed class FakeStrip : FakeLed, IAddressableLedDevice

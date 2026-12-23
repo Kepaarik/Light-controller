@@ -47,11 +47,10 @@ public abstract class LedDevice : IDisposable
     public virtual bool CanSkipSameFrames => true;
 
     /// <summary>
-    /// Что устройство умеет: адресное ли оно, сколько у него светодиодов, как часто принимает кадры, есть ли раскладка клавиш.
+    /// Что устройство умеет: адресное ли оно, сколько у него светодиодов, есть ли раскладка клавиш.
     /// </summary>
     public DeviceCapabilities Capabilities => new(
         this is IAddressableLedDevice strip ? strip.LedCount : 0,
-        MinFrameInterval,
         this is IKeyboardDevice keyboard ? keyboard.Keys : Array.Empty<KeyboardKey>());
 
     public abstract Task SetPowerAsync(bool isOn, CancellationToken ct = default);

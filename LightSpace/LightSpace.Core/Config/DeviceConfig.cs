@@ -19,11 +19,6 @@ public sealed class DeviceConfig
     public string? CustomName { get; set; }
 
     /// <summary>
-    /// Значок устройства в левом меню, выбранный пользователем (символ Segoe Fluent Icons). null — значок по типу устройства.
-    /// </summary>
-    public string? Icon { get; set; }
-
-    /// <summary>
     /// Подсветка устройства включена. Выключенное устройство не светится, остальные играют как играли.
     /// </summary>
     public bool IsOn { get; set; } = true;

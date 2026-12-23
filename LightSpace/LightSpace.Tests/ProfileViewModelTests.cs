@@ -6,7 +6,7 @@ using LightSpace.Engine.Effects;
 namespace LightSpace.Tests;
 
 /// <summary>
-/// Профиль в разделе «Профили»: что он включает на каждом устройстве, правка названия, яркости и состава.
+/// Пресет на главном экране и в меню трея: что он включает на каждом устройстве и правка названия.
 /// </summary>
 public sealed class ProfileViewModelTests
 {
@@ -67,49 +67,18 @@ public sealed class ProfileViewModelTests
     [Fact]
     public void ForgottenDeviceIsShownAsForgotten()
     {
-        var row = new ProfileDeviceViewModel(DeviceLightingConfig.For("a", new ContentConfig(), 50), null, () => { }, _ => { });
+        var row = new ProfileDeviceViewModel(DeviceLightingConfig.For("a", new ContentConfig(), 50), null);
 
         Assert.Equal("Забытое устройство", row.Name);
-        Assert.False(row.IsKnown);
-        Assert.Equal(DeviceIcons.Strip, row.Icon);
     }
 
     [Fact]
-    public void KnownDeviceShowsItsNameAndChosenIcon()
+    public void KnownDeviceShowsItsCustomName()
     {
-        var device = new ManagedDevice(new DeviceConfig { Id = "a", Name = "ELK-BLE", CustomName = "Стол", Icon = DeviceIcons.All[4] });
-        var row = new ProfileDeviceViewModel(DeviceLightingConfig.For("a", new ContentConfig(), 50), device, () => { }, _ => { });
+        var device = new ManagedDevice(new DeviceConfig { Id = "a", Name = "ELK-BLE", CustomName = "Стол" });
+        var row = new ProfileDeviceViewModel(DeviceLightingConfig.For("a", new ContentConfig(), 50), device);
 
         Assert.Equal("Стол", row.Name);
-        Assert.True(row.IsKnown);
-        Assert.Equal(DeviceIcons.All[4], row.Icon);
-    }
-
-    [Fact]
-    public void ConnectedKeyboardWithoutChosenIconGetsKeyboardIcon()
-    {
-        var device = ConnectedDevice(new FakeKeyboard("a"));
-        var row = new ProfileDeviceViewModel(DeviceLightingConfig.For("a", new ContentConfig(), 50), device, () => { }, _ => { });
-
-        Assert.Equal(DeviceIcons.Keyboard, row.Icon);
-
-        device.Disconnect();
-    }
-
-    [Fact]
-    public void BrightnessIsClampedAndReportedOncePerChange()
-    {
-        var changes = 0;
-        var lighting = DeviceLightingConfig.For("a", new ContentConfig(), 50);
-        var row = new ProfileDeviceViewModel(lighting, null, () => changes++, _ => { });
-
-        row.Brightness = 150;
-        row.Brightness = 100;
-        row.Brightness = -5;
-        row.Brightness = 42.4;
-
-        Assert.Equal(42, lighting.Brightness);
-        Assert.Equal(3, changes);
     }
 
     [Fact]
@@ -119,7 +88,6 @@ public sealed class ProfileViewModelTests
         var option = new ProfileOption(profile, id => Device(id), () => { });
 
         Assert.Equal(2, option.Devices.Count);
-        Assert.Equal("Устройств: 2", option.DevicesText);
         Assert.Equal(
             $"Лента a: Эффект · {EffectLibrary.Solid.Title}, 30 %{Environment.NewLine}Лента b: Эффект · {EffectLibrary.Solid.Title}, 80 %",
             option.SummaryText);
@@ -130,42 +98,7 @@ public sealed class ProfileViewModelTests
     {
         var option = new ProfileOption(Profile(), _ => null, () => { });
 
-        Assert.Equal("Устройств: 0", option.DevicesText);
         Assert.Equal("В пресете нет устройств", option.SummaryText);
-    }
-
-    [Fact]
-    public void RemovedDeviceLeavesProfile()
-    {
-        var changes = 0;
-        var profile = Profile(("a", 30), ("b", 80));
-        var option = new ProfileOption(profile, id => Device(id), () => changes++);
-        var changed = new List<string?>();
-
-        option.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-        option.Devices[0].RemoveCommand.Execute(null);
-
-        Assert.Equal("b", Assert.Single(profile.DeviceLighting).DeviceId);
-        Assert.Single(option.Devices);
-        Assert.Equal("Устройств: 1", option.DevicesText);
-        Assert.Contains(nameof(ProfileOption.DevicesText), changed);
-        Assert.Contains(nameof(ProfileOption.SummaryText), changed);
-        Assert.Equal(1, changes);
-    }
-
-    [Fact]
-    public void BrightnessChangeUpdatesSummary()
-    {
-        var changes = 0;
-        var option = new ProfileOption(Profile(("a", 30)), id => Device(id), () => changes++);
-        var changed = new List<string?>();
-
-        option.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-        option.Devices[0].Brightness = 60;
-
-        Assert.Contains("60 %", option.SummaryText);
-        Assert.Contains(nameof(ProfileOption.SummaryText), changed);
-        Assert.Equal(1, changes);
     }
 
     [Fact]
@@ -213,22 +146,6 @@ public sealed class ProfileViewModelTests
 
         Assert.Equal("Лента b", row.Name);
         Assert.Equal("Музыка", row.ContentText);
-        Assert.Equal("Устройств: 1", option.DevicesText);
-    }
-
-    [Fact]
-    public void IconsToChooseFromAreDistinctFluentGlyphs()
-    {
-        Assert.Contains(DeviceIcons.Strip, DeviceIcons.All);
-        Assert.Contains(DeviceIcons.Keyboard, DeviceIcons.All);
-        Assert.Equal(DeviceIcons.All.Count, DeviceIcons.All.Distinct().Count());
-
-        // Каждый значок — один символ из области Segoe Fluent Icons (Private Use Area)
-        Assert.All(DeviceIcons.All, icon =>
-        {
-            Assert.Single(icon);
-            Assert.InRange(icon[0], '', '');
-        });
     }
 
     private static ProfileConfig Profile(params (string Id, int Brightness)[] devices)

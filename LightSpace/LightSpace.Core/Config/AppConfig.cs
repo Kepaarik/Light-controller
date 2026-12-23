@@ -26,11 +26,6 @@ public sealed class AppConfig
     public bool StartWithWindows { get; set; }
 
     /// <summary>
-    /// Тонировка и прозрачность стекла окна.
-    /// </summary>
-    public GlassConfig Glass { get; set; } = new();
-
-    /// <summary>
     /// Устройства, которые уже находились хотя бы раз, в порядке их появления.
     /// </summary>
     public List<DeviceConfig> Devices { get; set; } = new();
@@ -78,15 +73,6 @@ public sealed class AppConfig
     }
 
     /// <summary>
-    /// Записывает в профиль то, что сейчас играет на устройствах, вместо сохранённого раньше. Сцену профиля это
-    /// не трогает: её собирают в самом профиле.
-    /// </summary>
-    public void UpdateProfile(ProfileConfig profile)
-    {
-        profile.DeviceLighting = CurrentLighting();
-    }
-
-    /// <summary>
     /// Записывает в пресет то, что сейчас играет на устройствах deviceIds; остальные устройства из пресета уходят.
     /// </summary>
     public void UpdateProfile(ProfileConfig profile, IReadOnlyCollection<string> deviceIds)
@@ -122,10 +108,6 @@ public sealed class AppConfig
     /// </summary>
     public void Normalize()
     {
-        // Пустой раздел стекла в файле дал бы null вместо настроек по умолчанию
-        Glass ??= new GlassConfig();
-        Glass.Normalize();
-
         // Устройство без идентификатора не узнать при поиске, а повторы одного устройства путали бы его настройки
         Devices = (Devices ?? new List<DeviceConfig>())
             .Where(d => !string.IsNullOrWhiteSpace(d?.Id))

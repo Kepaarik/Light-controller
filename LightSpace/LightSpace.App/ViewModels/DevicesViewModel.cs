@@ -5,16 +5,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LightSpace.App.Services;
 using LightSpace.Engine;
-using LightSpace.Engine.Frames;
 
 namespace LightSpace.App.ViewModels;
 
 /// <summary>
-/// Вкладка «Устройства»: поиск, список известных устройств и панель выбранного.
+/// Известные устройства: поиск, сводка связи для меню трея и переподключение пропавших.
 /// </summary>
 public sealed partial class DevicesViewModel : ObservableObject
 {
-    // Как часто обновляются состояние связи и диагностика устройств
+    // Как часто обновляется состояние связи устройств
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(500);
 
     // Паузы между попытками переподключить пропавшие устройства: чем дольше их нет, тем реже поиск
@@ -28,7 +27,6 @@ public sealed partial class DevicesViewModel : ObservableObject
     };
 
     private readonly DeviceManager _manager;
-    private readonly FrameLoop _frameLoop;
     private readonly Action _settingsChanged;
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _reconnectTimer;
@@ -36,26 +34,16 @@ public sealed partial class DevicesViewModel : ObservableObject
     // Сколько попыток переподключения подряд не вернули все устройства
     private int _reconnectAttempt;
 
-    // Открывает страницу подсветки устройства по его Id
-    private readonly Action<string> _openLighting;
-
-    private DeviceItemViewModel? _selectedItem;
-
-    [ObservableProperty]
-    private string _searchProblems = "";
-
-    public DevicesViewModel(DeviceManager manager, FrameLoop frameLoop, Action settingsChanged, Action<string> openLighting)
+    public DevicesViewModel(DeviceManager manager, Action settingsChanged)
     {
-        _openLighting = openLighting;
         _manager = manager;
-        _frameLoop = frameLoop;
         _settingsChanged = settingsChanged;
 
         _manager.DevicesChanged += (_, _) => Sync();
         Sync();
 
         _refreshTimer = new DispatcherTimer { Interval = RefreshInterval };
-        _refreshTimer.Tick += (_, _) => RefreshItems();
+        _refreshTimer.Tick += (_, _) => RefreshConnection();
         _refreshTimer.Start();
 
         _reconnectTimer = new DispatcherTimer { Interval = ReconnectDelays[0] };
@@ -93,33 +81,7 @@ public sealed partial class DevicesViewModel : ObservableObject
 
     public ObservableCollection<DeviceItemViewModel> Items { get; } = new();
 
-    public DeviceItemViewModel? SelectedItem
-    {
-        get => _selectedItem;
-        set
-        {
-            if (SetProperty(ref _selectedItem, value))
-                OnPropertyChanged(nameof(HasSelection));
-        }
-    }
-
-    public bool HasSelection => _selectedItem != null;
-
-    public bool HasDevices => Items.Count > 0;
-
     public bool IsSearching => _manager.IsSearching;
-
-    /// <summary>
-    /// Заголовок пустого состояния: идёт поиск или устройств нет.
-    /// </summary>
-    public string EmptyTitle => IsSearching ? "Идёт поиск…" : "Устройства не найдены";
-
-    /// <summary>
-    /// Время расчёта кадра для всех устройств: последнего и в среднем.
-    /// </summary>
-    public string FrameTimeText => _frameLoop.Timing is { Frames: > 0 } timing
-        ? $"{timing.Last.TotalMilliseconds:0.00} мс, в среднем {timing.Average.TotalMilliseconds:0.00} мс"
-        : "Ещё не считался";
 
     /// <summary>
     /// Ищет устройства всеми способами подключения; найденные сразу начинают показывать текущий эффект.
@@ -130,24 +92,8 @@ public sealed partial class DevicesViewModel : ObservableObject
         if (_manager.IsSearching)
             return;
 
-        SearchProblems = "";
-
-        var errors = await _manager.DiscoverAsync();
-
-        SearchProblems = errors.Count == 0 ? "" : $"Не все способы поиска сработали: {string.Join("; ", errors)}";
+        await _manager.DiscoverAsync();
         _settingsChanged();
-
-        SelectedItem ??= Items.FirstOrDefault(i => i.IsConnected) ?? Items.FirstOrDefault();
-    }
-
-    /// <summary>
-    /// Открывает страницу устройства, где выбирается, что на нём играет.
-    /// </summary>
-    [RelayCommand]
-    private void OpenLighting(DeviceItemViewModel? item)
-    {
-        if (item != null)
-            _openLighting(item.Device.Id);
     }
 
     /// <summary>
@@ -171,7 +117,7 @@ public sealed partial class DevicesViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Приводит список к составу устройств менеджера, сохраняя порядок и выбранное устройство.
+    /// Приводит список к составу устройств менеджера, сохраняя порядок.
     /// </summary>
     private void Sync()
     {
@@ -186,22 +132,13 @@ public sealed partial class DevicesViewModel : ObservableObject
                 Items.Insert(i, new DeviceItemViewModel(device, _manager, _settingsChanged));
         }
 
-        if (_selectedItem != null && !Items.Contains(_selectedItem))
-            SelectedItem = Items.FirstOrDefault();
+        RefreshConnection();
 
-        RefreshItems();
-
-        OnPropertyChanged(nameof(HasDevices));
         OnPropertyChanged(nameof(IsSearching));
-        OnPropertyChanged(nameof(EmptyTitle));
     }
 
-    private void RefreshItems()
+    private void RefreshConnection()
     {
-        foreach (var item in Items)
-            item.Refresh();
-
-        OnPropertyChanged(nameof(FrameTimeText));
         OnPropertyChanged(nameof(ProblemCount));
         OnPropertyChanged(nameof(ConnectionText));
         OnPropertyChanged(nameof(ProblemText));

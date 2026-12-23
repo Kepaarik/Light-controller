@@ -21,15 +21,13 @@ public enum AppPage
 }
 
 /// <summary>
-/// Найденное устройство в левом меню окна: открывает выбор его эффекта. Рядом со значком — живой цвет устройства.
+/// Найденное устройство в левом меню окна: открывает выбор его эффекта.
 /// </summary>
 public sealed record DeviceNavOption(LiveDeviceViewModel Device)
 {
     public string Id => Device.Id;
 
     public string Title => Device.Name;
-
-    public string Icon => Device.Icon;
 
     public override string ToString() => Title;
 }

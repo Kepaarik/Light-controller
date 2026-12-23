@@ -74,7 +74,7 @@ public sealed class ProfileTests
         config.EnsureDeviceLighting("a").Brightness = 40;
         config.EnsureDeviceLighting("b").Content.EffectId = "rainbow";
 
-        config.UpdateProfile(profile);
+        config.UpdateProfile(profile, new[] { "a", "b" });
 
         Assert.Equal(2, profile.DeviceLighting.Count);
         Assert.Equal(40, profile.DeviceLighting.Single(l => l.DeviceId == "a").Brightness);
@@ -87,7 +87,7 @@ public sealed class ProfileTests
         var config = ConfigWithDevices("a");
         var profile = config.SaveProfile("Вечер");
 
-        config.UpdateProfile(profile);
+        config.UpdateProfile(profile, new[] { "a", "b" });
         config.EnsureDeviceLighting("a").Brightness = 5;
         config.EnsureDeviceLighting("a").Content.EffectId = "rainbow";
 
@@ -102,7 +102,7 @@ public sealed class ProfileTests
         var profile = config.SaveProfile("Вечер");
         var id = profile.Id;
 
-        config.UpdateProfile(profile);
+        config.UpdateProfile(profile, new[] { "a", "b" });
 
         Assert.Equal(id, profile.Id);
         Assert.Equal("Вечер", profile.Name);
@@ -118,13 +118,13 @@ public sealed class ProfileTests
         config.Devices.RemoveAll(d => d.Id == "b");
         config.RemoveDeviceLighting("b");
 
-        config.UpdateProfile(profile);
+        config.UpdateProfile(profile, new[] { "a", "b" });
 
         Assert.Equal("a", Assert.Single(profile.DeviceLighting).DeviceId);
     }
 
     [Fact]
-    public void CustomNameAndIconSurviveLoading()
+    public void CustomNameSurvivesLoading()
     {
         var config = ConfigStore.Parse("""
             {
@@ -137,9 +137,7 @@ public sealed class ProfileTests
         var plain = config.Devices.Single(d => d.Id == "b");
 
         Assert.Equal("Стол", named.CustomName);
-        Assert.Equal("", named.Icon);
         Assert.Null(plain.CustomName);
-        Assert.Null(plain.Icon);
     }
 
     [Fact]

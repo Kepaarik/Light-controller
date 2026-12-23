@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using LightSpace.Core.Config;
 using LightSpace.Devices;
 using LightSpace.Engine;
@@ -10,26 +8,19 @@ namespace LightSpace.App.ViewModels;
 /// <summary>
 /// Устройство в профиле: что профиль включает на нём и с какой яркостью.
 /// </summary>
-public sealed partial class ProfileDeviceViewModel : ObservableObject
+public sealed class ProfileDeviceViewModel
 {
     private readonly ManagedDevice? _device;
-    private readonly Action _changed;
-    private readonly Action<ProfileDeviceViewModel> _remove;
 
     /// <summary>
     /// device — устройство из списка известных; null, если его с тех пор забыли.
-    /// changed вызывается после каждой правки, remove — по просьбе убрать устройство из профиля.
     /// </summary>
-    public ProfileDeviceViewModel(DeviceLightingConfig lighting, ManagedDevice? device, Action changed, Action<ProfileDeviceViewModel> remove)
+    public ProfileDeviceViewModel(DeviceLightingConfig lighting, ManagedDevice? device)
     {
         Lighting = lighting;
         _device = device;
-        _changed = changed;
-        _remove = remove;
 
         Name = device?.Name ?? "Забытое устройство";
-        Icon = device?.Settings.Icon ?? (device?.Capabilities?.IsKeyboard == true ? DeviceIcons.Keyboard : DeviceIcons.Strip);
-        IsKnown = device != null;
     }
 
     /// <summary>
@@ -39,50 +30,10 @@ public sealed partial class ProfileDeviceViewModel : ObservableObject
 
     public string Name { get; }
 
-    public string Icon { get; }
-
-    /// <summary>
-    /// Устройство есть среди известных; забытому профиль ничего не включит.
-    /// </summary>
-    public bool IsKnown { get; }
-
     /// <summary>
     /// Что профиль включает на устройстве, например «Эффект · Радуга» или «Музыка».
     /// </summary>
     public string ContentText => DescribeContent(Lighting.Content, Lighting.DeviceId, _device);
-
-    /// <summary>
-    /// Содержимое устройства в профиле поменяли: описание показывает новое.
-    /// </summary>
-    public void RefreshContent()
-    {
-        OnPropertyChanged(nameof(ContentText));
-    }
-
-    /// <summary>
-    /// Яркость устройства в профиле, 0–100 %.
-    /// </summary>
-    public double Brightness
-    {
-        get => Lighting.Brightness;
-        set
-        {
-            var brightness = (int)Math.Round(Math.Clamp(value, 0, 100));
-
-            if (brightness == Lighting.Brightness)
-                return;
-
-            Lighting.Brightness = brightness;
-            OnPropertyChanged();
-            _changed();
-        }
-    }
-
-    [RelayCommand]
-    private void Remove()
-    {
-        _remove(this);
-    }
 
     /// <summary>
     /// Короткое описание содержимого для списка устройств профиля.

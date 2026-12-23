@@ -53,7 +53,7 @@ public sealed partial class MainViewModel : ObservableObject
             Profiles.Add(NewProfileOption(profile));
 
         _frameLoop = new FrameLoop(FrameSnapshot.Build(config, _deviceManager.Devices), _sources);
-        Devices = new DevicesViewModel(_deviceManager, _frameLoop, Settings.ScheduleSave, OpenDevice);
+        Devices = new DevicesViewModel(_deviceManager, Settings.ScheduleSave);
         Lighting = new DeviceLightingViewModel(config, _deviceManager, _frameLoop, _sources, OnLightingEdited);
         Monitors = new MonitorsViewModel(config, _deviceManager, OnMonitorsChanged, ForgetStripAsync);
         Dota = new DotaViewModel(config.Dota, _sources.Dota, Profiles, OnContentChanged, OnDotaMatchChanged);
@@ -81,7 +81,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Поверх колонок открыт раздел: поиск устройств, мониторы, профили или настройки.
+    /// Поверх колонок открыт раздел: ленты и мониторы, Dota 2 или настройки.
     /// </summary>
     public bool IsOverlayOpen => SelectedPage != AppPage.Device;
 
@@ -233,20 +233,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Профиль, открытый в разделе «Профили».
-    /// </summary>
-    [ObservableProperty]
-    private ProfileOption? _selectedProfile;
-
-    public bool HasSelectedProfile => SelectedProfile != null;
-
-    partial void OnSelectedProfileChanged(ProfileOption? value)
-    {
-        OnPropertyChanged(nameof(HasSelectedProfile));
-    }
-
-    /// <summary>
-    /// Сохраняет то, что сейчас играет на устройствах, новым профилем и открывает его.
+    /// Сохраняет то, что сейчас играет на устройствах, новым профилем.
     /// </summary>
     [RelayCommand]
     private void NewProfile()
@@ -265,30 +252,7 @@ public sealed partial class MainViewModel : ObservableObject
         Profiles.Add(profile);
         OnPropertyChanged(nameof(HasProfiles));
         SetActiveProfile(profile);
-        SelectedProfile = profile;
 
-        Settings.ScheduleSave();
-    }
-
-    /// <summary>
-    /// Записывает в профиль то, что сейчас играет на устройствах, вместо сохранённого раньше.
-    /// </summary>
-    [RelayCommand]
-    private async Task UpdateProfileAsync(ProfileOption? profile)
-    {
-        if (profile == null)
-            return;
-
-        var confirmed = await Dialogs.ConfirmAsync($"Перезаписать пресет «{profile.Name}»?",
-            "В пресет попадёт то, что сейчас играет на каждом устройстве, и его яркость. Сохранённое раньше пропадёт.",
-            "Перезаписать");
-
-        if (!confirmed)
-            return;
-
-        _config.UpdateProfile(profile.Settings);
-        profile.Reload();
-        SetActiveProfile(profile);
         Settings.ScheduleSave();
     }
 
@@ -438,7 +402,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Профиль поправили в разделе «Профили»: то, что играет, он больше не повторяет, пока его не применят снова.
+    /// Название пресета поправили: то, что играет, он больше не повторяет, пока его не применят снова.
     /// </summary>
     private void OnProfileEdited()
     {
@@ -474,9 +438,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (EditedPreset == profile)
             StopPresetEdit();
 
-        if (SelectedProfile == profile)
-            SelectedProfile = Profiles.FirstOrDefault();
-
         OnPropertyChanged(nameof(HasProfiles));
         Settings.ScheduleSave();
     }
@@ -497,7 +458,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Поиск устройств прямо с главной страницы: найденные появляются в списке слева, раздел «Устройства» не открывается.
+    /// Поиск устройств: найденные появляются в списке слева.
     /// </summary>
     [RelayCommand]
     private async Task FindDevicesAsync()
@@ -602,20 +563,6 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Меняет значок устройства в левом меню.
-    /// </summary>
-    public void SetDeviceIcon(string deviceId, string icon)
-    {
-        var device = _deviceManager.Devices.FirstOrDefault(d => d.Id == deviceId);
-
-        if (device == null || device.Settings.Icon == icon)
-            return;
-
-        device.Settings.Icon = icon;
-        OnDeviceLookChanged();
-    }
-
-    /// <summary>
     /// Выключает подсветку одного устройства или включает её обратно. Профиль это не меняет: что играет, остаётся прежним.
     /// </summary>
     public void SetDeviceOn(string deviceId, bool isOn)
@@ -631,11 +578,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Название или значок устройства сменились: меню и открытая страница показывают новые, настройки сохраняются.
+    /// Название устройства сменилось: меню и открытая страница показывают новое, настройки сохраняются.
     /// </summary>
     private void OnDeviceLookChanged()
     {
-        // Открытая страница устройства показывается заново — уже с новыми названием и значком
+        // Открытая страница устройства показывается заново — уже с новым названием
         Lighting.Reload();
 
         RefreshDeviceNav();

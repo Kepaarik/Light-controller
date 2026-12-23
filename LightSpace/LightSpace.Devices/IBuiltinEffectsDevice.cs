@@ -7,8 +7,7 @@ namespace LightSpace.Devices;
 /// </summary>
 /// <param name="Id">Номер эффекта у устройства.</param>
 /// <param name="Title">Название эффекта; у вариантов одного эффекта оно общее.</param>
-/// <param name="Variant">Номер варианта с 1 среди эффектов с тем же названием; 0 — у эффекта нет вариантов.</param>
-public sealed record BuiltinEffect(int Id, string Title, int Variant = 0);
+public sealed record BuiltinEffect(int Id, string Title);
 
 /// <summary>
 /// Устройство со встроенными эффектами: они идут сами, без кадров от приложения, и работают даже при закрытом приложении,

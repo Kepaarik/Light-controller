@@ -7,7 +7,7 @@ using LightSpace.Engine;
 namespace LightSpace.App.ViewModels;
 
 /// <summary>
-/// Найденное устройство в левом меню и в шапке его страницы: название, значок, состояние связи и живые цвета,
+/// Найденное устройство в левом меню и в шапке его страницы: название, состояние связи и живые цвета,
 /// которые сейчас уходят на него.
 /// </summary>
 public sealed partial class LiveDeviceViewModel : ObservableObject
@@ -93,11 +93,6 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
     /// Адресная лента: её можно повесить за монитор.
     /// </summary>
     public bool IsStrip { get; }
-
-    /// <summary>
-    /// Значок устройства в левом меню: выбранный пользователем или по типу устройства.
-    /// </summary>
-    public string Icon => _device.Settings.Icon ?? (IsKeyboard ? DeviceIcons.Keyboard : DeviceIcons.Strip);
 
     /// <summary>
     /// Состояние связи с устройством.

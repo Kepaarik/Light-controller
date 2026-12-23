@@ -1,14 +1,13 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using LightSpace.Core.Config;
 using LightSpace.Engine.Effects;
 
 namespace LightSpace.App.ViewModels;
 
 /// <summary>
-/// Редактор содержимого-эффекта: галерея плиток с живыми превью и настройки выбранного эффекта. Правит одно содержимое —
-/// «По умолчанию» группы или содержимое сценария; все правки сразу попадают в него.
+/// Редактор содержимого-эффекта: список эффектов и настройки выбранного. Правит содержимое открытого устройства;
+/// все правки сразу попадают в него.
 /// </summary>
 public sealed partial class EffectEditorViewModel : ObservableObject
 {
@@ -25,9 +24,9 @@ public sealed partial class EffectEditorViewModel : ObservableObject
     {
         _changed = changed;
 
-        // Настройки плиток и выбранный эффект берутся у содержимого, когда его открывают
+        // Выбранный эффект берётся у содержимого, когда его открывают
         Tiles = EffectLibrary.All
-            .Select(e => new EffectTileViewModel(e, EffectValues.Empty))
+            .Select(e => new EffectTileViewModel(e))
             .ToList();
 
         _selectedTile = Tiles[0];
@@ -101,37 +100,9 @@ public sealed partial class EffectEditorViewModel : ObservableObject
             return;
         }
 
-        // Превью плиток рисуются с настройками эффектов этого содержимого
-        foreach (var tile in Tiles)
-        {
-            tile.Values = EffectValues.From(content.Effects.GetValueOrDefault(tile.Definition.Id));
-            tile.Advance(0);
-        }
-
         _selectedTile = Tiles.FirstOrDefault(t => t.Definition.Id == content.EffectId) ?? Tiles[0];
         OnPropertyChanged(nameof(SelectedTile));
         BuildParameters();
-    }
-
-    /// <summary>
-    /// Продвигает превью всех плиток на seconds секунд.
-    /// </summary>
-    public void Advance(double seconds)
-    {
-        foreach (var tile in Tiles)
-            tile.Advance(seconds);
-    }
-
-    /// <summary>
-    /// Возвращает все настройки выбранного эффекта к значениям по умолчанию.
-    /// </summary>
-    [RelayCommand]
-    private void ResetParameters()
-    {
-        foreach (var parameter in Parameters)
-            parameter.Reset();
-
-        OnParameterChanged();
     }
 
     /// <summary>
@@ -150,25 +121,14 @@ public sealed partial class EffectEditorViewModel : ObservableObject
         {
             EffectParameterViewModel item = parameter.Kind switch
             {
-                EffectParameterKind.Color => new ColorParameterViewModel(parameter, values, OnParameterChanged),
-                EffectParameterKind.Choice => new ChoiceParameterViewModel(parameter, values, OnParameterChanged),
-                EffectParameterKind.Toggle => new ToggleParameterViewModel(parameter, values, OnParameterChanged),
-                _ => new NumberParameterViewModel(parameter, values, OnParameterChanged)
+                EffectParameterKind.Color => new ColorParameterViewModel(parameter, values, _changed),
+                EffectParameterKind.Choice => new ChoiceParameterViewModel(parameter, values, _changed),
+                EffectParameterKind.Toggle => new ToggleParameterViewModel(parameter, values, _changed),
+                _ => new NumberParameterViewModel(parameter, values, _changed)
             };
 
             Parameters.Add(item);
         }
-    }
-
-    private void OnParameterChanged()
-    {
-        if (_content == null)
-            return;
-
-        // Превью плитки рисуется с теми же настройками, что и эффект на устройствах
-        _selectedTile.Values = EffectValues.From(ValuesConfigOf(_content, _selectedTile.Definition));
-
-        _changed();
     }
 
     /// <summary>

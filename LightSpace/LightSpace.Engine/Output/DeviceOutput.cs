@@ -43,11 +43,6 @@ public sealed class DeviceOutput : IDisposable
     private bool _isPendingReset;
     private bool _isEnabled;
     private long _sentFrames;
-    private long _droppedFrames;
-    private TimeSpan _lastSendDuration;
-    private DateTime? _lastSentAt;
-    private string? _lastError;
-    private DateTime? _lastErrorAt;
     private bool _isFailing;
     private DateTime? _failingSince;
 
@@ -109,7 +104,7 @@ public sealed class DeviceOutput : IDisposable
         get
         {
             lock (_sync)
-                return new OutputDiagnostics(_sentFrames, _droppedFrames, _lastSendDuration, _lastSentAt, _lastError, _lastErrorAt, _isFailing, _failingSince);
+                return new OutputDiagnostics(_sentFrames, _isFailing, _failingSince);
         }
     }
 
@@ -128,10 +123,6 @@ public sealed class DeviceOutput : IDisposable
 
             if (!_isEnabled)
                 return;
-
-            // Повтор кадра для сглаживания — не потеря: его место просто занял более свежий кадр
-            if (_pending != null && !_isPendingRepeat)
-                _droppedFrames++;
 
             _pending = frame;
             _isPendingRepeat = false;
@@ -580,25 +571,19 @@ public sealed class DeviceOutput : IDisposable
     }
 
     /// <summary>
-    /// Выполняет команду устройства и записывает в диагностику её время или ошибку. false — команда не дошла.
+    /// Выполняет команду устройства и записывает в диагностику, дошла ли она. false — команда не дошла.
     /// </summary>
     private async Task<bool> RunCommandAsync(Func<Task> command, bool isFrame, CancellationToken ct)
     {
-        var started = Stopwatch.GetTimestamp();
-
         try
         {
             await command();
-
-            var duration = Stopwatch.GetElapsedTime(started);
 
             lock (_sync)
             {
                 if (isFrame)
                     _sentFrames++;
 
-                _lastSendDuration = duration;
-                _lastSentAt = DateTime.Now;
                 _isFailing = false;
                 _failingSince = null;
             }
@@ -616,10 +601,8 @@ public sealed class DeviceOutput : IDisposable
             // Ошибка одной команды не останавливает вывод — следующий кадр попробует снова
             lock (_sync)
             {
-                _lastError = e.Message;
-                _lastErrorAt = DateTime.Now;
                 _isFailing = true;
-                _failingSince ??= _lastErrorAt;
+                _failingSince ??= DateTime.Now;
             }
 
             return false;

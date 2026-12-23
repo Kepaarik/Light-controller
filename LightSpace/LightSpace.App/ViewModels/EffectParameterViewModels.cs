@@ -1,6 +1,5 @@
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using LightSpace.Core;
 using LightSpace.Core.Config;
 using LightSpace.Engine.Effects;
@@ -48,11 +47,6 @@ public abstract class EffectParameterViewModel : ObservableObject
     public EffectValuesConfig Values { get; }
 
     public string Title => Parameter.Title;
-
-    /// <summary>
-    /// Возвращает значение по умолчанию.
-    /// </summary>
-    public abstract void Reset();
 
     public void NotifyChanged()
     {
@@ -120,55 +114,17 @@ public sealed class NumberParameterViewModel : EffectParameterViewModel
     /// Единица после значения: «{0:0} %» — «%», «{0:0.0}×» — «×».
     /// </summary>
     public string Unit => Parameter.Format[(Parameter.Format.IndexOf('}') + 1)..].Trim();
-
-    public override void Reset()
-    {
-        Values.Numbers.Remove(Parameter.Key);
-        OnPropertyChanged(nameof(Value));
-    }
 }
 
 /// <summary>
-/// Цвет: образец, по клику — круг цветов.
+/// Цвет эффекта: главный из них меняют кольцом оттенка и готовыми цветами под ним.
 /// </summary>
 public sealed class ColorParameterViewModel : EffectParameterViewModel
 {
-    /// <summary>
-    /// Готовые цвета для всех выборов цвета: в эффектах приложения и во встроенных эффектах.
-    /// </summary>
-    public static readonly IReadOnlyList<ColorPreset> AllPresets = new ColorPreset[]
-    {
-        new("Белый", new RgbColor(255, 255, 255)),
-        new("Тёплый белый", new RgbColor(255, 180, 100)),
-        new("Красный", new RgbColor(255, 0, 0)),
-        new("Оранжевый", new RgbColor(255, 90, 0)),
-        new("Жёлтый", new RgbColor(255, 200, 0)),
-        new("Лаймовый", new RgbColor(140, 255, 0)),
-        new("Зелёный", new RgbColor(0, 255, 0)),
-        new("Бирюзовый", new RgbColor(0, 255, 160)),
-        new("Голубой", new RgbColor(0, 200, 255)),
-        new("Синий", new RgbColor(0, 0, 255)),
-        new("Фиолетовый", new RgbColor(130, 0, 255)),
-        new("Пурпурный", new RgbColor(255, 0, 255)),
-        new("Розовый", new RgbColor(255, 40, 120))
-    };
-
     public ColorParameterViewModel(EffectParameter parameter, EffectValuesConfig values, Action changed)
         : base(parameter, values, changed)
     {
-        ApplyPresetCommand = new RelayCommand<ColorPreset>(preset =>
-        {
-            if (preset != null)
-                Color = preset.Color;
-        });
     }
-
-    /// <summary>
-    /// Готовые цвета: щелчок сразу ставит цвет.
-    /// </summary>
-    public IReadOnlyList<ColorPreset> Presets => AllPresets;
-
-    public IRelayCommand<ColorPreset> ApplyPresetCommand { get; }
 
     public RgbColor Color
     {
@@ -182,12 +138,6 @@ public sealed class ColorParameterViewModel : EffectParameterViewModel
             OnPropertyChanged();
             NotifyChanged();
         }
-    }
-
-    public override void Reset()
-    {
-        Values.Colors.Remove(Parameter.Key);
-        OnPropertyChanged(nameof(Color));
     }
 }
 
@@ -220,12 +170,6 @@ public sealed class ChoiceParameterViewModel : EffectParameterViewModel
             NotifyChanged();
         }
     }
-
-    public override void Reset()
-    {
-        Values.Numbers.Remove(Parameter.Key);
-        OnPropertyChanged(nameof(SelectedChoice));
-    }
 }
 
 /// <summary>
@@ -250,11 +194,5 @@ public sealed class ToggleParameterViewModel : EffectParameterViewModel
             OnPropertyChanged();
             NotifyChanged();
         }
-    }
-
-    public override void Reset()
-    {
-        Values.Numbers.Remove(Parameter.Key);
-        OnPropertyChanged(nameof(IsOn));
     }
 }

@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using LightSpace.Core;
 using LightSpace.Core.Config;
 using LightSpace.Devices;
@@ -83,8 +82,6 @@ public sealed class BuiltinDeviceViewModel : ObservableObject
             OnPropertyChanged(nameof(HasVariants));
             OnPropertyChanged(nameof(VariantCount));
             OnPropertyChanged(nameof(Variant));
-            OnPropertyChanged(nameof(Presets));
-            OnPropertyChanged(nameof(SelectedPreset));
             _changed();
         }
     }
@@ -125,24 +122,6 @@ public sealed class BuiltinDeviceViewModel : ObservableObject
             var index = Math.Clamp((int)Math.Round(value) - 1, 0, group.Variants.Count - 1);
 
             SelectedEffect = group.Variants[index];
-        }
-    }
-
-    /// <summary>
-    /// Пресеты выбранного эффекта — его варианты по номерам с 1; пусто, если вариантов нет.
-    /// </summary>
-    public IReadOnlyList<int> Presets => HasVariants ? Enumerable.Range(1, VariantCount).ToList() : Array.Empty<int>();
-
-    /// <summary>
-    /// Выбранный пресет — номер варианта с 1; null сегменты присылают при пересборке.
-    /// </summary>
-    public int? SelectedPreset
-    {
-        get => HasVariants ? (int)Variant : null;
-        set
-        {
-            if (value is { } number)
-                Variant = number;
         }
     }
 
@@ -272,21 +251,6 @@ public sealed partial class BuiltinEditorViewModel : ObservableObject
             OnPropertyChanged();
             _changed();
         }
-    }
-
-    /// <summary>
-    /// Готовые цвета: щелчок сразу ставит цвет эффекта.
-    /// </summary>
-    public IReadOnlyList<ColorPreset> ColorPresets => ColorParameterViewModel.AllPresets;
-
-    /// <summary>
-    /// Ставит готовый цвет.
-    /// </summary>
-    [RelayCommand]
-    private void ApplyColorPreset(ColorPreset? preset)
-    {
-        if (preset != null)
-            Color = preset.Color;
     }
 
     public double Speed

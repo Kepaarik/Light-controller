@@ -236,11 +236,6 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>
-    /// Папка Dota 2; пусто — игра не найдена.
-    /// </summary>
-    public string GameFolder => _config.GameFolder;
-
     public bool IsGameFound => DotaGsiConfigFile.IsGameFolder(_config.GameFolder);
 
     public string GameFolderText => IsGameFound ? _config.GameFolder : "Dota 2 не найдена";
@@ -504,7 +499,6 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SetupHint));
         OnPropertyChanged(nameof(HeroText));
         OnPropertyChanged(nameof(HasHeroText));
-        OnPropertyChanged(nameof(GameFolder));
         OnPropertyChanged(nameof(GameFolderText));
         OnPropertyChanged(nameof(IsGameFound));
         OnPropertyChanged(nameof(IsInstalled));

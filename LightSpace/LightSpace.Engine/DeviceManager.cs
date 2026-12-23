@@ -1,4 +1,3 @@
-using LightSpace.Core;
 using LightSpace.Core.Config;
 using LightSpace.Devices;
 using LightSpace.Devices.Tuya;
@@ -44,12 +43,12 @@ public sealed class DeviceManager : IDisposable
     public bool IsSearching { get; private set; }
 
     /// <summary>
-    /// Ищет устройства всеми способами подключения и подключает найденные. Возвращает ошибки способов, которые не сработали.
+    /// Ищет устройства всеми способами подключения и подключает найденные.
     /// </summary>
-    public async Task<IReadOnlyList<string>> DiscoverAsync(CancellationToken ct = default)
+    public async Task DiscoverAsync(CancellationToken ct = default)
     {
         if (IsSearching)
-            return Array.Empty<string>();
+            return;
 
         IsSearching = true;
 
@@ -61,12 +60,10 @@ public sealed class DeviceManager : IDisposable
 
         try
         {
-            var result = await _discovery.DiscoverAllAsync(ct);
+            var found = await _discovery.DiscoverAllAsync(ct);
 
-            foreach (var device in result.Devices.OrderBy(d => d.Protocol).ThenBy(d => d.Name))
+            foreach (var device in found.OrderBy(d => d.Protocol).ThenBy(d => d.Name))
                 Attach(device);
-
-            return result.Errors;
         }
         finally
         {
@@ -108,9 +105,9 @@ public sealed class DeviceManager : IDisposable
 
         try
         {
-            var result = await _discovery.DiscoverAllAsync(ct);
+            var found = await _discovery.DiscoverAllAsync(ct);
 
-            foreach (var device in result.Devices)
+            foreach (var device in found)
             {
                 var managed = _devices.FirstOrDefault(d => d.Id == device.Id);
 
@@ -228,6 +225,10 @@ public sealed class DeviceManager : IDisposable
 
         // Кадры подключённое устройство получает от потока кадров, как только окно отдаст ему новый снимок
         ApplySettings(managed);
+
+        // В окне видно только «Нужна настройка», а что именно сделать — в журнале устройства
+        if (device.StatusText is { } advice)
+            device.WriteLog($"«{managed.Name}»: {advice}");
     }
 
     /// <summary>

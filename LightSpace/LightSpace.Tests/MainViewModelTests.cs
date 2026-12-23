@@ -5,8 +5,7 @@ using LightSpace.Engine;
 namespace LightSpace.Tests;
 
 /// <summary>
-/// Модель окна: название и значок устройства, профили и их отметка, строка связи в меню трея,
-/// значок и состояние устройства в списке «Устройства».
+/// Модель окна: название и состояние устройства, пресеты и их отметка, вкладка «Экран», строка связи в меню трея.
 /// </summary>
 public sealed class MainViewModelTests
 {
@@ -51,51 +50,20 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void ChosenIconShowsInMenuAndDeviceList()
+    public void DeviceShowsConnectionStatus()
     {
         WithViewModel(vm =>
         {
-            var icon = DeviceIcons.All[5];
+            var device = vm.Lighting.Devices.Single(d => d.Id == "a");
 
-            vm.SetDeviceIcon("a", icon);
+            Assert.Equal(DeviceStatus.NotFound, device.Status);
+            Assert.Equal("Не найдено", device.StatusTitle);
 
-            Assert.Equal(icon, Settings(vm, "a").Icon);
-            Assert.Equal(icon, vm.DeviceNav.Single(d => d.Id == "a").Icon);
-            Assert.Equal(icon, vm.Devices.Items.Single(i => i.Device.Id == "a").Icon);
-            Assert.Null(Settings(vm, "b").Icon);
-        });
-    }
+            vm.Devices.Items.Single(i => i.Device.Id == "a").Device.Connect(new FakeLed("a", "ELK-BLE"), isLightingEnabled: false);
+            device.RefreshStatus();
 
-    [Fact]
-    public void DeviceWithoutChosenIconGetsIconByKind()
-    {
-        WithViewModel(vm =>
-        {
-            var strip = vm.Devices.Items.Single(i => i.Device.Id == "a");
-            var keyboard = vm.Devices.Items.Single(i => i.Device.Id == "b");
-
-            Assert.Equal(DeviceIcons.Strip, strip.Icon);
-
-            keyboard.Device.Connect(new FakeKeyboard("b"), isLightingEnabled: false);
-
-            Assert.Equal(DeviceIcons.Keyboard, keyboard.Icon);
-        });
-    }
-
-    [Fact]
-    public void DeviceListItemShowsConnectionStatus()
-    {
-        WithViewModel(vm =>
-        {
-            var item = vm.Devices.Items.Single(i => i.Device.Id == "a");
-
-            Assert.Equal(DeviceStatus.NotFound, item.Status);
-            Assert.Equal("Не найдено", item.StatusTitle);
-
-            item.Device.Connect(new FakeLed("a", "ELK-BLE"), isLightingEnabled: false);
-
-            Assert.Equal(DeviceStatus.Connected, item.Status);
-            Assert.Equal("Подключено", item.StatusTitle);
+            Assert.Equal(DeviceStatus.Connected, device.Status);
+            Assert.Equal("Подключено", device.StatusTitle);
         });
     }
 
@@ -167,7 +135,7 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void NewProfileIsOpenedAndMarkedPlaying()
+    public void NewProfileIsMarkedPlaying()
     {
         WithViewModel(vm =>
         {
@@ -176,8 +144,6 @@ public sealed class MainViewModelTests
             var first = Assert.Single(vm.Profiles);
 
             Assert.True(vm.HasProfiles);
-            Assert.Same(first, vm.SelectedProfile);
-            Assert.True(vm.HasSelectedProfile);
             Assert.True(first.IsActive);
             Assert.Equal(2, first.Devices.Count);
 
@@ -228,7 +194,7 @@ public sealed class MainViewModelTests
         WithViewModel(vm =>
         {
             vm.NewProfileCommand.Execute(null);
-            vm.Profiles[0].Devices.Single(d => d.Lighting.DeviceId == "a").Brightness = 25;
+            vm.Profiles[0].Devices.Single(d => d.Lighting.DeviceId == "a").Lighting.Brightness = 25;
 
             vm.ApplyProfileCommand.Execute(vm.Profiles[0]);
 
@@ -246,11 +212,6 @@ public sealed class MainViewModelTests
             var profile = vm.Profiles[0];
 
             profile.Name = "Ночь";
-
-            Assert.False(profile.IsActive);
-
-            vm.ApplyProfileCommand.Execute(profile);
-            profile.Devices[0].Brightness = 10;
 
             Assert.False(profile.IsActive);
         });

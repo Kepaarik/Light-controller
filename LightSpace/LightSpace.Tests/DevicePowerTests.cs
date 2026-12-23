@@ -122,7 +122,7 @@ public sealed class DevicePowerTests
     }
 
     [Fact]
-    public void SwitchedOffDeviceIsShownOffInMenuAndList()
+    public void SwitchedOffDeviceIsShownOffInList()
     {
         WithViewModel(vm =>
         {
@@ -130,22 +130,7 @@ public sealed class DevicePowerTests
 
             Assert.False(vm.DeviceNav.Single(d => d.Id == "a").Device.IsOn);
             Assert.True(vm.DeviceNav.Single(d => d.Id == "b").Device.IsOn);
-            Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").IsOn);
-        });
-    }
-
-    [Fact]
-    public void SwitchInDeviceListTurnsDeviceOff()
-    {
-        WithViewModel(vm =>
-        {
-            var item = vm.Devices.Items.Single(i => i.Device.Id == "a");
-
-            item.IsOn = false;
-
-            Assert.False(item.Device.Settings.IsOn);
-            Assert.False(item.Device.Output!.IsEnabled);
-            Assert.False(vm.DeviceNav.Single(d => d.Id == "a").Device.IsOn);
+            Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").Device.Output!.IsEnabled);
         });
     }
 
@@ -159,7 +144,7 @@ public sealed class DevicePowerTests
 
             Assert.True(vm.Profiles[0].IsActive);
 
-            vm.Devices.Items.Single(i => i.Device.Id == "a").IsOn = true;
+            vm.SetDeviceOn("a", true);
 
             Assert.True(vm.Profiles[0].IsActive);
         });
@@ -175,7 +160,7 @@ public sealed class DevicePowerTests
 
             vm.ApplyProfileCommand.Execute(vm.Profiles[0]);
 
-            Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").IsOn);
+            Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").Device.Settings.IsOn);
         });
     }
 
@@ -206,7 +191,7 @@ public sealed class DevicePowerTests
             vm.ToggleLightingCommand.Execute(null);
 
             Assert.False(vm.IsLightingOff);
-            Assert.All(vm.Devices.Items, i => Assert.True(i.IsOn));
+            Assert.All(vm.Devices.Items, i => Assert.True(i.Device.Settings.IsOn));
             Assert.All(vm.Devices.Items, i => Assert.True(i.Device.Output!.IsEnabled));
         });
     }
@@ -225,8 +210,8 @@ public sealed class DevicePowerTests
             vm.ToggleLightingCommand.Execute(null);
 
             Assert.False(vm.IsLightingOff);
-            Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").IsOn);
-            Assert.True(vm.Devices.Items.Single(i => i.Device.Id == "b").IsOn);
+            Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").Device.Settings.IsOn);
+            Assert.True(vm.Devices.Items.Single(i => i.Device.Id == "b").Device.Settings.IsOn);
         });
     }
 
@@ -237,7 +222,7 @@ public sealed class DevicePowerTests
         {
             vm.SetDeviceOn("нет-такого", false);
 
-            Assert.All(vm.Devices.Items, i => Assert.True(i.IsOn));
+            Assert.All(vm.Devices.Items, i => Assert.True(i.Device.Settings.IsOn));
         });
     }
 
@@ -260,14 +245,14 @@ public sealed class DevicePowerTests
                 Toggle(PowerSwitch(page));
                 window.UpdateLayout();
 
-                Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").IsOn);
-                Assert.True(vm.Devices.Items.Single(i => i.Device.Id == "b").IsOn);
+                Assert.False(vm.Devices.Items.Single(i => i.Device.Id == "a").Device.Settings.IsOn);
+                Assert.True(vm.Devices.Items.Single(i => i.Device.Id == "b").Device.Settings.IsOn);
                 Assert.False(PowerSwitch(page).IsChecked);
                 Assert.Equal(AppPage.Device, vm.SelectedPage);
 
                 Toggle(PowerSwitch(page));
 
-                Assert.True(vm.Devices.Items.Single(i => i.Device.Id == "a").IsOn);
+                Assert.True(vm.Devices.Items.Single(i => i.Device.Id == "a").Device.Settings.IsOn);
             }
             finally
             {

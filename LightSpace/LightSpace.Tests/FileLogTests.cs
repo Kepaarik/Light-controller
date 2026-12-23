@@ -15,7 +15,7 @@ public sealed class FileLogTests
     public void LineStartsWithDateTimeAndSource()
     {
         var before = DateTime.Now;
-        var line = new LogLine(1, DateTime.Now, 7, DeviceLog.SearchSourceId, "Поиск", "лента найдена").ToString();
+        var line = new LogLine(DateTime.Now, 7, DeviceLog.SearchSourceId, "Поиск", "лента найдена").ToString();
         var after = DateTime.Now;
 
         var time = DateTime.ParseExact(line[..23], "yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);

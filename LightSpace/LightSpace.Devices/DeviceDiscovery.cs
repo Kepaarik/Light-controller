@@ -1,3 +1,4 @@
+using LightSpace.Core;
 using LightSpace.Devices.Ble;
 using LightSpace.Devices.Govee;
 using LightSpace.Devices.MagicHome;
@@ -9,11 +10,6 @@ using LightSpace.Devices.Tuya;
 using LightSpace.Devices.Wled;
 
 namespace LightSpace.Devices;
-
-/// <summary>
-/// Итог поиска: найденные и уже открытые устройства и ошибки способов подключения, которые не сработали.
-/// </summary>
-public sealed record DiscoveryResult(IReadOnlyList<LedDevice> Devices, IReadOnlyList<string> Errors);
 
 /// <summary>
 /// Одновременно ищет ленты всеми поддерживаемыми способами подключения.
@@ -36,19 +32,20 @@ public sealed class DeviceDiscovery
         new OpenRgbDiscoverer()
     };
 
-    public async Task<DiscoveryResult> DiscoverAllAsync(CancellationToken ct)
+    /// <summary>
+    /// Найденные и уже открытые устройства; способ подключения, который не сработал, пишет ошибку в журнал.
+    /// </summary>
+    public async Task<IReadOnlyList<LedDevice>> DiscoverAllAsync(CancellationToken ct)
     {
-        var errors = new List<string>();
+        var results = await Task.WhenAll(_discoverers.Select(d => DiscoverSafeAsync(d, ct)));
 
-        var results = await Task.WhenAll(_discoverers.Select(d => DiscoverSafeAsync(d, errors, ct)));
-
-        return new DiscoveryResult(results.SelectMany(r => r).ToList(), errors);
+        return results.SelectMany(r => r).ToList();
     }
 
     /// <summary>
     /// Ошибка одного способа подключения (например, выключенный Bluetooth) не должна мешать остальным.
     /// </summary>
-    private static async Task<IReadOnlyList<LedDevice>> DiscoverSafeAsync(IDeviceDiscoverer discoverer, List<string> errors, CancellationToken ct)
+    private static async Task<IReadOnlyList<LedDevice>> DiscoverSafeAsync(IDeviceDiscoverer discoverer, CancellationToken ct)
     {
         try
         {
@@ -56,8 +53,7 @@ public sealed class DeviceDiscovery
         }
         catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            lock (errors)
-                errors.Add($"{discoverer.Protocol}: {e.Message}");
+            DeviceLog.WriteSearch($"{discoverer.Protocol}: поиск не удался: {e.Message}");
 
             return Array.Empty<LedDevice>();
         }

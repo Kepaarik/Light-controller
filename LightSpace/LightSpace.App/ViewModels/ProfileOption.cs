@@ -97,11 +97,6 @@ public sealed partial class ProfileOption : ObservableObject
     public ObservableCollection<ProfileDeviceViewModel> Devices { get; } = new();
 
     /// <summary>
-    /// Сколько устройств помнит профиль.
-    /// </summary>
-    public string DevicesText => $"Устройств: {Settings.DeviceLighting.Count}";
-
-    /// <summary>
     /// Названия устройств пресета через запятую — подпись на карточке.
     /// </summary>
     public string DeviceNamesText => Devices.Count > 0 ? string.Join(", ", Devices.Select(d => d.Name)) : "Нет устройств";
@@ -175,7 +170,7 @@ public sealed partial class ProfileOption : ObservableObject
     /// Что профиль включает на каждом устройстве, по строке на устройство — для подсказки в меню трея.
     /// </summary>
     public string SummaryText => string.Join(Environment.NewLine, Devices.Count > 0
-        ? Devices.Select(d => $"{d.Name}: {d.ContentText}, {d.Brightness:0} %")
+        ? Devices.Select(d => $"{d.Name}: {d.ContentText}, {d.Lighting.Brightness} %")
         : new[] { "В пресете нет устройств" });
 
     /// <summary>
@@ -186,31 +181,11 @@ public sealed partial class ProfileOption : ObservableObject
         Devices.Clear();
 
         foreach (var lighting in Settings.DeviceLighting)
-            Devices.Add(new ProfileDeviceViewModel(lighting, _findDevice(lighting.DeviceId), OnDeviceChanged, Remove));
+            Devices.Add(new ProfileDeviceViewModel(lighting, _findDevice(lighting.DeviceId)));
 
-        OnPropertyChanged(nameof(DevicesText));
         OnPropertyChanged(nameof(DeviceNamesText));
         OnPropertyChanged(nameof(PresetBrush));
         OnPropertyChanged(nameof(SummaryText));
-    }
-
-    private void OnDeviceChanged()
-    {
-        OnPropertyChanged(nameof(SummaryText));
-        OnPropertyChanged(nameof(PresetBrush));
-        _changed();
-    }
-
-    private void Remove(ProfileDeviceViewModel device)
-    {
-        Settings.DeviceLighting.Remove(device.Lighting);
-        Devices.Remove(device);
-
-        OnPropertyChanged(nameof(DevicesText));
-        OnPropertyChanged(nameof(DeviceNamesText));
-        OnPropertyChanged(nameof(PresetBrush));
-        OnPropertyChanged(nameof(SummaryText));
-        _changed();
     }
 
     public override string ToString() => Name;

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Media;
 using LightSpace.App;
 using LightSpace.App.Controls;
 using LightSpace.App.ViewModels;
@@ -35,9 +34,6 @@ public sealed class XamlTests
                 foreach (var page in new[] { AppPage.Monitors, AppPage.Dota, AppPage.Settings })
                 {
                     vm.SelectedPage = page;
-                    vm.Devices.SelectedItem = connected;
-                    vm.SelectedProfile = vm.Profiles[0];
-
                     ShowEverything(window);
                 }
 
@@ -157,16 +153,14 @@ public sealed class XamlTests
 
             foreach (var key in new[]
                      {
-                         "MotionFast", "MotionNormal", "MotionSlow", "RadiusTile", "RadiusFlyout", "GapTop12", "GapTop24",
-                         "GapLeft16", "GapBottom12", "GapVertical4", "GapVertical8", "GapHorizontal12", "FieldLabelMargin",
-                         "IconLabelGap", "PaddingBanner", "SliderIconMargin", "Disclosure"
+                         "MotionFast", "MotionNormal", "RadiusTile", "RadiusFlyout", "GapTop12", "GapTop24",
+                         "GapLeft16", "GapBottom12", "GapVertical8", "GapHorizontal12", "PaddingBanner", "SliderIconMargin",
+                         "Disclosure"
                      })
                 Assert.NotNull(resources[key]);
 
-            // Слой окна скруглён сильнее карточек на нём, быстрое движение короче обычного, обычное — короче медленного
-            Assert.True(((CornerRadius)resources["RadiusLayer"]).TopLeft > ((CornerRadius)resources["RadiusCard"]).TopLeft);
+            // Быстрое движение короче обычного
             Assert.True(((Duration)resources["MotionFast"]).TimeSpan < ((Duration)resources["MotionNormal"]).TimeSpan);
-            Assert.True(((Duration)resources["MotionNormal"]).TimeSpan < ((Duration)resources["MotionSlow"]).TimeSpan);
         });
     }
 

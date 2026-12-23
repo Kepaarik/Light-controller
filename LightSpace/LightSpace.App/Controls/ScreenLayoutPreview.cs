@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
-using LightSpace.Core;
 using LightSpace.Core.Config;
 using LightSpace.Engine.Sources;
 

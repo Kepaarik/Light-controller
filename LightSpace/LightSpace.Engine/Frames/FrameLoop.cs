@@ -28,9 +28,6 @@ public sealed class FrameLoop : IDisposable
     // Сколько остановка ждёт, пока досчитается последний кадр
     private static readonly TimeSpan StopTimeout = TimeSpan.FromMilliseconds(500);
 
-    // Вес нового кадра в среднем времени расчёта: среднее примерно по последним 20 кадрам
-    private const double AverageWeight = 0.05;
-
     // Чёрные кадры по числу светодиодов: их никто не меняет, поэтому на все кадры хватает одного массива
     private static readonly ConcurrentDictionary<int, RgbColor[]> DarkFrames = new();
 
@@ -41,7 +38,6 @@ public sealed class FrameLoop : IDisposable
     // Снимки заменяются целиком атомарной записью ссылки
     private FrameSnapshot _snapshot;
     private LiveColors? _liveColors;
-    private FrameTiming _timing = FrameTiming.None;
     private volatile bool _isLiveColorsWanted;
 
     /// <summary>
@@ -55,11 +51,6 @@ public sealed class FrameLoop : IDisposable
         _thread = new Thread(Run) { IsBackground = true, Name = "Light Space: кадры" };
         _thread.Start();
     }
-
-    /// <summary>
-    /// Время расчёта кадров: последнего и в среднем.
-    /// </summary>
-    public FrameTiming Timing => Volatile.Read(ref _timing);
 
     /// <summary>
     /// Последний снимок отправленных цветов; null — окну цвета сейчас не нужны или кадров ещё не было.
@@ -273,8 +264,6 @@ public sealed class FrameLoop : IDisposable
             return;
         }
 
-        var started = Stopwatch.GetTimestamp();
-
         foreach (var group in snapshot.Groups)
         {
             var playback = playbacks[group.Id];
@@ -348,21 +337,8 @@ public sealed class FrameLoop : IDisposable
             }
         }
 
-        RecordTiming(Stopwatch.GetElapsedTime(started));
-
         if (live != null)
             Volatile.Write(ref _liveColors, new LiveColors(true, live));
-    }
-
-    private void RecordTiming(TimeSpan duration)
-    {
-        var previous = _timing;
-
-        var average = previous.Frames == 0
-            ? duration
-            : previous.Average + (duration - previous.Average) * AverageWeight;
-
-        Volatile.Write(ref _timing, new FrameTiming(duration, average, previous.Frames + 1));
     }
 
     /// <summary>

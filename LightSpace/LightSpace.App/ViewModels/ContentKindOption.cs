@@ -4,28 +4,27 @@ namespace LightSpace.App.ViewModels;
 /// Тип содержимого устройства в сегментах: эффект, экран, музыка, встроенный эффект.
 /// </summary>
 /// <param name="Title">Название типа на сегменте.</param>
-/// <param name="IsAvailable">Тип уже можно выбрать; остальные показаны выключенными.</param>
-public sealed record ContentKindOption(string Title, bool IsAvailable)
+public sealed record ContentKindOption(string Title)
 {
     /// <summary>
     /// Эффект из галереи.
     /// </summary>
-    public static readonly ContentKindOption Effect = new("Эффект", true) { TabTitle = "Мои" };
+    public static readonly ContentKindOption Effect = new("Эффект") { TabTitle = "Мои" };
 
     /// <summary>
     /// Цвета краёв монитора, за которым висит лента.
     /// </summary>
-    public static readonly ContentKindOption Screen = new("Экран", true);
+    public static readonly ContentKindOption Screen = new("Экран");
 
     /// <summary>
     /// Свет, который следует за звуком компьютера или микрофона.
     /// </summary>
-    public static readonly ContentKindOption Music = new("Музыка", true);
+    public static readonly ContentKindOption Music = new("Музыка");
 
     /// <summary>
     /// Эффекты, которые устройства играют сами, без кадров от приложения.
     /// </summary>
-    public static readonly ContentKindOption Builtin = new("Встроенный", true) { TabTitle = "Контроллер" };
+    public static readonly ContentKindOption Builtin = new("Встроенный") { TabTitle = "Контроллер" };
 
     /// <summary>
     /// Название типа на вкладке эффектов устройства; если не задано — то же, что на сегменте.
@@ -37,17 +36,6 @@ public sealed record ContentKindOption(string Title, bool IsAvailable)
     }
 
     private readonly string? _tabTitle;
-
-    /// <summary>
-    /// Все типы содержимого по порядку; экран — только у ленты за монитором.
-    /// </summary>
-    public static readonly IReadOnlyList<ContentKindOption> All = new ContentKindOption[]
-    {
-        Effect,
-        Screen,
-        Music,
-        Builtin
-    };
 
     public override string ToString() => Title;
 }

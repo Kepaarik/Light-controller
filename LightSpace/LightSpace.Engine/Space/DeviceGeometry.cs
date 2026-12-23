@@ -136,13 +136,4 @@ public sealed class DeviceGeometry
 
         return new DeviceGeometry(false, 1, height, points, new EffectPixel(0.5, height / 2, 0));
     }
-
-    /// <summary>
-    /// Пространство с заданными местами светодиодов, например устройство внутри сцены. Пустой points — устройство
-    /// одного цвета, его цвет берётся в center.
-    /// </summary>
-    public static DeviceGeometry FromPoints(bool isLinear, double width, double height, IReadOnlyList<EffectPixel?> points, EffectPixel center)
-    {
-        return new DeviceGeometry(isLinear, width, height, points, center);
-    }
 }

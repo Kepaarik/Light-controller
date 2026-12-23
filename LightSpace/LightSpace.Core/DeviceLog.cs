@@ -31,8 +31,6 @@ public static class DeviceLog
         new LogSource(SearchSourceId, "Поиск")
     };
 
-    private static long _sequence;
-
     /// <summary>
     /// В журнал добавилась строка или он очищен. Вызывается из любого потока.
     /// </summary>
@@ -134,7 +132,7 @@ public static class DeviceLog
                 source.Name = name;
             }
 
-            line = new LogLine(++_sequence, DateTime.Now, Environment.CurrentManagedThreadId, source.Id, source.Name, message);
+            line = new LogLine(DateTime.Now, Environment.CurrentManagedThreadId, source.Id, source.Name, message);
 
             source.Lines.AddLast(line);
 

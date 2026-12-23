@@ -4,16 +4,6 @@ using LightSpace.Engine.Space;
 namespace LightSpace.Engine.Effects;
 
 /// <summary>
-/// Раздел галереи эффектов.
-/// </summary>
-public enum EffectCategory
-{
-    Colors,
-    Motion,
-    Nature
-}
-
-/// <summary>
 /// Точка, которую красит эффект: X и Y — её место в пространстве устройства, Seed — постоянное число светодиода
 /// для случайных эффектов, чтобы каждый светодиод мерцал по-своему, но без скачков от кадра к кадру.
 /// </summary>
@@ -27,13 +17,11 @@ public sealed class EffectDefinition
     private readonly Dictionary<string, EffectParameter> _parameters;
     private readonly Func<EffectFrame, EffectPixel, RgbColor> _render;
 
-    public EffectDefinition(string id, string title, EffectCategory category, string description,
+    public EffectDefinition(string id, string title,
         IReadOnlyList<EffectParameter> parameters, Func<EffectFrame, EffectPixel, RgbColor> render)
     {
         Id = id;
         Title = title;
-        Category = category;
-        Description = description;
         Parameters = parameters;
         _parameters = parameters.ToDictionary(p => p.Key);
         _render = render;
@@ -45,10 +33,6 @@ public sealed class EffectDefinition
     public string Id { get; }
 
     public string Title { get; }
-
-    public EffectCategory Category { get; }
-
-    public string Description { get; }
 
     public IReadOnlyList<EffectParameter> Parameters { get; }
 

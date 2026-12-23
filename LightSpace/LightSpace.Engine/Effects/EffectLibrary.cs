@@ -17,8 +17,7 @@ public static class EffectLibrary
     /// <summary>
     /// Все устройства светятся одним выбранным цветом.
     /// </summary>
-    public static EffectDefinition Solid { get; } = new("solid", "Сплошной цвет", EffectCategory.Colors,
-        "Все устройства светятся одним выбранным цветом",
+    public static EffectDefinition Solid { get; } = new("solid", "Сплошной цвет",
         new[] { ColorOf("color", "Цвет", "#FFFFFF") },
         (f, _) => f.Color("color"));
 
@@ -27,18 +26,15 @@ public static class EffectLibrary
         // Цвета
         Solid,
 
-        new EffectDefinition("rainbow", "Радуга", EffectCategory.Colors,
-            "Радуга бежит по лентам и клавиатурам",
+        new EffectDefinition("rainbow", "Радуга",
             new[] { Speed(), Scale(), Direction(), Saturation() },
             (f, p) => RgbColor.FromHsv(f.Time * 60 - f.Along(p) * 360 / f.Number("scale"), f.Number("saturation") / 100, 1)),
 
-        new EffectDefinition("color-cycle", "Смена цветов", EffectCategory.Colors,
-            "Все ленты плавно и одновременно проходят по кругу цветов",
+        new EffectDefinition("color-cycle", "Смена цветов",
             new[] { Speed(), Saturation() },
             (f, _) => RgbColor.FromHsv(f.Time * 45, f.Number("saturation") / 100, 1)),
 
-        new EffectDefinition("gradient", "Градиент", EffectCategory.Colors,
-            "Плавный переход между тремя вашими цветами, медленно плывёт",
+        new EffectDefinition("gradient", "Градиент",
             new[]
             {
                 Speed(0.5), Scale(), Direction(),
@@ -47,8 +43,7 @@ public static class EffectLibrary
             (f, p) => LoopPalette(f.Along(p) / f.Number("scale") - f.Time * 0.25,
                 f.Color("color1"), f.Color("color2"), f.Color("color3"))),
 
-        new EffectDefinition("breathing", "Дыхание", EffectCategory.Colors,
-            "Цвет медленно разгорается и гаснет",
+        new EffectDefinition("breathing", "Дыхание",
             new[] { Speed(), ColorOf("color", "Цвет", "#5B7BFF"), EffectParameter.Number("depth", "Глубина", 10, 100, 95, "{0:0} %") },
             (f, _) =>
             {
@@ -56,8 +51,7 @@ public static class EffectLibrary
                 return Dim(f.Color("color"), 1 - f.Number("depth") / 100 * (1 - breath));
             }),
 
-        new EffectDefinition("wipe", "Заливка", EffectCategory.Colors,
-            "Цвета по очереди заливают ленты от края до края",
+        new EffectDefinition("wipe", "Заливка",
             new[]
             {
                 Speed(0.5), Direction(),
@@ -75,8 +69,7 @@ public static class EffectLibrary
             }),
 
         // Движение
-        new EffectDefinition("wave", "Волна", EffectCategory.Motion,
-            "Мягкие волны света катятся в выбранную сторону",
+        new EffectDefinition("wave", "Волна",
             new[] { Speed(), Scale(), Direction(), ColorOf("color", "Цвет", "#3BE8FF"), ColorOf("background", "Фон", "#06142E") },
             (f, p) =>
             {
@@ -84,8 +77,7 @@ public static class EffectLibrary
                 return Mix(f.Color("background"), f.Color("color"), wave * wave);
             }),
 
-        new EffectDefinition("comet", "Комета", EffectCategory.Motion,
-            "Яркая голова с затухающим хвостом",
+        new EffectDefinition("comet", "Комета",
             new[]
             {
                 Speed(), Direction(), ColorOf("color", "Цвет", "#FFF3B0"),
@@ -103,8 +95,7 @@ public static class EffectLibrary
                 return Dim(color, Math.Pow(1 - behind / length, 2));
             }),
 
-        new EffectDefinition("scanner", "Сканер", EffectCategory.Motion,
-            "Огонёк бегает туда и обратно, как у машины из «Рыцаря дорог»",
+        new EffectDefinition("scanner", "Сканер",
             new[]
             {
                 Speed(), Direction(), ColorOf("color", "Цвет", "#FF2A2A"),
@@ -116,8 +107,7 @@ public static class EffectLibrary
                 return Dim(f.Color("color"), Math.Exp(-distance * distance * 2));
             }),
 
-        new EffectDefinition("chase", "Театр огней", EffectCategory.Motion,
-            "Бегущие огни, как на старой вывеске",
+        new EffectDefinition("chase", "Театр огней",
             new[]
             {
                 Speed(), Direction(), ColorOf("color", "Цвет", "#FFC46B"), ColorOf("background", "Фон", "#000000"),
@@ -125,8 +115,7 @@ public static class EffectLibrary
             },
             (f, p) => Frac(f.Along(p) * f.Number("count") - f.Time * 2) < 0.35 ? f.Color("color") : f.Color("background")),
 
-        new EffectDefinition("meteor", "Метеоритный дождь", EffectCategory.Motion,
-            "Светящиеся капли с хвостами падают сверху вниз",
+        new EffectDefinition("meteor", "Метеоритный дождь",
             new[]
             {
                 Speed(), ColorOf("color", "Цвет", "#9EE7FF"),
@@ -163,8 +152,7 @@ public static class EffectLibrary
                 return Dim(color, Math.Pow(1 - behind / tail, 2));
             }),
 
-        new EffectDefinition("ripple", "Капли", EffectCategory.Motion,
-            "Круги расходятся из случайных мест, как от капель на воде",
+        new EffectDefinition("ripple", "Капли",
             new[]
             {
                 Speed(), ColorOf("color", "Цвет", "#4FC3FF"),
@@ -198,8 +186,7 @@ public static class EffectLibrary
                 return result;
             }),
 
-        new EffectDefinition("police", "Полиция", EffectCategory.Motion,
-            "Две половины перемигиваются красным и синим",
+        new EffectDefinition("police", "Полиция",
             new[] { Speed(), Direction(), ColorOf("color1", "Цвет 1", "#FF1A1A"), ColorOf("color2", "Цвет 2", "#1A3BFF") },
             (f, p) =>
             {
@@ -212,13 +199,11 @@ public static class EffectLibrary
                 return isLit ? color : Dim(color, 0.06);
             }),
 
-        new EffectDefinition("strobe", "Стробоскоп", EffectCategory.Motion,
-            "Резкие вспышки — для вечеринки",
+        new EffectDefinition("strobe", "Стробоскоп",
             new[] { Speed(), ColorOf("color", "Цвет", "#FFFFFF"), EffectParameter.Number("duty", "Длина вспышки", 10, 90, 50, "{0:0} %") },
             (f, _) => Frac(f.Time * 4) < f.Number("duty") / 100 ? f.Color("color") : Black),
 
-        new EffectDefinition("heartbeat", "Сердцебиение", EffectCategory.Motion,
-            "Двойной удар, расходится от центра",
+        new EffectDefinition("heartbeat", "Сердцебиение",
             new[] { Speed(), ColorOf("color", "Цвет", "#FF2A4A") },
             (f, p) =>
             {
@@ -228,8 +213,7 @@ public static class EffectLibrary
                 return Dim(f.Color("color"), 0.06 + 0.94 * Math.Min(1, beat));
             }),
 
-        new EffectDefinition("plasma", "Плазма", EffectCategory.Motion,
-            "Переливы цвета, как на экране старой демо-сцены",
+        new EffectDefinition("plasma", "Плазма",
             new[] { Speed(), Scale(), Saturation() },
             (f, p) =>
             {
@@ -243,8 +227,7 @@ public static class EffectLibrary
             }),
 
         // Природа
-        new EffectDefinition("twinkle", "Звёзды", EffectCategory.Nature,
-            "Светодиоды по одному загораются и гаснут на тёмном фоне",
+        new EffectDefinition("twinkle", "Звёзды",
             new[]
             {
                 Speed(), ColorOf("color", "Звёзды", "#FFF6D8"), ColorOf("background", "Небо", "#0B0E26"),
@@ -266,8 +249,7 @@ public static class EffectLibrary
                 return Mix(f.Color("background"), color, glow);
             }),
 
-        new EffectDefinition("confetti", "Конфетти", EffectCategory.Nature,
-            "Короткие вспышки случайных цветов",
+        new EffectDefinition("confetti", "Конфетти",
             new[] { Speed(), EffectParameter.Number("density", "Сколько вспышек", 5, 60, 25, "{0:0} %"), Saturation() },
             (f, p) =>
             {
@@ -281,8 +263,7 @@ public static class EffectLibrary
                 return Dim(color, Math.Pow(1 - (local - cycle), 3));
             }),
 
-        new EffectDefinition("fire", "Огонь", EffectCategory.Nature,
-            "Языки пламени; на клавиатуре огонь поднимается снизу вверх",
+        new EffectDefinition("fire", "Огонь",
             new[]
             {
                 Speed(), Scale(),
@@ -309,8 +290,7 @@ public static class EffectLibrary
                 return HeatColor(heat, (int)f.Number("palette"));
             }),
 
-        new EffectDefinition("candle", "Свеча", EffectCategory.Nature,
-            "Тёплый неровный свет, как от живого огня",
+        new EffectDefinition("candle", "Свеча",
             new[] { Speed(), ColorOf("color", "Цвет", "#FFB04A"), EffectParameter.Number("flicker", "Мерцание", 0, 100, 45, "{0:0} %") },
             (f, p) =>
             {
@@ -318,8 +298,7 @@ public static class EffectLibrary
                 return Dim(f.Color("color"), 1 - f.Number("flicker") / 100 * (1 - noise) * 1.4);
             }),
 
-        new EffectDefinition("aurora", "Северное сияние", EffectCategory.Nature,
-            "Медленные переливающиеся полосы, зелёные и фиолетовые",
+        new EffectDefinition("aurora", "Северное сияние",
             new[]
             {
                 Speed(0.6), Scale(),
@@ -339,8 +318,7 @@ public static class EffectLibrary
                 return Dim(Palette(tint, f.Color("color1"), f.Color("color2"), f.Color("color3")), glow);
             }),
 
-        new EffectDefinition("ocean", "Океан", EffectCategory.Nature,
-            "Глубокая синева с бликами и пеной",
+        new EffectDefinition("ocean", "Океан",
             new[]
             {
                 Speed(0.7), Scale(),
@@ -354,8 +332,7 @@ public static class EffectLibrary
                 return Palette(Smooth((noise - 0.2) / 0.6), f.Color("color1"), f.Color("color2"), f.Color("color3"));
             }),
 
-        new EffectDefinition("lava", "Лава-лампа", EffectCategory.Nature,
-            "Мягкие цветные пятна медленно плавают и сливаются",
+        new EffectDefinition("lava", "Лава-лампа",
             new[]
             {
                 Speed(0.5), Scale(),
@@ -388,8 +365,7 @@ public static class EffectLibrary
                 return Mix(f.Color("background"), blob, Smooth((field - 0.5) / 0.9));
             }),
 
-        new EffectDefinition("lightning", "Гроза", EffectCategory.Nature,
-            "Тёмное небо и внезапные вспышки молний в разных местах",
+        new EffectDefinition("lightning", "Гроза",
             new[]
             {
                 Speed(), ColorOf("color", "Молния", "#CFE3FF"), ColorOf("background", "Небо", "#0B1030"),
@@ -410,8 +386,7 @@ public static class EffectLibrary
                 return Mix(sky, f.Color("color"), flash);
             }),
 
-        new EffectDefinition("sunrise", "Рассвет", EffectCategory.Nature,
-            "Свет медленно разгорается от тёмно-красного до тёплого белого — мягкое пробуждение",
+        new EffectDefinition("sunrise", "Рассвет",
             new[] { EffectParameter.Number("duration", "Длительность", 1, 30, 10, "{0:0} мин") },
             (f, p) =>
             {

@@ -13,15 +13,6 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
-    <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource FontDisplay}"/>
-        <Setter Property="FontSize" Value="{StaticResource FontSizePageTitle}"/>
-        <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-        <Setter Property="Margin" Value="{StaticResource GapBottom16}"/>
-    </Style>
-
     <!-- Крупный заголовок колонки: название приложения, название устройства -->
     <Style x:Key="DisplayTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource FontDisplay}"/>
@@ -73,15 +64,6 @@
 
     <Style x:Key="BodyStrong" TargetType="TextBlock" BasedOn="{StaticResource Body}">
         <Setter Property="FontWeight" Value="Medium"/>
-    </Style>
-
-    <!-- Заголовок раздела или панели -->
-    <Style x:Key="CardTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="{StaticResource FontSizeSubtitle}"/>
-        <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
-        <Setter Property="Margin" Value="{StaticResource GapBottom12}"/>
     </Style>
 
     <!-- Подпись над группой элементов: мелкая и приглушённая -->
