@@ -65,7 +65,7 @@
     <sys:Double x:Key="FlyoutOffsetX">-12</sys:Double>
     <sys:Double x:Key="FlyoutOffsetY">-8</sys:Double>
     <sys:Double x:Key="SubmenuOffsetY">-17</sys:Double>
-    <Thickness x:Key="SectionLabelMargin">4,24,0,8</Thickness>
+    <Thickness x:Key="SectionLabelMargin">0,24,0,8</Thickness>
 
     <!-- Шрифты -->
     <!-- Текст — Inter, заголовки — широкий Unbounded; оба шрифта лежат в приложении (Assets/Fonts) -->
@@ -119,8 +119,6 @@
     <sys:Double x:Key="DevicesColumnMinWidth">230</sys:Double>
     <sys:Double x:Key="DeviceColumnMinWidth">360</sys:Double>
     <sys:Double x:Key="EffectsColumnMinWidth">320</sys:Double>
-    <!-- Образец цвета внутри кнопки выбора цвета -->
-    <sys:Double x:Key="SwatchSmallSize">16</sys:Double>
     <sys:Double x:Key="EmptyStateMaxWidth">360</sys:Double>
 
     <!-- Обводки -->

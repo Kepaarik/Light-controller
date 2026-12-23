@@ -22,8 +22,14 @@ public partial class DevicePage : UserControl
 
     private void OnPowerClicked(object sender, RoutedEventArgs e)
     {
-        if (OpenedDevice is { } device)
-            Main?.SetDeviceOn(device.Id, PowerSwitch.IsChecked == true);
+        if (DataContext is not DeviceLightingViewModel lighting)
+            return;
+
+        // После первого же переключения список устройств пересобирается и показывает прежнее состояние — запоминаем новое
+        var isOn = PowerSwitch.IsChecked == true;
+
+        foreach (var deviceId in lighting.EditedDeviceIds)
+            Main?.SetDeviceOn(deviceId, isOn);
     }
 
     private void OnRenameClicked(object sender, RoutedEventArgs e)
@@ -75,6 +81,6 @@ public partial class DevicePage : UserControl
     {
         NameBox.Visibility = isShown ? Visibility.Visible : Visibility.Collapsed;
         TitleText.Visibility = isShown ? Visibility.Hidden : Visibility.Visible;
-        RenameButton.Visibility = isShown ? Visibility.Collapsed : Visibility.Visible;
+        RenameButton.IsEnabled = !isShown;
     }
 }

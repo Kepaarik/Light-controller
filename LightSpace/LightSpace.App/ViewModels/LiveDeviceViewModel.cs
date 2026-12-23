@@ -22,13 +22,16 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
     /// Устройство само играет встроенный эффект: его цвета приложению неизвестны.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Summary))]
     private bool _isBuiltinPlaying;
 
     /// <summary>
-    /// Что играет на устройстве и с какой яркостью, одной строкой под названием в списке устройств.
+    /// Почему в списке не видно живых цветов устройства: нет связи, выключено или играет эффект контроллера; пусто — цвета видны.
     /// </summary>
-    [ObservableProperty]
-    private string _summary = "";
+    public string Summary => _status != DeviceStatus.Connected ? StatusTitle
+        : !IsOn ? "Выключено"
+        : IsBuiltinPlaying ? "Эффект контроллера"
+        : "";
 
     /// <summary>
     /// Устройство отмечено для группового контроля: цвет, яркость и эффект открытого устройства играют и на нём.
@@ -57,7 +60,8 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
 
         KindText = capabilities switch
         {
-            null => "Не подключено",
+            null when device.Settings.Protocol.Length > 0 => device.Settings.Protocol,
+            null => "Устройство",
             { IsKeyboard: true } => "Клавиатура",
             { IsAddressable: true } => $"Лента, {capabilities.LedCount} светодиодов",
             _ => "Один цвет на всё устройство"
@@ -83,7 +87,7 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
     public bool IsOn => _device.Settings.IsOn;
 
     /// <summary>
-    /// Что это за устройство, или что оно не подключено.
+    /// Что это за устройство; у неподключённого — как оно подключается.
     /// </summary>
     public string KindText { get; }
 
@@ -135,6 +139,7 @@ public sealed partial class LiveDeviceViewModel : ObservableObject
         _status = _device.Status;
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(StatusTitle));
+        OnPropertyChanged(nameof(Summary));
     }
 
     private static RgbColor Average(IReadOnlyList<RgbColor> colors)

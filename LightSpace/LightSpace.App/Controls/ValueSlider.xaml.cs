@@ -7,7 +7,7 @@ namespace LightSpace.App.Controls;
 
 /// <summary>
 /// Ползунок с подписью и текущим значением: «Длительность перехода … 400 мс».
-/// Заливка по умолчанию акцентная, её можно заменить своей кистью (например, градиентом цвета).
+/// Заливка по умолчанию нейтральная, её можно заменить своей кистью (например, градиентом цвета).
 /// </summary>
 public partial class ValueSlider : UserControl
 {
@@ -46,7 +46,7 @@ public partial class ValueSlider : UserControl
     {
         InitializeComponent();
 
-        Inner.SetResourceReference(ForegroundProperty, "AccentBrush");
+        Inner.SetResourceReference(ForegroundProperty, "SecondaryBrush");
         SyncInner();
         UpdateValueText();
     }
@@ -106,7 +106,7 @@ public partial class ValueSlider : UserControl
     }
 
     /// <summary>
-    /// Заливка пройденной части; если не задана — акцентный цвет.
+    /// Заливка пройденной части; если не задана — нейтральный серый.
     /// </summary>
     public Brush? Fill
     {
@@ -178,7 +178,7 @@ public partial class ValueSlider : UserControl
         if (e.NewValue is Brush brush)
             slider.Inner.Foreground = brush;
         else
-            slider.Inner.SetResourceReference(ForegroundProperty, "AccentBrush");
+            slider.Inner.SetResourceReference(ForegroundProperty, "SecondaryBrush");
     }
 
     private static void OnTrackChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using LightSpace.App.ViewModels;
 
 namespace LightSpace.App.Views;
 
@@ -10,5 +11,8 @@ public partial class DotaPage : UserControl
     public DotaPage()
     {
         InitializeComponent();
+
+        // Полоски здоровья и маны движутся, только пока страница на экране
+        IsVisibleChanged += (_, _) => (DataContext as DotaViewModel)?.SetVisible(IsVisible);
     }
 }

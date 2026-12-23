@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using LightSpace.Core.Config;
 using LightSpace.Engine.Sources;
@@ -9,30 +12,45 @@ namespace LightSpace.App.Controls;
 /// <summary>
 /// Схема ленты на мониторе в его пропорциях: рамка монитора с подставкой, экран с названием, лента — сплошной линией
 /// по занятым сторонам со стрелками направления, номера сторон по порядку и метка начала ленты.
+/// Щелчок по стороне занимает или освобождает её, щелчок по кружку в углу переносит туда начало ленты.
 /// </summary>
-public sealed class ScreenLayoutPreview : FrameworkElement
+public sealed class ScreenLayoutPreview : Panel
 {
     public static readonly DependencyProperty LayoutProperty = DependencyProperty.Register(
         nameof(Layout), typeof(ScreenLayoutConfig), typeof(ScreenLayoutPreview),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnLayoutEdited));
 
     public static readonly DependencyProperty LedCountProperty = DependencyProperty.Register(
         nameof(LedCount), typeof(int), typeof(ScreenLayoutPreview),
-        new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender, OnLayoutEdited));
 
     /// <summary>
     /// Меняется при любой правке раскладки, чтобы схема перерисовалась.
     /// </summary>
     public static readonly DependencyProperty VersionProperty = DependencyProperty.Register(
         nameof(Version), typeof(int), typeof(ScreenLayoutPreview),
-        new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender, OnLayoutEdited));
+
+    /// <summary>
+    /// Занять или освободить сторону; параметр — ScreenSide.
+    /// </summary>
+    public static readonly DependencyProperty SideCommandProperty = DependencyProperty.Register(
+        nameof(SideCommand), typeof(ICommand), typeof(ScreenLayoutPreview),
+        new PropertyMetadata(null, OnCommandChanged));
+
+    /// <summary>
+    /// Начать ленту с угла; параметр — ScreenCorner. Углы, с которых начать нельзя, на схеме не видны.
+    /// </summary>
+    public static readonly DependencyProperty StartCommandProperty = DependencyProperty.Register(
+        nameof(StartCommand), typeof(ICommand), typeof(ScreenLayoutPreview),
+        new PropertyMetadata(null, OnCommandChanged));
 
     /// <summary>
     /// Отношение ширины монитора к высоте так, как он стоит на самом деле.
     /// </summary>
     public static readonly DependencyProperty AspectProperty = DependencyProperty.Register(
         nameof(Aspect), typeof(double), typeof(ScreenLayoutPreview),
-        new FrameworkPropertyMetadata(16.0 / 9, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(16.0 / 9, FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>
     /// Крупная надпись посередине экрана — название монитора.
@@ -51,14 +69,115 @@ public sealed class ScreenLayoutPreview : FrameworkElement
     // Поле вокруг монитора под номера сторон
     private const double EdgeSpace = 34;
 
-    private static readonly Brush BezelFill = Freeze(new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x14)));
-    private static readonly Pen BezelPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x5A, 0x5E, 0x6E))), 1.5));
-    private static readonly Brush ScreenFill = Freeze(new SolidColorBrush(Color.FromRgb(0x18, 0x19, 0x22)));
-    private static readonly Pen ScreenPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x2C, 0x2E, 0x3A))), 1));
-    private static readonly Brush StandFill = Freeze(new SolidColorBrush(Color.FromRgb(0x2A, 0x2C, 0x36)));
-    private static readonly Brush StripBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1C, 0xB5, 0xA5)));
+    // Насколько лента отступает от края монитора внутрь
+    private const double StripInset = 9;
+
+    // Ширина полосы вдоль стороны, по которой можно щёлкнуть, и размер кружка начала в углу
+    private const double SideButtonSize = 28;
+    private const double CornerButtonSize = 24;
+
+    private static readonly Brush BezelFill = Freeze(new SolidColorBrush(Color.FromRgb(0x0F, 0x0F, 0x10)));
+    private static readonly Pen BezelPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x5A, 0x5A, 0x60))), 1.5));
+    private static readonly Brush ScreenFill = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x15)));
+    private static readonly Pen ScreenPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2F))), 1));
+    private static readonly Brush StandFill = Freeze(new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2F)));
+    private static readonly Brush StripBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xD4, 0xD4, 0xD8)));
+    private static readonly Pen FreeSidePen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3E))), 2) { DashStyle = Freeze(new DashStyle(new double[] { 3, 3 }, 0)) });
     private static readonly Brush StartFill = Freeze(new SolidColorBrush(Color.FromRgb(0xC6, 0x9C, 0xFF)));
-    private static readonly Brush MutedText = Freeze(new SolidColorBrush(Color.FromRgb(0x8A, 0x8F, 0xA3)));
+    private static readonly Brush MutedText = Freeze(new SolidColorBrush(Color.FromRgb(0x85, 0x85, 0x8B)));
+
+    private readonly Button[] _sideButtons;
+    private readonly Button[] _cornerButtons;
+
+    public ScreenLayoutPreview()
+    {
+        _sideButtons =
+        [
+            AddButton("LayoutSideButton", ScreenSide.Left, "Левая сторона"),
+            AddButton("LayoutSideButton", ScreenSide.Top, "Верхняя сторона"),
+            AddButton("LayoutSideButton", ScreenSide.Right, "Правая сторона"),
+            AddButton("LayoutSideButton", ScreenSide.Bottom, "Нижняя сторона")
+        ];
+
+        _cornerButtons =
+        [
+            AddButton("LayoutCornerButton", ScreenCorner.TopLeft, "Начать с верхнего левого угла"),
+            AddButton("LayoutCornerButton", ScreenCorner.TopRight, "Начать с верхнего правого угла"),
+            AddButton("LayoutCornerButton", ScreenCorner.BottomRight, "Начать с нижнего правого угла"),
+            AddButton("LayoutCornerButton", ScreenCorner.BottomLeft, "Начать с нижнего левого угла")
+        ];
+
+        UpdateButtons();
+    }
+
+    public ICommand? SideCommand
+    {
+        get => (ICommand?)GetValue(SideCommandProperty);
+        set => SetValue(SideCommandProperty, value);
+    }
+
+    public ICommand? StartCommand
+    {
+        get => (ICommand?)GetValue(StartCommandProperty);
+        set => SetValue(StartCommandProperty, value);
+    }
+
+    private Button AddButton(string style, object parameter, string name)
+    {
+        var button = new Button { CommandParameter = parameter, ToolTip = name };
+
+        button.SetResourceReference(StyleProperty, style);
+        AutomationProperties.SetName(button, name);
+        Children.Add(button);
+
+        return button;
+    }
+
+    private static void OnCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var preview = (ScreenLayoutPreview)d;
+
+        foreach (var button in preview._sideButtons)
+            button.Command = preview.SideCommand;
+
+        foreach (var button in preview._cornerButtons)
+            button.Command = preview.StartCommand;
+    }
+
+    private static void OnLayoutEdited(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        ((ScreenLayoutPreview)d).UpdateButtons();
+    }
+
+    /// <summary>
+    /// Кнопки на схеме есть, только пока есть лента с раскладкой; подсказка стороны говорит, что сделает щелчок.
+    /// </summary>
+    private void UpdateButtons()
+    {
+        var visibility = Layout != null && LedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        foreach (Button button in Children)
+            button.Visibility = visibility;
+
+        foreach (var button in _sideButtons)
+        {
+            var name = AutomationProperties.GetName(button);
+
+            button.ToolTip = IsUsed((ScreenSide)button.CommandParameter) ? $"{name}: убрать ленту" : $"{name}: занять лентой";
+            AutomationProperties.SetItemStatus(button, IsUsed((ScreenSide)button.CommandParameter) ? "Занята лентой" : "Свободна");
+        }
+    }
+
+    private bool IsUsed(ScreenSide side)
+    {
+        return Layout != null && side switch
+        {
+            ScreenSide.Left => Layout.UseLeft,
+            ScreenSide.Top => Layout.UseTop,
+            ScreenSide.Right => Layout.UseRight,
+            _ => Layout.UseBottom
+        };
+    }
 
     public ScreenLayoutConfig? Layout
     {
@@ -96,26 +215,83 @@ public sealed class ScreenLayoutPreview : FrameworkElement
         set => SetValue(SubtitleProperty, value);
     }
 
-    protected override void OnRender(DrawingContext dc)
+    /// <summary>
+    /// Место монитора на схеме размера size и высота подставки под ним; null — схеме не хватает места.
+    /// </summary>
+    private (Rect Monitor, double StandHeight)? Place(Size size)
     {
         if (Aspect <= 0)
-            return;
+            return null;
 
         // Под монитором — подставка: её высота входит в высоту схемы
         const double standShare = 0.16;
-        var width = Math.Min(ActualWidth - EdgeSpace * 2, (ActualHeight - EdgeSpace * 2) / (1 + standShare) * Aspect);
+        var width = Math.Min(size.Width - EdgeSpace * 2, (size.Height - EdgeSpace * 2) / (1 + standShare) * Aspect);
 
         if (width <= 0)
-            return;
+            return null;
 
         var height = width / Aspect;
         var standHeight = height * standShare;
-        var monitor = new Rect((ActualWidth - width) / 2, (ActualHeight - height - standHeight) / 2, width, height);
+
+        return (new Rect((size.Width - width) / 2, (size.Height - height - standHeight) / 2, width, height), standHeight);
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        foreach (UIElement child in Children)
+            child.Measure(availableSize);
+
+        // Схема занимает всё место, которое ей дали
+        return new Size(0, 0);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        if (Place(finalSize) is not { } place)
+        {
+            foreach (UIElement child in Children)
+                child.Arrange(new Rect());
+
+            return finalSize;
+        }
+
+        var strip = Deflate(place.Monitor, StripInset);
+
+        // Полоса вдоль стороны не доходит до углов: там кружки начала
+        var length = new Size(Math.Max(0, strip.Width - CornerButtonSize * 1.5), Math.Max(0, strip.Height - CornerButtonSize * 1.5));
+
+        foreach (var button in _sideButtons)
+        {
+            var (from, to) = SideLine((ScreenSide)button.CommandParameter, strip);
+            var size = from.X == to.X ? new Size(SideButtonSize, length.Height) : new Size(length.Width, SideButtonSize);
+
+            button.Arrange(Around(from + (to - from) / 2, size));
+        }
+
+        Point[] corners = [strip.TopLeft, strip.TopRight, strip.BottomRight, strip.BottomLeft];
+
+        foreach (var button in _cornerButtons)
+            button.Arrange(Around(corners[(int)(ScreenCorner)button.CommandParameter], new Size(CornerButtonSize, CornerButtonSize)));
+
+        return finalSize;
+    }
+
+    private static Rect Around(Point center, Size size)
+    {
+        return new Rect(center.X - size.Width / 2, center.Y - size.Height / 2, size.Width, size.Height);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        if (Place(RenderSize) is not { } place)
+            return;
+
+        var (monitor, standHeight) = place;
 
         DrawStand(dc, monitor, standHeight);
         dc.DrawRoundedRectangle(BezelFill, BezelPen, monitor, 10, 10);
 
-        var strip = Deflate(monitor, 9);
+        var strip = Deflate(monitor, StripInset);
         var screen = Deflate(monitor, 26);
 
         dc.DrawRoundedRectangle(ScreenFill, ScreenPen, screen, 8, 8);
@@ -123,7 +299,7 @@ public sealed class ScreenLayoutPreview : FrameworkElement
         var titleSize = Math.Clamp(screen.Height / 9, 12, 22);
         var center = new Point(screen.X + screen.Width / 2, screen.Y + screen.Height / 2);
 
-        DrawText(dc, Title, center + new Vector(0, -titleSize * 0.45), titleSize, Brushes.White, FontWeights.Bold);
+        DrawText(dc, Title, center + new Vector(0, -titleSize * 0.45), titleSize, Brushes.White, FontWeights.Medium);
         DrawText(dc, Subtitle, center + new Vector(0, titleSize * 0.75), 12, MutedText, FontWeights.Normal);
 
         if (Layout == null || LedCount <= 0)
@@ -134,7 +310,7 @@ public sealed class ScreenLayoutPreview : FrameworkElement
 
     /// <summary>
     /// Лента: сплошная линия по каждой занятой стороне, стрелка направления посередине, номер стороны снаружи
-    /// и метка первого светодиода.
+    /// и метка начала ленты.
     /// </summary>
     private void DrawStrip(DrawingContext dc, Rect strip, Rect monitor)
     {
@@ -152,6 +328,14 @@ public sealed class ScreenLayoutPreview : FrameworkElement
                 sides[^1] = (led.Side, sides[^1].First, position);
             else
                 sides.Add((led.Side, position, position));
+        }
+
+        // Свободная сторона — пунктиром: её тоже можно занять
+        foreach (var side in Enum.GetValues<ScreenSide>().Where(side => !IsUsed(side)))
+        {
+            var (from, to) = SideLine(side, strip);
+
+            dc.DrawLine(FreeSidePen, from, to);
         }
 
         var stripPen = new Pen(StripBrush, 6) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
@@ -183,10 +367,12 @@ public sealed class ScreenLayoutPreview : FrameworkElement
             DrawText(dc, (i + 1).ToString(CultureInfo.InvariantCulture), NumberPlace(side, monitor), 16, StripBrush, FontWeights.Normal);
         }
 
-        // Начало ленты: метка на первом светодиоде
+        // Начало ленты: метка в углу, откуда она идёт; сдвинутое начало — на первом светодиоде
         if (sides.Count > 0)
         {
-            var start = sides[0].First;
+            var (from, to) = SideLine(sides[0].Side, strip);
+            var first = sides[0].First;
+            var start = Layout!.Offset != 0 ? first : (first - from).Length <= (first - to).Length ? from : to;
 
             dc.DrawEllipse(StartFill, new Pen(BezelFill, 2), start, 8, 8);
             dc.DrawEllipse(BezelFill, null, start, 3, 3);
@@ -265,7 +451,7 @@ public sealed class ScreenLayoutPreview : FrameworkElement
             text,
             CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight,
-            new Typeface((FontFamily)FindResource(weight == FontWeights.Bold ? "FontDisplay" : "FontText"), FontStyles.Normal, weight, FontStretches.Normal),
+            new Typeface((FontFamily)FindResource(weight == FontWeights.Medium ? "FontDisplay" : "FontText"), FontStyles.Normal, weight, FontStretches.Normal),
             size,
             brush,
             VisualTreeHelper.GetDpi(this).PixelsPerDip);

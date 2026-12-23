@@ -3,17 +3,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:LightSpace.App.Controls">
 
-    <!-- Выбор цвета в одну строку: кнопка-поле с образцом и кодом цвета открывает карточку с кругом цветов -->
+    <!-- Выбор цвета: образец-кнопка открывает карточку с кругом цветов и кодом цвета -->
     <Grid>
         <!-- Пока карточка открыта, кнопка не ловит клик: иначе он закрыл бы карточку и тут же открыл её снова -->
-        <ToggleButton x:Name="Opener" Style="{StaticResource PickerButton}"
+        <ToggleButton x:Name="Opener" Width="32" Height="32" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}" ToolTip="Выбрать цвет"
                       IsHitTestVisible="{Binding IsOpen, ElementName=Flyout, Converter={x:Static controls:InverseBooleanConverter.Instance}}">
-            <StackPanel Orientation="Horizontal">
-                <Border x:Name="Swatch" Width="{StaticResource SwatchSmallSize}" Height="{StaticResource SwatchSmallSize}"
-                        CornerRadius="{StaticResource RadiusSmall}" BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="{StaticResource StrokeThin}" VerticalAlignment="Center"/>
-                <TextBlock x:Name="HexText" VerticalAlignment="Center" Margin="{StaticResource GapLeft8}"/>
-            </StackPanel>
+            <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Root" Background="{DynamicResource ControlBrush}" CornerRadius="{StaticResource RadiusInner}" Padding="6">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SwitchOnBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SwitchOnBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </ToggleButton.Template>
+            <Border x:Name="Swatch" CornerRadius="{StaticResource RadiusSmall}"/>
         </ToggleButton>
 
         <Popup x:Name="Flyout" PlacementTarget="{Binding ElementName=Opener}" Placement="Bottom" StaysOpen="False"
@@ -21,8 +31,10 @@
                AllowsTransparency="True" PopupAnimation="Fade" Focusable="False"
                IsOpen="{Binding IsChecked, ElementName=Opener, Mode=TwoWay}">
             <Border Style="{StaticResource FlyoutCard}">
-                <controls:ColorWheel x:Name="Wheel" Width="{StaticResource ColorWheelSize}" Height="{StaticResource ColorWheelSize}"
-                                     Margin="{StaticResource Space12}"/>
+                <StackPanel Margin="{StaticResource Space12}">
+                    <controls:ColorWheel x:Name="Wheel" Width="{StaticResource ColorWheelSize}" Height="{StaticResource ColorWheelSize}"/>
+                    <TextBlock x:Name="HexText" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="{StaticResource GapTop12}"/>
+                </StackPanel>
             </Border>
         </Popup>
     </Grid>

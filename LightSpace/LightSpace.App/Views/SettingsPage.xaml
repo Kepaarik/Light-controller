@@ -5,61 +5,16 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
              xmlns:controls="clr-namespace:LightSpace.App.Controls"
-             xmlns:views="clr-namespace:LightSpace.App.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
 
-    <Grid Margin="{StaticResource LayerMargin}">
-        <Grid.ColumnDefinitions>
-            <!-- Те же колонки, что на главном экране: боковая панель везде одной ширины -->
-            <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
-            <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
-            <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
-        </Grid.ColumnDefinitions>
-
-        <!-- Боковая панель как на главном экране: название, разделы, внизу — журнал текущего сеанса -->
-        <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}"
-                DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
-            <DockPanel>
-                <views:AppNav DockPanel.Dock="Top"/>
-
-                <StackPanel DockPanel.Dock="Bottom">
-                    <Border Style="{StaticResource Divider}" Margin="{StaticResource GapBottom16}"/>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentBrush}"
-                                   Margin="{StaticResource GapRight8}"/>
-                        <TextBlock Text="Текущий сеанс" Style="{StaticResource BodyStrong}"/>
-                    </StackPanel>
-                    <TextBlock Text="Журнал действий приложения" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
-
-                <Border/>
-            </DockPanel>
-        </Border>
-
     <!-- Содержимое в карточке, как колонки главного экрана -->
-    <Border Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <!-- Заголовок страницы; справа — что журнал пишется всегда -->
-            <DockPanel>
-                <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="{DynamicResource ControlBrush}"
-                        CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self}, Converter={x:Static controls:PillRadiusConverter.Instance}, ConverterParameter={StaticResource RadiusControl}}"
-                        Padding="12,8">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center"
-                                 Margin="{StaticResource GapRight8}"/>
-                        <TextBlock Text="Запись включена" Style="{StaticResource Caption}" Foreground="{DynamicResource TextBrush}"/>
-                    </StackPanel>
-                </Border>
-                <StackPanel>
-                    <TextBlock Text="Настройки" Style="{StaticResource DisplayTitle}"/>
-                    <TextBlock Text="Программа и журнал событий" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                </StackPanel>
-            </DockPanel>
+    <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Настройки" Style="{StaticResource DisplayTitle}"/>
 
             <!-- Найдена новая версия: заметная плашка над колонками, а не только строка в «О приложении» -->
-            <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
+            <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
                     Padding="{StaticResource PaddingBanner}" Margin="{StaticResource GapTop24}"
                     Visibility="{Binding HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                 <DockPanel>
@@ -70,22 +25,17 @@
                 </DockPanel>
             </Border>
 
-            <!-- Две колонки: слева параметры программы, справа журнал; между ними тонкая линия -->
+            <!-- Две колонки: слева параметры программы, справа журнал во всю высоту; между ними тонкая линия -->
             <Grid Margin="{StaticResource GapTop24}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" MinWidth="320"/>
+                    <ColumnDefinition Width="2*" MinWidth="280"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="3*"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- Программа -->
-                <StackPanel Margin="0,0,32,0">
-                    <StackPanel Orientation="Horizontal" Margin="{StaticResource GapBottom16}">
-                        <TextBlock Text="&#xE9E9;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentBrush}"
-                                   VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                        <TextBlock Text="Программа" Style="{StaticResource SectionTitle}"/>
-                    </StackPanel>
-
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,24,0">
+                <StackPanel>
                     <!-- Подсветка -->
                     <TextBlock Text="Подсветка" Style="{StaticResource Eyebrow}"/>
                     <Border Style="{StaticResource SettingRow}" BorderThickness="0">
@@ -112,12 +62,13 @@
                         <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
                     </Border>
                 </StackPanel>
+                </ScrollViewer>
 
                 <Border Grid.Column="1" Width="{StaticResource StrokeWidth}" Background="{DynamicResource BorderBrush}"/>
 
                 <!-- Журнал для разбора неполадок: пишется всегда; вкладки приложения, поиска и каждого устройства -->
-                <DockPanel Grid.Column="2" Margin="32,0,0,0">
-                    <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom16}">
+                <DockPanel Grid.Column="2" Margin="24,0,0,0">
+                    <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE8C8;" ToolTip="Скопировать вкладку"
                                     Command="{Binding Log.CopyCommand}"/>
@@ -126,27 +77,18 @@
                             <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Очистить"
                                     Command="{Binding Log.ClearCommand}"/>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Foreground="{DynamicResource SuccessBrush}"
-                                       VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                            <TextBlock Text="Логи" Style="{StaticResource SectionTitle}"/>
-                        </StackPanel>
+                        <TextBlock Text="Логи" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
                     </DockPanel>
 
                     <ListBox DockPanel.Dock="Top" Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"
                              DisplayMemberPath="Name"/>
 
-                    <TextBlock DockPanel.Dock="Bottom" Text="Последние события снизу" Style="{StaticResource Caption}"
-                               Margin="{StaticResource GapTop8}"/>
-
                     <TextBox Text="{Binding Log.Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap"
-                             FontFamily="Consolas" Height="420" Margin="{StaticResource GapTop16}"
+                             FontFamily="Consolas" Margin="{StaticResource GapTop16}"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                              TextChanged="OnLogTextChanged"/>
                 </DockPanel>
             </Grid>
-        </StackPanel>
-    </ScrollViewer>
+        </DockPanel>
     </Border>
-    </Grid>
 </UserControl>

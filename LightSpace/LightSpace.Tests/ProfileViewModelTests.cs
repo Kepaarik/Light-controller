@@ -1,3 +1,4 @@
+using System.Windows.Media;
 using LightSpace.App.ViewModels;
 using LightSpace.Core.Config;
 using LightSpace.Engine;
@@ -91,6 +92,25 @@ public sealed class ProfileViewModelTests
         Assert.Equal(
             $"Лента a: Эффект · {EffectLibrary.Solid.Title}, 30 %{Environment.NewLine}Лента b: Эффект · {EffectLibrary.Solid.Title}, 80 %",
             option.SummaryText);
+    }
+
+    [Fact]
+    public void PresetStripShowsColorsOfEveryDevice()
+    {
+        var profile = Profile(("a", 30), ("b", 80));
+
+        profile.DeviceLighting[0].Content.Effects["solid"] = new EffectValuesConfig { Colors = { ["color"] = "#FF0000" } };
+        profile.DeviceLighting[1].Content = new ContentConfig { Kind = ContentKind.Music, Music = { Colors = MusicColors.Single, Color = "#0000FF" } };
+
+        var option = new ProfileOption(profile, id => Device(id), () => { });
+        var stops = ((LinearGradientBrush)option.PresetBrush).GradientStops;
+
+        Assert.Equal("2 устройства", option.DeviceCountText);
+
+        // Первая половина полосы — первое устройство, вторая — второе
+        Assert.All(stops.Where(s => s.Offset < 0.5), s => Assert.Equal(Colors.Red, s.Color));
+        Assert.All(stops.Where(s => s.Offset > 0.5), s => Assert.Equal(Colors.Blue, s.Color));
+        Assert.Equal(1, stops.Max(s => s.Offset));
     }
 
     [Fact]

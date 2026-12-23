@@ -59,11 +59,6 @@ public sealed partial class MonitorItemViewModel : ObservableObject
     public string TabDetails => $"{(Info.IsPrimary ? "Основной" : "Дополнительный")} · {Info.Width}×{Info.Height}";
 
     /// <summary>
-    /// Разрешение монитора.
-    /// </summary>
-    public string ResolutionText => $"{Info.Width} × {Info.Height}";
-
-    /// <summary>
     /// Вокруг монитора висит лента.
     /// </summary>
     public bool IsBound => Device.Id != null;
@@ -77,191 +72,124 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         Device = Devices[0];
     }
 
-    public bool IsStartTopLeft
-    {
-        get => Layout.StartCorner == ScreenCorner.TopLeft;
-        set => SetCorner(value, ScreenCorner.TopLeft);
-    }
-
-    public bool IsStartTopRight
-    {
-        get => Layout.StartCorner == ScreenCorner.TopRight;
-        set => SetCorner(value, ScreenCorner.TopRight);
-    }
-
-    public bool IsStartBottomLeft
-    {
-        get => Layout.StartCorner == ScreenCorner.BottomLeft;
-        set => SetCorner(value, ScreenCorner.BottomLeft);
-    }
-
-    public bool IsStartBottomRight
-    {
-        get => Layout.StartCorner == ScreenCorner.BottomRight;
-        set => SetCorner(value, ScreenCorner.BottomRight);
-    }
-
     /// <summary>
-    /// Лента идёт от начального угла по часовой стрелке.
+    /// Лента идёт от начала по часовой стрелке.
     /// </summary>
     public bool IsClockwise
     {
         get => Layout.IsClockwise;
-        set
-        {
-            if (value)
-                EditLayout(() => KeepSideCount(() => Layout.IsClockwise = true));
-        }
+        set => SetDirection(value, isClockwise: true);
     }
 
     /// <summary>
-    /// Лента идёт от начального угла против часовой стрелки.
+    /// Лента идёт от начала против часовой стрелки.
     /// </summary>
     public bool IsCounterClockwise
     {
         get => !Layout.IsClockwise;
-        set
+        set => SetDirection(value, isClockwise: false);
+    }
+
+    private void SetDirection(bool isChosen, bool isClockwise)
+    {
+        if (!isChosen || Layout.IsClockwise == isClockwise)
+            return;
+
+        EditLayout(() =>
         {
-            if (value)
-                EditLayout(() => KeepSideCount(() => Layout.IsClockwise = false));
-        }
+            Layout.IsClockwise = isClockwise;
+            MoveStartToEnd();
+        });
     }
 
     /// <summary>
-    /// Начальный угол словами.
+    /// Занята ли лентой каждая сторона. Порядок — как у углов, по часовой стрелке: сторона i лежит между углом i и углом i + 1.
     /// </summary>
-    public string CornerText => Layout.StartCorner switch
+    private bool[] UsedSides => [Layout.UseTop, Layout.UseRight, Layout.UseBottom, Layout.UseLeft];
+
+    /// <summary>
+    /// Занимает сторону монитора лентой или освобождает её.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanToggleSide))]
+    private void ToggleSide(ScreenSide side)
     {
-        ScreenCorner.TopLeft => "Верхний левый",
-        ScreenCorner.TopRight => "Верхний правый",
-        ScreenCorner.BottomRight => "Нижний правый",
-        _ => "Нижний левый"
-    };
-
-    /// <summary>
-    /// Направление ленты словами.
-    /// </summary>
-    public string DirectionText => Layout.IsClockwise ? "По часовой стрелке" : "Против часовой стрелки";
-
-    /// <summary>
-    /// Сколько сторон монитора занято лентой.
-    /// </summary>
-    public string SidesText => $"{UsedSides().Count()} / 4 стороны";
-
-    /// <summary>
-    /// Стороны в том порядке, в котором по ним идёт лента от начала: «1. Слева › 2. Сверху».
-    /// </summary>
-    public string SideOrderText
-    {
-        get
+        EditLayout(() =>
         {
-            var used = UsedSides().ToHashSet();
-            var sides = SidesFromStart().Where(used.Contains).ToList();
+            switch (side)
+            {
+                case ScreenSide.Left:
+                    Layout.UseLeft = !Layout.UseLeft;
+                    break;
+                case ScreenSide.Top:
+                    Layout.UseTop = !Layout.UseTop;
+                    break;
+                case ScreenSide.Right:
+                    Layout.UseRight = !Layout.UseRight;
+                    break;
+                default:
+                    Layout.UseBottom = !Layout.UseBottom;
+                    break;
+            }
 
-            return string.Join("  ›  ", sides.Select((side, i) => $"{i + 1}. {side}"));
-        }
-    }
-
-    public bool IsOneSide
-    {
-        get => UsedSides().Count() == 1;
-        set => SetSideCount(value, 1);
-    }
-
-    public bool IsTwoSides
-    {
-        get => UsedSides().Count() == 2;
-        set => SetSideCount(value, 2);
-    }
-
-    public bool IsThreeSides
-    {
-        get => UsedSides().Count() == 3;
-        set => SetSideCount(value, 3);
-    }
-
-    public bool IsFourSides
-    {
-        get => UsedSides().Count() == 4;
-        set => SetSideCount(value, 4);
+            MoveStartToEnd();
+        });
     }
 
     /// <summary>
-    /// Все четыре стороны в том порядке, в котором по ним пошла бы лента от начального угла в выбранном направлении.
+    /// Последнюю занятую сторону не освободить: ленте негде было бы лежать.
     /// </summary>
-    private string[] SidesFromStart()
+    private bool CanToggleSide(ScreenSide side)
     {
-        var order = Layout.IsClockwise
-            ? new[] { "Слева", "Сверху", "Справа", "Снизу" }
-            : new[] { "Слева", "Снизу", "Справа", "Сверху" };
+        // ScreenSide считается от левой стороны, а UsedSides — от верхней
+        return UsedSides.Count(isUsed => isUsed) > 1 || !UsedSides[((int)side + 3) % 4];
+    }
 
-        // Сторона, с которой лента начинается: от угла по выбранному направлению
-        var first = (Layout.StartCorner, Layout.IsClockwise) switch
+    /// <summary>
+    /// Переносит начало ленты в угол corner. Занятые стороны остаются прежними, а направление — то, в котором лента
+    /// из этого угла по ним пройдёт.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanStartAt))]
+    private void StartAt(ScreenCorner corner)
+    {
+        EditLayout(() =>
         {
-            (ScreenCorner.BottomLeft, true) => "Слева",
-            (ScreenCorner.BottomLeft, false) => "Снизу",
-            (ScreenCorner.TopLeft, true) => "Сверху",
-            (ScreenCorner.TopLeft, false) => "Слева",
-            (ScreenCorner.TopRight, true) => "Справа",
-            (ScreenCorner.TopRight, false) => "Сверху",
-            (ScreenCorner.BottomRight, true) => "Снизу",
-            _ => "Справа"
-        };
+            if (!UsedSides.All(isUsed => isUsed))
+                Layout.IsClockwise = UsedSides[(int)corner];
 
-        var start = Array.IndexOf(order, first);
-
-        return Enumerable.Range(0, 4).Select(i => order[(start + i) % 4]).ToArray();
-    }
-
-    private void SetSideCount(bool isChosen, int count)
-    {
-        if (isChosen)
-            EditLayout(() => UseSides(count));
+            Layout.StartCorner = corner;
+        });
     }
 
     /// <summary>
-    /// Лента занимает count сторон подряд от начального угла.
+    /// Лента может начинаться в углу, если в нём её конец; лента вокруг всего монитора — в любом углу.
     /// </summary>
-    private void UseSides(int count)
+    private bool CanStartAt(ScreenCorner corner)
     {
-        var sides = SidesFromStart().Take(count).ToHashSet();
-
-        Layout.UseLeft = sides.Contains("Слева");
-        Layout.UseTop = sides.Contains("Сверху");
-        Layout.UseRight = sides.Contains("Справа");
-        Layout.UseBottom = sides.Contains("Снизу");
+        return corner != Layout.StartCorner && (UsedSides.All(isUsed => isUsed) || IsStripEnd((int)corner));
     }
 
-    private IEnumerable<string> UsedSides()
-    {
-        if (UseLeft)
-            yield return "Слева";
-
-        if (UseTop)
-            yield return "Сверху";
-
-        if (UseRight)
-            yield return "Справа";
-
-        if (UseBottom)
-            yield return "Снизу";
-    }
-
-    private void SetCorner(bool isChosen, ScreenCorner corner)
-    {
-        if (isChosen)
-            EditLayout(() => KeepSideCount(() => Layout.StartCorner = corner));
-    }
+    // Из двух сторон, которые сходятся в углу, занята одна
+    private bool IsStripEnd(int corner) => UsedSides[corner] != UsedSides[(corner + 3) % 4];
 
     /// <summary>
-    /// Начало или направление сменили: лента занимает столько же сторон, но уже подряд от нового начала.
+    /// Стороны или направление сменились: начало переезжает в ближайший по ходу ленты угол, с которого она теперь начинается.
     /// </summary>
-    private void KeepSideCount(Action edit)
+    private void MoveStartToEnd()
     {
-        var count = UsedSides().Count();
+        var used = UsedSides;
 
-        edit();
-        UseSides(count);
+        // Заняты все стороны или ни одной: концов у ленты нет
+        if (used.Distinct().Count() == 1)
+            return;
+
+        var step = Layout.IsClockwise ? 1 : 3;
+        var corner = (int)Layout.StartCorner;
+
+        // Первая сторона из угла: по часовой стрелке — с его номером, против — предыдущая
+        while (!IsStripEnd(corner) || !used[Layout.IsClockwise ? corner : (corner + 3) % 4])
+            corner = (corner + step) % 4;
+
+        Layout.StartCorner = (ScreenCorner)corner;
     }
 
     public MonitorDeviceOption Device
@@ -339,30 +267,6 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         set => EditLayout(() => Layout.IsViewedFromBack = value);
     }
 
-    public bool UseLeft
-    {
-        get => Layout.UseLeft;
-        set => EditLayout(() => Layout.UseLeft = value);
-    }
-
-    public bool UseTop
-    {
-        get => Layout.UseTop;
-        set => EditLayout(() => Layout.UseTop = value);
-    }
-
-    public bool UseRight
-    {
-        get => Layout.UseRight;
-        set => EditLayout(() => Layout.UseRight = value);
-    }
-
-    public bool UseBottom
-    {
-        get => Layout.UseBottom;
-        set => EditLayout(() => Layout.UseBottom = value);
-    }
-
     public int LeftCount
     {
         get => Layout.LeftCount;
@@ -437,30 +341,16 @@ public sealed partial class MonitorItemViewModel : ObservableObject
     private void NotifyLayout()
     {
         OnPropertyChanged(nameof(IsViewedFromBack));
-        OnPropertyChanged(nameof(UseLeft));
-        OnPropertyChanged(nameof(UseTop));
-        OnPropertyChanged(nameof(UseRight));
-        OnPropertyChanged(nameof(UseBottom));
         OnPropertyChanged(nameof(LeftCount));
         OnPropertyChanged(nameof(TopCount));
         OnPropertyChanged(nameof(RightCount));
         OnPropertyChanged(nameof(BottomCount));
         OnPropertyChanged(nameof(Offset));
         OnPropertyChanged(nameof(LayoutSummary));
-        OnPropertyChanged(nameof(IsStartTopLeft));
-        OnPropertyChanged(nameof(IsStartTopRight));
-        OnPropertyChanged(nameof(IsStartBottomLeft));
-        OnPropertyChanged(nameof(IsStartBottomRight));
         OnPropertyChanged(nameof(IsClockwise));
         OnPropertyChanged(nameof(IsCounterClockwise));
-        OnPropertyChanged(nameof(CornerText));
-        OnPropertyChanged(nameof(DirectionText));
-        OnPropertyChanged(nameof(SidesText));
-        OnPropertyChanged(nameof(SideOrderText));
-        OnPropertyChanged(nameof(IsOneSide));
-        OnPropertyChanged(nameof(IsTwoSides));
-        OnPropertyChanged(nameof(IsThreeSides));
-        OnPropertyChanged(nameof(IsFourSides));
+        ToggleSideCommand.NotifyCanExecuteChanged();
+        StartAtCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>

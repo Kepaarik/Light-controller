@@ -61,6 +61,12 @@ public sealed partial class MainViewModel : ObservableObject
         Settings.PropertyChanged += OnSettingsChanged;
         _deviceManager.DevicesChanged += OnDevicesChanged;
 
+        Lighting.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DeviceLightingViewModel.AreMarksShown))
+                OnPropertyChanged(nameof(CanStartGroup));
+        };
+
         // В средней колонке всегда открыто устройство: при запуске — первое из списка
         RefreshDeviceNav();
     }
@@ -68,22 +74,79 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// Сколько устройств подключено, подписью под названием приложения.
     /// </summary>
-    public string DeviceCountText
-    {
-        get
-        {
-            var count = Lighting.Devices.Count(d => d.IsConnected);
-            var word = (count % 100) is >= 11 and <= 14 ? "устройств"
-                : (count % 10) switch { 1 => "устройство", 2 or 3 or 4 => "устройства", _ => "устройств" };
+    public string DeviceCountText => DeviceNav.Count == 0
+        ? "Устройств пока нет"
+        : $"{DeviceWords.Count(Lighting.Devices.Count(d => d.IsConnected))} на связи";
 
-            return $"{count} {word} подключено к ПК";
+    public bool HasDevices => DeviceNav.Count > 0;
+
+    /// <summary>
+    /// Можно начать групповой контроль: открыта подсветка и на связи хотя бы два устройства.
+    /// </summary>
+    public bool CanStartGroup => SelectedPage == AppPage.Device && !Lighting.AreMarksShown
+        && Lighting.Devices.Count(d => d.IsConnected) > 1;
+
+    /// <summary>
+    /// Начинает групповой контроль: в списке отмечают устройства, на которых правки играют вместе.
+    /// </summary>
+    [RelayCommand]
+    private void StartGroup()
+    {
+        // Группой управляют через открытое устройство, поэтому оно должно быть на связи
+        if (Lighting.Device is not { IsConnected: true } && Lighting.Devices.FirstOrDefault(d => d.IsConnected) is { } connected)
+            SelectedDeviceId = connected.Id;
+
+        Lighting.IsGroupControl = true;
+    }
+
+    /// <summary>
+    /// Заканчивает групповой контроль: правки снова играют только на открытом устройстве.
+    /// </summary>
+    [RelayCommand]
+    private void FinishGroup()
+    {
+        Lighting.IsGroupControl = false;
+    }
+
+    /// <summary>
+    /// Добавляет устройство в группу или убирает из неё. Последнее устройство остаётся в группе; если убрали открытое,
+    /// открывается следующее отмеченное.
+    /// </summary>
+    public void ToggleInGroup(string deviceId)
+    {
+        if (Lighting.Devices.FirstOrDefault(d => d.Id == deviceId) is not { IsConnected: true } device)
+            return;
+
+        // Открытое устройство не в группе, например потеряло связь: группой теперь управляют через выбранное
+        if (Lighting.Device is not { IsInGroup: true })
+        {
+            device.IsInGroup = true;
+            SelectedDeviceId = device.Id;
+            return;
         }
+
+        if (device != Lighting.Device)
+        {
+            device.IsInGroup = !device.IsInGroup;
+            return;
+        }
+
+        if (Lighting.Devices.FirstOrDefault(d => d != device && d.IsInGroup) is not { } next)
+            return;
+
+        device.IsInGroup = false;
+        SelectedDeviceId = next.Id;
     }
 
     /// <summary>
     /// Поверх колонок открыт раздел: ленты и мониторы, Dota 2 или настройки.
     /// </summary>
     public bool IsOverlayOpen => SelectedPage != AppPage.Device;
+
+    /// <summary>
+    /// На странице видно устройство, открытое в списке слева: подсветка или его привязка к монитору.
+    /// </summary>
+    public bool IsDeviceShown => SelectedPage is AppPage.Device or AppPage.Monitors;
 
     /// <summary>
     /// Открывает раздел поверх колонок.
@@ -485,6 +548,10 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateFrames();
         RefreshDeviceNav();
 
+        // Список слева виден и на странице мониторов: найденную там ленту сразу можно привязать
+        if (SelectedPage == AppPage.Monitors)
+            Monitors.Refresh();
+
         // В пресетах видны только что найденные и подключённые устройства
         foreach (var profile in Profiles)
             profile.Reload();
@@ -507,13 +574,18 @@ public sealed partial class MainViewModel : ObservableObject
             DeviceNav.Add(new DeviceNavOption(device));
 
         OnPropertyChanged(nameof(DeviceCountText));
+        OnPropertyChanged(nameof(HasDevices));
+        OnPropertyChanged(nameof(CanStartGroup));
 
-        var next = DeviceNav.Any(d => d.Id == opened) ? opened : DeviceNav.FirstOrDefault()?.Id;
+        // Вместо пропавшего устройства открывается следующее из группы, а без группы — первое в списке
+        var next = DeviceNav.Any(d => d.Id == opened) ? opened
+            : (DeviceNav.FirstOrDefault(d => d.Device.IsInGroup) ?? DeviceNav.FirstOrDefault())?.Id;
 
         if (next == null)
         {
             // Устройств не осталось: найденное снова откроется как новое
             _openedDeviceId = null;
+            Monitors.SelectedStripId = null;
             OnPropertyChanged(nameof(OpenedDevice));
 
             return;
@@ -607,9 +679,20 @@ public sealed partial class MainViewModel : ObservableObject
 
         _openedDeviceId = value;
         Lighting.OpenDevice(value);
+        Monitors.SelectedStripId = value;
         OnPropertyChanged(nameof(OpenedDevice));
 
         if (!_isRestoringSelection)
+            ShowOpenedDevice();
+    }
+
+    /// <summary>
+    /// По устройству щёлкнули в списке. На странице мониторов видна его привязка, поэтому страница остаётся;
+    /// из остальных разделов открывается подсветка.
+    /// </summary>
+    public void ShowOpenedDevice()
+    {
+        if (SelectedPage != AppPage.Monitors)
             SelectedPage = AppPage.Device;
     }
 
@@ -662,8 +745,14 @@ public sealed partial class MainViewModel : ObservableObject
         if (value == AppPage.Monitors)
             Monitors.Refresh();
 
+        // Группу собирают на главном экране; в других разделах щелчок по устройству значит другое
+        if (value != AppPage.Device && Lighting.IsGroupMarkShown)
+            Lighting.IsGroupControl = false;
+
         // Раздел открывается поверх колонок: устройство в средней колонке остаётся открытым
         OnPropertyChanged(nameof(IsOverlayOpen));
+        OnPropertyChanged(nameof(IsDeviceShown));
+        OnPropertyChanged(nameof(CanStartGroup));
 
         UpdateLive();
     }

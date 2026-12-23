@@ -42,6 +42,9 @@ public sealed class HueRing : FrameworkElement
     // Насыщенность и яркость цветов кольца: яркие, но не кислотные
     private const double RingSaturation = 0.68;
 
+    // На сколько градусов одно нажатие стрелки крутит оттенок
+    private const double KeyStep = 5;
+
     private BitmapSource? _ring;
     private int _ringSize;
     private bool _isDragging;
@@ -49,6 +52,7 @@ public sealed class HueRing : FrameworkElement
     public HueRing()
     {
         Cursor = Cursors.Hand;
+        Focusable = true;
 
         MouseLeftButtonDown += OnMouseDown;
         MouseMove += OnMouseMove;
@@ -142,6 +146,28 @@ public sealed class HueRing : FrameworkElement
         var thumb = new Point(center.X + Math.Sin(angle) * distance, center.Y - Math.Cos(angle) * distance);
 
         drawing.DrawEllipse(ThumbBrush, new Pen(ThumbStroke, Math.Max(2.5, thumbRadius * 0.4)), thumb, thumbRadius, thumbRadius);
+    }
+
+    /// <summary>
+    /// Стрелки крутят оттенок: вправо и вверх — по часовой стрелке, влево и вниз — обратно.
+    /// </summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        var step = e.Key switch
+        {
+            Key.Right or Key.Up => KeyStep,
+            Key.Left or Key.Down => -KeyStep,
+            _ => 0
+        };
+
+        if (step == 0)
+        {
+            base.OnKeyDown(e);
+            return;
+        }
+
+        SetCurrentValue(HueProperty, (Math.Round(Hue) + step + 360) % 360);
+        e.Handled = true;
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)

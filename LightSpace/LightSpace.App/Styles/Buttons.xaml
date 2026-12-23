@@ -81,6 +81,17 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
+    <!-- Рамка фокуса: видна, только когда по окну ходят с клавиатуры -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Stroke="{DynamicResource TextBrush}" StrokeThickness="2" RadiusX="8" RadiusY="8" Margin="-2" SnapsToDevicePixels="True"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Обычная кнопка: полупрозрачная заливка без рамки -->
     <Style TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -94,7 +105,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template" Value="{StaticResource ButtonTemplate}"/>
     </Style>
 

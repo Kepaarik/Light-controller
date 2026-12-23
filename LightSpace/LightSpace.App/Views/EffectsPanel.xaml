@@ -12,9 +12,20 @@
     <!-- Эффекты открытого устройства: заголовок, под ним вкладки «Мои · Контроллер · Музыка · Экран», эффекты
          таблетками; внизу карточки — настройки того, что выбрано: варианты свечения, скорость, параметры эффекта -->
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}" TextWrapping="NoWrap">
-            <Run Text="Эффекты · "/><Run Text="{Binding Device.Name, Mode=OneWay}"/>
-        </TextBlock>
+        <!-- У неподключённого устройства эффекты приглушены: включить их не на чем -->
+        <DockPanel.Style>
+            <Style TargetType="DockPanel">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Device.IsConnected, FallbackValue=False}" Value="False">
+                        <Setter Property="Opacity" Value="{StaticResource OpacityDisabled}"/>
+                        <Setter Property="IsHitTestVisible" Value="False"/>
+                        <Setter Property="KeyboardNavigation.TabNavigation" Value="None"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </DockPanel.Style>
+
+        <TextBlock DockPanel.Dock="Top" Text="Эффекты" Style="{StaticResource SectionTitle}"/>
 
         <!-- Вкладки строкой под заголовком. Переключение вкладок только показывает их эффекты: играет прежнее, пока здесь не выберут эффект -->
         <ListBox DockPanel.Dock="Top" Style="{StaticResource TabStrip}" HorizontalAlignment="Left" Margin="{StaticResource GapTop12}"

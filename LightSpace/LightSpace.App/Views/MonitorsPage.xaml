@@ -5,17 +5,16 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
              xmlns:controls="clr-namespace:LightSpace.App.Controls"
-             xmlns:views="clr-namespace:LightSpace.App.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:MonitorsViewModel}">
 
     <UserControl.Resources>
-        <!-- Плашка выбора: число сторон, угол, направление. Выбранная — акцентная -->
+        <!-- Плашка выбора направления. Выбранная — акцентная -->
         <Style x:Key="TileRadio" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
             <Setter Property="Height" Value="40"/>
-            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Margin" Value="{StaticResource GapBottom8}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
@@ -61,103 +60,76 @@
             </Setter>
         </Style>
 
-        <!-- Значок в плашке угла и направления -->
+        <!-- Значок в плашке направления -->
         <Style x:Key="CornerArrow" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
             <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
         </Style>
+
+        <!-- Сторона на схеме: сама лента нарисована под кнопкой, под курсором видно, где щёлкнуть.
+             Последнюю занятую сторону освободить нельзя — её кнопка недоступна -->
+        <Style x:Key="LayoutSideButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Border x:Name="Hover" Background="{DynamicResource TextBrush}" CornerRadius="8" Opacity="0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Hover" Property="Opacity" Value="0.12"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Hover" Property="Opacity" Value="0.2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Угол, с которого можно начать ленту: пустой кружок. Недоступные углы не видны -->
+        <Style x:Key="LayoutCornerButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" Background="Transparent">
+                            <Ellipse x:Name="Dot" Width="14" Height="14" Fill="{DynamicResource WindowBrush}" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Visibility" Value="Hidden"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
-    <!-- Ленты и мониторы: слева разделы и ленты, посередине мониторы и схема, справа открытая лента -->
-    <Grid Margin="{StaticResource LayerMargin}">
+    <!-- Ленты и мониторы: посередине мониторы и схема, справа лента, открытая в списке слева -->
+    <Grid>
         <Grid.ColumnDefinitions>
-            <!-- Та же ширина боковой панели, что на главном экране -->
-            <ColumnDefinition Width="{StaticResource DevicesColumnWidth}" MinWidth="{StaticResource DevicesColumnMinWidth}"/>
+            <!-- Те же колонки, что на главном экране -->
             <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
             <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Боковая панель: разделы, ленты, внизу число мониторов -->
-        <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
+        <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
             <DockPanel>
-                <views:AppNav DockPanel.Dock="Top"/>
-
-                <StackPanel DockPanel.Dock="Bottom">
-                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,12"/>
-                    <TextBlock Text="{Binding MonitorCountText}" Style="{StaticResource Caption}"/>
-                </StackPanel>
-
-                <TextBlock DockPanel.Dock="Top" Text="Ленты" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
-
-                <!-- Лента: название и монитор, к которому она привязана. Щелчок открывает её справа -->
-                <ListBox ItemsSource="{Binding Strips}" SelectedValuePath="Id" SelectedValue="{Binding SelectedStripId}" VerticalAlignment="Top"
-                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Cursor" Value="Hand"/>
-                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                            <Setter Property="Margin" Value="{StaticResource GapBottom4}"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Row" Background="Transparent" CornerRadius="10" Padding="12,8">
-                                            <ContentPresenter/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource ControlBrush}"/>
-                                            </Trigger>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource SelectedBrush}"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="vm:StripItem">
-                            <DockPanel>
-                                <TextBlock Text="&#xEA80;" Style="{StaticResource Icon}" Foreground="{DynamicResource SuccessBrush}"
-                                           VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrong}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding MonitorText}" Style="{StaticResource Caption}"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </DockPanel>
-        </Border>
-
-        <!-- Шапка, мониторы и схема прямо на фоне окна, справа — открытая лента -->
-        <Grid Grid.Column="1" Grid.ColumnSpan="2" Margin="24,8,8,0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="280"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- Шапка: название раздела и состояние привязки открытого монитора -->
-            <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Top" Margin="0,8,0,0" Style="{StaticResource Caption}" Foreground="{DynamicResource SuccessBrush}"
-                           Visibility="{Binding Selected.IsBound, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
-                    <Run Text="&#xE73E;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Привязка применена"/>
-                </TextBlock>
-                <StackPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
                     <TextBlock Text="Ленты и мониторы" Style="{StaticResource DisplayTitle}"/>
-                    <TextBlock Text="Расположение подсветки за экраном" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
+                    <TextBlock Text="Где лента лежит за монитором" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                 </StackPanel>
-            </DockPanel>
 
-            <DockPanel Grid.Row="1" Margin="0,0,0,8">
                 <!-- Вкладки мониторов -->
                 <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" Margin="0,0,-12,12"
                          Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -211,154 +183,94 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <!-- Порядок сторон, по которым идёт лента -->
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Selected.SideOrderText}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                <!-- Как пользоваться схемой -->
+                <TextBlock DockPanel.Dock="Bottom" Text="Щёлкните по стороне, чтобы занять или освободить её, по кружку в углу — чтобы начать ленту оттуда"
+                           Style="{StaticResource Hint}" Margin="{StaticResource GapTop12}"
                            Visibility="{Binding Selected.HasLayout, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}"/>
 
                 <!-- Схема: монитор и лента на нём -->
-                <Border Background="{DynamicResource CardBrush}" CornerRadius="12"
-                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{StaticResource StrokeThin}">
-                    <DockPanel>
-                        <!-- Сторона, с которой смотрим (щелчок переворачивает), и разрешение -->
-                        <DockPanel DockPanel.Dock="Top" Margin="12,8,12,0">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Selected.ResolutionText}" Style="{StaticResource Caption}"/>
-                            <CheckBox HorizontalAlignment="Left" IsChecked="{Binding Selected.IsViewedFromBack}" Cursor="Hand"
-                                      ToolTip="Перевернуть: вид спереди или сзади">
-                                <CheckBox.Template>
-                                    <ControlTemplate TargetType="CheckBox">
-                                        <Border Background="Transparent">
-                                            <Grid>
-                                                <TextBlock x:Name="Front" Text="Вид спереди" Style="{StaticResource Caption}"/>
-                                                <TextBlock x:Name="Back" Text="Вид сзади" Style="{StaticResource Caption}" Visibility="Collapsed"/>
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="Front" Property="Visibility" Value="Collapsed"/>
-                                                <Setter TargetName="Back" Property="Visibility" Value="Visible"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </CheckBox.Template>
-                            </CheckBox>
-                        </DockPanel>
+                <Grid>
+                    <controls:ScreenLayoutPreview Layout="{Binding Selected.Layout}" LedCount="{Binding Selected.LedCount}"
+                                                  Version="{Binding Selected.LayoutVersion}" Aspect="{Binding Selected.PhysicalAspect}"
+                                                  Title="{Binding Selected.ShortTitle}" Subtitle="{Binding Selected.Device.Name}"
+                                                  SideCommand="{Binding Selected.ToggleSideCommand}" StartCommand="{Binding Selected.StartAtCommand}"/>
 
-                        <!-- Снизу начало ленты и число занятых сторон -->
-                        <DockPanel DockPanel.Dock="Bottom"
-                                   Visibility="{Binding Selected.HasLayout, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
-                            <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BorderBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Selected.SidesText}" Style="{StaticResource Caption}" Margin="12,8"/>
-                            <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}" Margin="12,8">
-                                <Run Text="&#xE91F;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Начало ленты"/>
-                            </TextBlock>
-                        </DockPanel>
-
-                        <controls:ScreenLayoutPreview Margin="12" Layout="{Binding Selected.Layout}" LedCount="{Binding Selected.LedCount}"
-                                                      Version="{Binding Selected.LayoutVersion}" Aspect="{Binding Selected.PhysicalAspect}"
-                                                      Title="{Binding Selected.ShortTitle}" Subtitle="{Binding Selected.Device.Name}"/>
-                    </DockPanel>
-                </Border>
+                    <!-- Сторона, с которой смотрим: щелчок переворачивает схему -->
+                    <ToggleButton HorizontalAlignment="Left" VerticalAlignment="Top" IsChecked="{Binding Selected.IsViewedFromBack}"
+                                  ToolTip="Перевернуть: вид спереди или сзади" controls:Appearance.Icon="&#xE8AB;"
+                                  Visibility="{Binding Selected.HasLayout, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+                                <Setter Property="Content" Value="Вид спереди"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}"/>
+                                <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
+                                <Setter Property="Padding" Value="{StaticResource PaddingCompact}"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Content" Value="Вид сзади"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                </Grid>
             </DockPanel>
+        </Border>
 
-            <!-- Разделитель между схемой и лентой -->
-            <Border Grid.Row="1" Grid.Column="1" Width="1" Background="{DynamicResource BorderBrush}" Margin="24,0,24,8"/>
-
-            <!-- Открытая лента: раскладка на открытом мониторе и привязка -->
-            <DockPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,8">
+        <!-- Открытая лента: привязка к открытому монитору и раскладка на нём -->
+        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+            <DockPanel>
                 <DockPanel DockPanel.Dock="Top">
                     <!-- Удалить ленту из приложения: спросит подтверждение -->
-                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="32" Height="32" controls:Appearance.CornerRadius="{StaticResource RadiusControl}"
-                            controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить ленту" VerticalAlignment="Top" Margin="0,-4,-6,0"
-                            Command="{Binding DeleteStripCommand}"
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Удалить ленту"
+                            VerticalAlignment="Top" Margin="{StaticResource GapLeft8}" Command="{Binding DeleteStripCommand}"
                             Visibility="{Binding HasStrip, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
                     <StackPanel>
-                        <TextBlock Text="{Binding SelectedStrip.Name, FallbackValue='Лент нет'}" Style="{StaticResource Title}" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding SelectedStrip.Details}" Style="{StaticResource Caption}" Margin="{StaticResource GapTop4}"/>
+                        <TextBlock Text="{Binding SelectedStrip.Name, FallbackValue='Лент пока нет'}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{Binding SelectedStrip.Details}" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
                     </StackPanel>
                 </DockPanel>
 
-                <!-- Привязка: внизу панели -->
-                <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding HasStrip, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,16"/>
+                <!-- Привязка: внизу карточки -->
+                <Grid DockPanel.Dock="Bottom" Margin="{StaticResource GapTop16}"
+                      Visibility="{Binding HasStrip, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                    <Button Content="Отвязать ленту" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch" Command="{Binding Selected.UnbindCommand}"
+                            Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                    <Button Content="{Binding BindText}" Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch" Command="{Binding BindCommand}"
+                            Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+                </Grid>
 
-                    <StackPanel Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                        <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}" Height="40">
-                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" Style="{StaticResource Body}">
-                                <Run Text="&#xE71B;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Привязано"/>
-                            </TextBlock>
-                        </Border>
-                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="{StaticResource GapTop8}" controls:Appearance.CornerRadius="{StaticResource RadiusControl}"
-                                Command="{Binding Selected.UnbindCommand}">
-                            <TextBlock>
-                                <Run Text="&#xE711;" FontFamily="{StaticResource FontIcon}"/><Run Text="  Отвязать ленту"/>
-                            </TextBlock>
-                        </Button>
-                    </StackPanel>
-
-                    <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Stretch" Height="40" controls:Appearance.CornerRadius="{StaticResource RadiusControl}" Command="{Binding BindCommand}"
-                            Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
-                        <TextBlock>
-                            <Run Text="&#xE71B;" FontFamily="{StaticResource FontIcon}"/><Run Text="  "/><Run Text="{Binding BindText, Mode=OneWay}"/>
-                        </TextBlock>
-                    </Button>
-                </StackPanel>
-
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,20,0,12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource GapTop16}">
                     <StackPanel>
                         <!-- Лента не на этом мониторе -->
-                        <TextBlock Text="{Binding NotBoundText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding NotBoundText}" Style="{StaticResource Hint}"
                                    Visibility="{Binding IsStripBoundHere, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
 
                         <!-- Лента одного цвета на этом мониторе: раскладки нет -->
-                        <TextBlock Text="{Binding Selected.DeviceText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding Selected.DeviceText}" Style="{StaticResource Hint}"
                                    Visibility="{Binding IsPlainStripHere, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
 
-                        <!-- Раскладка адресной ленты на открытом мониторе -->
+                        <!-- Раскладка адресной ленты на открытом мониторе: стороны и начало — на схеме -->
                         <StackPanel DataContext="{Binding Selected}"
                                     Visibility="{Binding DataContext.IsLayoutShown, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                            <TextBlock Text="Количество сторон" Style="{StaticResource BodyStrong}" Margin="0,0,0,8"/>
-                            <UniformGrid Rows="1" Margin="0,0,-8,0">
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="1" IsChecked="{Binding IsOneSide}"/>
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="2" IsChecked="{Binding IsTwoSides}"/>
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="3" IsChecked="{Binding IsThreeSides}"/>
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Sides" Content="4" IsChecked="{Binding IsFourSides}"/>
-                            </UniformGrid>
-
-                            <TextBlock Text="Начальный угол" Style="{StaticResource BodyStrong}" Margin="0,16,0,8"/>
-                            <UniformGrid Columns="2" Margin="0,0,-8,0">
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Corner" IsChecked="{Binding IsStartTopLeft}" ToolTip="Верхний левый">
-                                    <TextBlock Text="&#xE742;" Style="{StaticResource CornerArrow}"/>
-                                </RadioButton>
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Corner" IsChecked="{Binding IsStartTopRight}" ToolTip="Верхний правый">
-                                    <TextBlock Text="&#xE742;" Style="{StaticResource CornerArrow}">
-                                        <TextBlock.RenderTransform><RotateTransform Angle="90"/></TextBlock.RenderTransform>
-                                    </TextBlock>
-                                </RadioButton>
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Corner" IsChecked="{Binding IsStartBottomLeft}" ToolTip="Нижний левый">
-                                    <TextBlock Text="&#xE742;" Style="{StaticResource CornerArrow}">
-                                        <TextBlock.RenderTransform><RotateTransform Angle="-90"/></TextBlock.RenderTransform>
-                                    </TextBlock>
-                                </RadioButton>
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Corner" IsChecked="{Binding IsStartBottomRight}" ToolTip="Нижний правый">
-                                    <TextBlock Text="&#xE742;" Style="{StaticResource CornerArrow}">
-                                        <TextBlock.RenderTransform><RotateTransform Angle="180"/></TextBlock.RenderTransform>
-                                    </TextBlock>
-                                </RadioButton>
-                            </UniformGrid>
-                            <TextBlock Text="{Binding CornerText}" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}"/>
-
-                            <TextBlock Text="Направление" Style="{StaticResource BodyStrong}" Margin="0,16,0,8"/>
-                            <UniformGrid Columns="2" Margin="0,0,-8,0">
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Direction" IsChecked="{Binding IsClockwise}" ToolTip="По часовой стрелке">
-                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}" FontSize="{StaticResource FontSizeIcon}"/>
-                                </RadioButton>
-                                <RadioButton Style="{StaticResource TileRadio}" GroupName="Direction" IsChecked="{Binding IsCounterClockwise}" ToolTip="Против часовой стрелки">
-                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}" FontSize="{StaticResource FontSizeIcon}">
+                            <TextBlock Text="Куда лента идёт от начала" Style="{StaticResource BodyStrong}" Margin="{StaticResource GapBottom8}"/>
+                            <RadioButton Style="{StaticResource TileRadio}" GroupName="Direction" IsChecked="{Binding IsClockwise}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}"/>
+                                    <TextBlock Text="По часовой стрелке" Margin="{StaticResource GapLeft8}"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource TileRadio}" GroupName="Direction" IsChecked="{Binding IsCounterClockwise}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72C;" Style="{StaticResource CornerArrow}">
                                         <TextBlock.RenderTransform><ScaleTransform ScaleX="-1"/></TextBlock.RenderTransform>
                                     </TextBlock>
-                                </RadioButton>
-                            </UniformGrid>
-                            <TextBlock Text="{Binding DirectionText}" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="Против часовой стрелки" Margin="{StaticResource GapLeft8}"/>
+                                </StackPanel>
+                            </RadioButton>
 
                             <!-- Редкие настройки: ориентация монитора, светодиоды по сторонам, сдвиг начала -->
                             <Expander Style="{StaticResource Disclosure}" Header="Дополнительно" Margin="0,16,0,0">
@@ -396,6 +308,6 @@
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
-        </Grid>
+        </Border>
     </Grid>
 </UserControl>

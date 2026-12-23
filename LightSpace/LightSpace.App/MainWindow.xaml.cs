@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using LightSpace.App.Services;
 using LightSpace.App.ViewModels;
 
@@ -63,6 +65,49 @@ public partial class MainWindow : Window
     {
         if (sender is CheckBox { DataContext: DeviceNavOption option } box)
             _viewModel.SetDeviceOn(option.Id, box.IsChecked == true);
+    }
+
+    /// <summary>
+    /// Щелчок по строке устройства. В групповом контроле вся строка — отметка, поэтому открытое устройство не меняется.
+    /// Щелчок по уже открытому устройству выбор не меняет, но из раздела возвращает к нему.
+    /// </summary>
+    private void OnDeviceRowPressed(object sender, MouseButtonEventArgs e)
+    {
+        for (var element = e.OriginalSource as DependencyObject; element != null; element = VisualTreeHelper.GetParent(element))
+        {
+            // Выключатель и отметка в строке работают сами
+            if (element is CheckBox)
+                return;
+
+            if (element is not ListBoxItem { DataContext: DeviceNavOption option })
+                continue;
+
+            if (_viewModel.Lighting.IsGroupMarkShown)
+            {
+                _viewModel.ToggleInGroup(option.Id);
+                e.Handled = true;
+            }
+            else if (option.Id == _viewModel.SelectedDeviceId)
+            {
+                _viewModel.ShowOpenedDevice();
+            }
+
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Отметка группы в строке устройства.
+    /// </summary>
+    private void OnGroupMarkClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: DeviceNavOption option } box)
+            return;
+
+        _viewModel.ToggleInGroup(option.Id);
+
+        // Последнюю отметку снять нельзя: галочка возвращается на место
+        box.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();
     }
 
     /// <summary>

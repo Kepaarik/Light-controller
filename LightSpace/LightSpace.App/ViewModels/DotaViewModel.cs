@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -69,6 +70,9 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
 
+    // Полоски здоровья и маны на странице движутся плавно, поэтому обновляются чаще остального
+    private static readonly TimeSpan BarsInterval = TimeSpan.FromMilliseconds(50);
+
     // Имя процесса игры без .exe
     private const string GameProcessName = "dota2";
 
@@ -79,6 +83,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     private readonly Action<bool> _matchChanged;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _timer;
+    private readonly DispatcherTimer _barsTimer;
 
     /// <summary>
     /// changed вызывается после каждой правки настроек; matchChanged — когда матч начался (true) или закончился (false),
@@ -119,6 +124,9 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
             SyncListeningWithGame();
             RefreshStatus();
         };
+
+        _barsTimer = new DispatcherTimer { Interval = BarsInterval };
+        _barsTimer.Tick += (_, _) => RefreshBars();
 
         ApplyListening();
     }
@@ -173,6 +181,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
 
             _config.HealthColor = value.ToHex();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(HealthBrush));
             OnEdited();
         }
     }
@@ -187,6 +196,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
 
             _config.ManaColor = value.ToHex();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ManaBrush));
             OnEdited();
         }
     }
@@ -273,43 +283,61 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     public bool IsConnected => IsEnabled && _feed.IsConnected;
 
     /// <summary>
-    /// Что подсказать, чтобы игра подключилась.
+    /// Что осталось сделать, чтобы игра начала присылать состояние матча.
     /// </summary>
-    public string SetupHint
+    public string LaunchHint => IsConnected ? "Игра на связи"
+        : IsEnabled ? "Игра читает файл при запуске: запустите Dota 2 или перезапустите, если она уже открыта"
+        : "Включите синхронизацию — выключатель рядом с заголовком";
+
+    /// <summary>
+    /// Идёт матч, и у героя есть здоровье и мана: полоски на странице живые.
+    /// </summary>
+    public bool HasHero => IsEnabled && _feed.Bars != null;
+
+    /// <summary>
+    /// Доля здоровья, которую сейчас показывает подсветка, 0–1; без героя — полная полоска как образец цвета.
+    /// </summary>
+    public double HealthShare => HasHero && _feed.Bars is { } bars ? bars.HealthAt(Stopwatch.GetTimestamp()) : 1;
+
+    public double ManaShare => HasHero && _feed.Bars is { } bars ? bars.ManaAt(Stopwatch.GetTimestamp()) : 1;
+
+    public string HealthText => HasHero ? $"{_feed.State.Health} / {_feed.State.MaxHealth}" : "Нет данных";
+
+    public string ManaText => HasHero ? $"{_feed.State.Mana} / {_feed.State.MaxMana}" : "Нет данных";
+
+    public Brush HealthBrush => BrushOf(HealthColor);
+
+    public Brush ManaBrush => BrushOf(ManaColor);
+
+    private static SolidColorBrush BrushOf(RgbColor color)
     {
-        get
-        {
-            if (!IsGameFound)
-                return "Найдите папку игры, чтобы записать в неё файл интеграции.";
+        var brush = new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B));
+        brush.Freeze();
 
-            if (!IsInstalled)
-                return "Запишите файл интеграции: по нему игра узнает, куда присылать состояние матча.";
-
-            return IsConnected
-                ? "Всё работает."
-                : "Файл записан. Игра читает его при запуске: запустите Dota 2 или перезапустите, если она уже открыта.";
-        }
+        return brush;
     }
 
     /// <summary>
-    /// Здоровье и мана героя в матче; пусто, пока героя нет.
+    /// Страница на экране: её полоски здоровья и маны движутся, как на подсветке. Скрытая страница их не считает.
     /// </summary>
-    public string HeroText
+    public void SetVisible(bool isVisible)
     {
-        get
-        {
-            var state = _feed.State;
+        if (isVisible)
+            _barsTimer.Start();
+        else
+            _barsTimer.Stop();
 
-            if (!IsEnabled || !state.IsInMatch || !state.HasHero)
-                return "";
-
-            var life = state.IsAlive ? "жив" : "погиб";
-
-            return $"Герой {life}  ·  здоровье {state.Health} / {state.MaxHealth}  ·  мана {state.Mana} / {state.MaxMana}";
-        }
+        RefreshBars();
     }
 
-    public bool HasHeroText => HeroText.Length > 0;
+    private void RefreshBars()
+    {
+        OnPropertyChanged(nameof(HasHero));
+        OnPropertyChanged(nameof(HealthShare));
+        OnPropertyChanged(nameof(ManaShare));
+        OnPropertyChanged(nameof(HealthText));
+        OnPropertyChanged(nameof(ManaText));
+    }
 
     /// <summary>
     /// Находит папку игры среди библиотек Steam.
@@ -425,6 +453,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     {
         _feed.MatchChanged -= OnFeedMatchChanged;
         _timer.Stop();
+        _barsTimer.Stop();
         _listener.Dispose();
     }
 
@@ -496,12 +525,12 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(IsConnected));
-        OnPropertyChanged(nameof(SetupHint));
-        OnPropertyChanged(nameof(HeroText));
-        OnPropertyChanged(nameof(HasHeroText));
+        OnPropertyChanged(nameof(LaunchHint));
         OnPropertyChanged(nameof(GameFolderText));
         OnPropertyChanged(nameof(IsGameFound));
         OnPropertyChanged(nameof(IsInstalled));
         OnPropertyChanged(nameof(CanInstall));
+
+        RefreshBars();
     }
 }

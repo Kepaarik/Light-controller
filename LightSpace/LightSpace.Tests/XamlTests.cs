@@ -236,15 +236,17 @@ public sealed class XamlTests
             {
                 UiThread.ShowOffscreen(window);
 
-                // Список лент на странице пересобирается и при открытии, и после привязки
+                // Справа — устройство, открытое в общем списке слева; щелчок по другому страницу не закрывает
                 vm.OpenPageCommand.Execute(AppPage.Monitors);
                 window.UpdateLayout();
 
                 Assert.Equal("a", vm.Monitors.SelectedStripId);
 
-                vm.Monitors.SelectedStripId = "b";
+                vm.SelectedDeviceId = "b";
                 vm.Monitors.BindCommand.Execute(null);
                 window.UpdateLayout();
+
+                Assert.Equal(AppPage.Monitors, vm.SelectedPage);
 
                 Assert.Equal("b", vm.Monitors.SelectedStripId);
                 Assert.True(vm.Monitors.IsStripBoundHere);

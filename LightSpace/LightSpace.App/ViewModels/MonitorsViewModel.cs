@@ -41,21 +41,18 @@ public sealed partial class MonitorsViewModel : ObservableObject
     private MonitorItemViewModel? _selected;
 
     /// <summary>
-    /// Ленты в боковой панели: все устройства и монитор, к которому каждое привязано.
-    /// </summary>
-    public IReadOnlyList<StripItem> Strips => (Items.FirstOrDefault()?.Devices ?? Array.Empty<MonitorDeviceOption>())
-        .Where(d => d.Id != null)
-        .Select(d => new StripItem(d.Id!, d.Name, d.LedCount, Items.FirstOrDefault(i => i.Device.Id == d.Id)?.ShortTitle))
-        .ToList();
-
-    /// <summary>
-    /// Лента, открытая в правой панели; null — лент нет.
+    /// Лента, открытая в правой панели, — устройство, открытое в списке слева; null — устройств нет.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedStrip), nameof(IsStripBoundHere), nameof(IsLayoutShown), nameof(IsPlainStripHere), nameof(HasStrip), nameof(NotBoundText))]
     private string? _selectedStripId;
 
-    public StripItem? SelectedStrip => Strips.FirstOrDefault(s => s.Id == SelectedStripId);
+    /// <summary>
+    /// Открытая лента и монитор, к которому она привязана.
+    /// </summary>
+    public StripItem? SelectedStrip => Items.FirstOrDefault()?.Devices.FirstOrDefault(d => d.Id != null && d.Id == SelectedStripId) is { } device
+        ? new StripItem(device.Id!, device.Name, device.LedCount, Items.FirstOrDefault(i => i.Device.Id == device.Id)?.ShortTitle)
+        : null;
 
     /// <summary>
     /// Открытая лента висит вокруг открытого монитора: справа видна её раскладка.
@@ -88,11 +85,6 @@ public sealed partial class MonitorsViewModel : ObservableObject
     public string NotBoundText => SelectedStrip?.MonitorTitle is { } monitor
         ? $"Лента привязана к другому монитору: {monitor}. Привязка сюда снимет её оттуда."
         : "Лента не привязана ни к одному монитору.";
-
-    /// <summary>
-    /// Мониторов подключено — подпись внизу боковой панели.
-    /// </summary>
-    public string MonitorCountText => $"Мониторов подключено: {Items.Count}";
 
     /// <summary>
     /// Привязать открытую ленту к открытому монитору.
@@ -133,22 +125,14 @@ public sealed partial class MonitorsViewModel : ObservableObject
         OnPropertyChanged(nameof(BindText));
     }
 
-    private void NotifyStrips()
+    private void NotifyStrip()
     {
-        var openedStripId = SelectedStripId;
-
-        OnPropertyChanged(nameof(Strips));
-
-        // Список на странице, пересобираясь, сбрасывает выбор — открытая лента остаётся открытой
-        SelectedStripId = openedStripId;
-
         OnPropertyChanged(nameof(SelectedStrip));
         OnPropertyChanged(nameof(IsStripBoundHere));
         OnPropertyChanged(nameof(IsLayoutShown));
         OnPropertyChanged(nameof(IsPlainStripHere));
         OnPropertyChanged(nameof(HasStrip));
         OnPropertyChanged(nameof(NotBoundText));
-        OnPropertyChanged(nameof(MonitorCountText));
     }
 
     /// <summary>
@@ -170,11 +154,7 @@ public sealed partial class MonitorsViewModel : ObservableObject
         // Открытый монитор остаётся открытым, пока он подключён
         Selected = Items.FirstOrDefault(i => i.Info.Key == selectedKey) ?? Items.FirstOrDefault();
 
-        // Открытая лента остаётся открытой, пока она есть; иначе открыта лента открытого монитора или первая
-        if (Strips.All(strip => strip.Id != SelectedStripId))
-            SelectedStripId = Selected?.Device.Id ?? Strips.FirstOrDefault()?.Id;
-
-        NotifyStrips();
+        NotifyStrip();
     }
 
     /// <summary>
@@ -198,18 +178,16 @@ public sealed partial class MonitorsViewModel : ObservableObject
     /// </summary>
     private void OnDeviceChanged(MonitorItemViewModel changed)
     {
-        NotifyStrips();
+        if (changed.Config.DeviceId != null)
+        {
+            foreach (var monitor in _config.Monitors.Where(m => m != changed.Config && m.DeviceId == changed.Config.DeviceId))
+                monitor.DeviceId = null;
 
-        if (changed.Config.DeviceId == null)
-            return;
+            foreach (var item in Items.Where(i => i != changed && i.Config.DeviceId == null && i.Device.Id != null))
+                item.ClearDevice();
+        }
 
-        foreach (var monitor in _config.Monitors.Where(m => m != changed.Config && m.DeviceId == changed.Config.DeviceId))
-            monitor.DeviceId = null;
-
-        foreach (var item in Items.Where(i => i != changed && i.Config.DeviceId == null && i.Device.Id != null))
-            item.ClearDevice();
-
-        NotifyStrips();
+        NotifyStrip();
     }
 }
 
@@ -220,8 +198,6 @@ public sealed partial class MonitorsViewModel : ObservableObject
 /// <param name="MonitorTitle">Монитор, к которому лента привязана; null — не привязана.</param>
 public sealed record StripItem(string Id, string Name, int? LedCount, string? MonitorTitle)
 {
-    public string MonitorText => MonitorTitle ?? "Не привязана";
-
     /// <summary>
     /// Что за лента: адресная и сколько светодиодов или одного цвета; пока она не подключена, это неизвестно.
     /// </summary>

@@ -6,6 +6,7 @@ using LightSpace.Core;
 using LightSpace.Core.Config;
 using LightSpace.Engine;
 using LightSpace.Engine.Effects;
+using LightSpace.Engine.Space;
 
 namespace LightSpace.App.ViewModels;
 
@@ -97,28 +98,33 @@ public sealed partial class ProfileOption : ObservableObject
     public ObservableCollection<ProfileDeviceViewModel> Devices { get; } = new();
 
     /// <summary>
-    /// Названия устройств пресета через запятую — подпись на карточке.
+    /// Сколько устройств в пресете — подпись на карточке; сами названия — в подсказке.
     /// </summary>
-    public string DeviceNamesText => Devices.Count > 0 ? string.Join(", ", Devices.Select(d => d.Name)) : "Нет устройств";
+    public string DeviceCountText => Devices.Count > 0 ? DeviceWords.Count(Devices.Count) : "Нет устройств";
 
     /// <summary>
-    /// Полоса плитки пресета: цвет, который в пресете преобладает; радуга — у того, что играет, своего цвета нет.
+    /// Полоса карточки пресета: по отрезку на устройство, в каждом — цвета, которые на нём играют.
     /// </summary>
     public Brush PresetBrush
     {
         get
         {
-            Brush brush = PresetColor() is { } color
-                ? new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B))
-                : new LinearGradientBrush(new GradientStopCollection
-                {
-                    new(Color.FromRgb(0xFF, 0x4D, 0x4D), 0),
-                    new(Color.FromRgb(0xFF, 0xD2, 0x3F), 0.25),
-                    new(Color.FromRgb(0x3F, 0xE0, 0x7A), 0.5),
-                    new(Color.FromRgb(0x3F, 0x9C, 0xFF), 0.75),
-                    new(Color.FromRgb(0xB4, 0x5C, 0xFF), 1)
-                }, 0);
+            var stops = new GradientStopCollection();
+            var count = Settings.DeviceLighting.Count;
 
+            for (var i = 0; i < count; i++)
+            {
+                var colors = ColorsOf(Settings.DeviceLighting[i]);
+
+                for (var c = 0; c < colors.Count; c++)
+                {
+                    var offset = (i + (double)c / (colors.Count - 1)) / count;
+
+                    stops.Add(new GradientStop(Color.FromRgb(colors[c].R, colors[c].G, colors[c].B), offset));
+                }
+            }
+
+            var brush = new LinearGradientBrush(stops, 0);
             brush.Freeze();
 
             return brush;
@@ -126,45 +132,40 @@ public sealed partial class ProfileOption : ObservableObject
     }
 
     /// <summary>
-    /// Самый частый главный цвет среди того, что играют устройства пресета.
+    /// Цвета вдоль отрезка устройства, не меньше двух: кадр его эффекта, цвет музыки или встроенного эффекта; радуга — у музыки
+    /// без своего цвета, серый — цвета заранее неизвестны.
     /// </summary>
-    private RgbColor? PresetColor()
+    private static IReadOnlyList<RgbColor> ColorsOf(DeviceLightingConfig lighting)
     {
-        return Settings.DeviceLighting
-            .Select(l => MainColorOf(l.Content))
-            .OfType<RgbColor>()
-            .GroupBy(c => c)
-            .OrderByDescending(g => g.Count())
-            .Select(g => (RgbColor?)g.Key)
-            .FirstOrDefault();
-    }
+        var content = lighting.Content;
 
-    /// <summary>
-    /// Главный цвет содержимого: первый цвет эффекта, цвет музыки или встроенного эффекта одним цветом; null — своего
-    /// цвета нет.
-    /// </summary>
-    private static RgbColor? MainColorOf(ContentConfig content)
-    {
         switch (content.Kind)
         {
             case ContentKind.Effect:
-                if (EffectLibrary.Find(content.EffectId) is not { } effect)
-                    return null;
+                var effect = EffectLibrary.FindOrSolid(content.EffectId);
+                var values = EffectValues.From(content.Effects.GetValueOrDefault(effect.Id));
+                var strip = DeviceGeometry.Strip(lighting.DeviceId, 8);
 
-                var parameter = effect.Parameters.FirstOrDefault(p => p.Kind == EffectParameterKind.Color);
+                // Мигающий эффект в один миг может быть тёмным: берётся самый светлый кадр из нескольких
+                return Enumerable.Range(1, 6)
+                    .Select(i => EffectRenderer.Render(effect, values, strip, i * 0.7))
+                    .MaxBy(frame => frame.Sum(color => color.R + color.G + color.B))!;
 
-                return parameter == null ? null : effect.Color(EffectValues.From(content.Effects.GetValueOrDefault(effect.Id)), parameter.Key);
+            case ContentKind.Music when content.Music.Colors != MusicColors.Single:
+                return Enumerable.Range(0, 7).Select(i => RgbColor.FromHsv(i * 50, 0.7, 1)).ToArray();
 
-            case ContentKind.Music when content.Music.Colors == MusicColors.Single:
-                return RgbColor.TryParse(content.Music.Color, out var music) ? music : null;
+            case ContentKind.Music when RgbColor.TryParse(content.Music.Color, out var music):
+                return [music, music];
 
-            case ContentKind.Builtin when content.Builtin.UseColor:
-                return RgbColor.TryParse(content.Builtin.Color, out var builtin) ? builtin : null;
+            case ContentKind.Builtin when content.Builtin.UseColor && RgbColor.TryParse(content.Builtin.Color, out var builtin):
+                return [builtin, builtin];
 
             default:
-                return null;
+                return [UnknownColor, UnknownColor];
         }
     }
+
+    private static readonly RgbColor UnknownColor = new(0x6E, 0x6E, 0x76);
 
     /// <summary>
     /// Что профиль включает на каждом устройстве, по строке на устройство — для подсказки в меню трея.
@@ -183,7 +184,7 @@ public sealed partial class ProfileOption : ObservableObject
         foreach (var lighting in Settings.DeviceLighting)
             Devices.Add(new ProfileDeviceViewModel(lighting, _findDevice(lighting.DeviceId)));
 
-        OnPropertyChanged(nameof(DeviceNamesText));
+        OnPropertyChanged(nameof(DeviceCountText));
         OnPropertyChanged(nameof(PresetBrush));
         OnPropertyChanged(nameof(SummaryText));
     }

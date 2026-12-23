@@ -43,9 +43,6 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     // Открытая вкладка типа содержимого; null — та, что играет
     private ContentKindOption? _viewedKind;
 
-    // Устройства, отмеченные для группового контроля; отметки переживают пересборку списка устройств
-    private readonly HashSet<string> _groupIds = new();
-
     // Устройства, отмеченные в пресете, который сейчас настраивают
     private readonly HashSet<string> _presetIds = new();
 
@@ -59,13 +56,9 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         _manager = manager;
         _loop = loop;
 
-        // После каждой правки — новая подпись в списке устройств и новый цвет кольца оттенка
+        // После каждой правки — новый цвет кольца оттенка
         _changed = () =>
         {
-            // Групповой контроль: правка открытого устройства играет и на отмеченных
-            ApplyToGroup();
-
-            RefreshSummaries();
             OnMainColorChanged();
             changed();
         };
@@ -114,6 +107,13 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     public LiveDeviceViewModel? Device { get; private set; }
 
+    public bool HasDevice => Device != null;
+
+    /// <summary>
+    /// Почему в средней колонке нечего настраивать.
+    /// </summary>
+    public string EmptyTitle => Device == null ? "Устройств пока нет" : "Устройство не подключено";
+
     /// <summary>
     /// Яркость подсветки открытого устройства, 0–100 %.
     /// </summary>
@@ -128,6 +128,11 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
                 return;
 
             _lighting.Brightness = brightness;
+
+            // Группа меняет только яркость: эффекты у отмеченных устройств остаются своими
+            foreach (var lighting in OthersInGroup)
+                lighting.Brightness = brightness;
+
             OnPropertyChanged();
             NotifyBrightnessLook();
             _changed();
@@ -158,13 +163,19 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
     /// <summary>
     /// Вкладки эффектов устройства: «Мои», «Контроллер» — только у устройства со встроенными эффектами, «Музыка»,
-    /// «Экран» — только у ленты за монитором.
+    /// «Экран» — только у ленты за монитором. У группы — только то, что могут играть все: «Мои» и «Музыка».
     /// </summary>
     public IReadOnlyList<ContentKindOption> ContentKinds =>
         new[] { ContentKindOption.Effect, ContentKindOption.Builtin, ContentKindOption.Music, ContentKindOption.Screen }
             .Where(k => k != ContentKindOption.Builtin || BuiltinEditor.HasTiles)
             .Where(k => k != ContentKindOption.Screen || HasMonitor)
+            .Where(k => !IsGroup || IsShared(k))
             .ToList();
+
+    /// <summary>
+    /// Содержимое переносится на всю группу. Эффекты контроллера и экран у каждого устройства свои.
+    /// </summary>
+    private static bool IsShared(ContentKindOption? kind) => kind == ContentKindOption.Effect || kind == ContentKindOption.Music;
 
     /// <summary>
     /// Тип содержимого, который сейчас играет на открытом устройстве; null — играет то, что здесь не выбрать.
@@ -184,7 +195,12 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     public ContentKindOption? SelectedContentKind
     {
-        get => _lighting == null ? null : _viewedKind ?? PlayingContentKind;
+        get
+        {
+            var kind = _lighting == null ? null : _viewedKind ?? PlayingContentKind;
+
+            return IsGroup && kind != null && !IsShared(kind) ? ContentKindOption.Effect : kind;
+        }
         set
         {
             // Сегменты сбрасывают выбор в null, когда пересобираются
@@ -211,7 +227,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// <summary>
     /// Что сейчас играет, для подписи над вкладкой, которая не играет.
     /// </summary>
-    public string PlayingText => PlayingContentKind is { } kind ? $"Сейчас играет: {kind.Title}" : "";
+    public string PlayingText => $"Сейчас играет: {PlayingTitle}";
 
     public bool IsEffectContent => SelectedContentKind == ContentKindOption.Effect;
 
@@ -229,6 +245,8 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     {
         get => PlayingContentKind switch
         {
+            // Цвет эффекта контроллера у каждого устройства группы свой
+            var k when IsGroup && !IsShared(k) => null,
             var k when k == ContentKindOption.Effect => Editor.Parameters.OfType<ColorParameterViewModel>().FirstOrDefault()?.Color,
             var k when k == ContentKindOption.Builtin && BuiltinEditor.IsColorShown => BuiltinEditor.Color,
             var k when k == ContentKindOption.Music => MusicEditor.Color,
@@ -273,6 +291,21 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
                 return Brushes.Transparent;
 
             var brush = new SolidColorBrush(Color.FromRgb(color.R, color.G, color.B));
+            brush.Freeze();
+
+            return brush;
+        }
+    }
+
+    /// <summary>
+    /// Дорожка ползунка яркости: от погашенного к главному цвету; без своего цвета — к светлому серому.
+    /// </summary>
+    public Brush BrightnessTrack
+    {
+        get
+        {
+            var color = MainColor ?? new RgbColor(0xA1, 0xA1, 0xA6);
+            var brush = new LinearGradientBrush(Color.FromRgb(0x2C, 0x2C, 0x2F), Color.FromRgb(color.R, color.G, color.B), 0);
             brush.Freeze();
 
             return brush;
@@ -431,6 +464,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
             return;
         }
 
+        ShareContent();
         _changed();
     }
 
@@ -451,6 +485,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
         content.Kind = contentKind;
 
+        ShareContent();
         OnContentKindChanged();
         _changed();
     }
@@ -466,6 +501,8 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         _viewedKind = null;
 
         OnPropertyChanged(nameof(Device));
+        OnPropertyChanged(nameof(HasDevice));
+        OnPropertyChanged(nameof(EmptyTitle));
         OnPropertyChanged(nameof(Brightness));
         NotifyBrightnessLook();
 
@@ -478,12 +515,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
 
         // Вкладка «Контроллер» зависит от устройства, открытого во встроенных эффектах, — список вкладок меняется после
         // него, а раньше выбора в нём, иначе пересборка вкладок сбросила бы выбор
-        OnPropertyChanged(nameof(ContentKinds));
-        OnPropertyChanged(nameof(SelectedContentKind));
-
-        OnContentKindChanged();
-        OnMainColorChanged();
-        RefreshSummaries();
+        OnGroupChanged();
     }
 
     /// <summary>
@@ -496,13 +528,16 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         OnPropertyChanged(nameof(MainBrush));
         OnPropertyChanged(nameof(Hue));
         OnPropertyChanged(nameof(PlayingTitle));
+        OnPropertyChanged(nameof(PlayingText));
+        OnPropertyChanged(nameof(BrightnessTrack));
     }
 
     /// <summary>
-    /// Групповой контроль: цвет, яркость и эффект открытого устройства играют на всех устройствах, отмеченных в списке.
+    /// Групповой контроль: в списке отмечают несколько устройств, и правки открытого играют сразу на всех отмеченных.
+    /// Сама отметка ничего на устройстве не меняет.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(AreMarksShown), nameof(IsGroupMarkShown), nameof(AreAllMarked))]
+    [NotifyPropertyChangedFor(nameof(AreMarksShown), nameof(IsGroupMarkShown))]
     private bool _isGroupControl;
 
     /// <summary>
@@ -516,104 +551,148 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     public bool IsGroupMarkShown => IsGroupControl && !IsEditingPreset;
 
     /// <summary>
-    /// Отмечены все устройства списка. Поставить или снять — отметить или снять все сразу.
+    /// Правки сейчас играют на нескольких устройствах: открытое отмечено, и кроме него — ещё хотя бы одно.
+    /// </summary>
+    public bool IsGroup => IsGroupControl && Device != null && IsMarked(Device) && Devices.Count(IsMarked) > 1;
+
+    /// <summary>
+    /// Группе можно дать одинаковую подсветку: эффект или музыку открытого устройства умеют играть все.
+    /// </summary>
+    public bool CanMatchGroup => IsGroup && IsShared(PlayingContentKind);
+
+    /// <summary>
+    /// Заголовок средней колонки: название открытого устройства, а у группы — сколько в ней устройств.
+    /// </summary>
+    public string Title => IsGroup ? DeviceWords.Count(Devices.Count(IsMarked)) : Device?.Name ?? "";
+
+    /// <summary>
+    /// Устройства, на которых играют правки: открытое или вся группа.
+    /// </summary>
+    public IReadOnlyList<string> EditedDeviceIds => IsGroup ? Devices.Where(IsMarked).Select(d => d.Id).ToList()
+        : Device != null ? [Device.Id]
+        : [];
+
+    /// <summary>
+    /// Отмечены все устройства списка. Поставить или снять — отметить или снять все сразу; открытое остаётся в группе.
     /// </summary>
     public bool AreAllMarked
     {
-        get => Devices.Count > 0 && Devices.All(device => IsEditingPreset ? device.IsInPreset : device.IsInGroup);
+        get => Markable.Any() && Markable.All(IsMarked);
         set
         {
-            foreach (var device in Devices)
+            foreach (var device in Markable)
             {
                 if (IsEditingPreset)
                     device.IsInPreset = value;
                 else
-                    device.IsInGroup = value;
+                    device.IsInGroup = value || device == Device;
             }
         }
     }
 
-    partial void OnIsGroupControlChanged(bool value)
-    {
-        // Открытое устройство — всегда в группе: им группой и управляют
-        if (value && Device != null)
-            Device.IsInGroup = true;
+    /// <summary>
+    /// Устройства, у которых есть отметка: в пресет входят любые, в группу — только подключённые.
+    /// </summary>
+    private IEnumerable<LiveDeviceViewModel> Markable => Devices.Where(d => IsEditingPreset || d.IsConnected);
 
-        _changed();
-    }
+    private bool IsMarked(LiveDeviceViewModel device) => IsEditingPreset ? device.IsInPreset : device.IsInGroup;
 
     /// <summary>
-    /// Отметку устройства в списке сняли или поставили: отмеченное сразу играет то же, что открытое.
+    /// Подсветка остальных устройств группы; без группы — пусто.
     /// </summary>
+    private IEnumerable<DeviceLightingConfig> OthersInGroup => IsGroup
+        ? Devices.Where(d => d != Device && IsMarked(d)).Select(d => _config.EnsureDeviceLighting(d.Id))
+        : [];
+
+    partial void OnIsGroupControlChanged(bool value)
+    {
+        // Группу каждый раз собирают заново, начиная с открытого устройства: им группой и управляют
+        foreach (var device in Devices)
+            device.IsInGroup = value && !IsEditingPreset && device == Device;
+
+        OnGroupChanged();
+    }
+
     private void OnDevicePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (sender is not LiveDeviceViewModel device)
             return;
 
-        // Отметка в настраиваемом пресете
         if (e.PropertyName == nameof(LiveDeviceViewModel.IsInPreset))
         {
             if (device.IsInPreset)
                 _presetIds.Add(device.Id);
             else
                 _presetIds.Remove(device.Id);
-
-            OnPropertyChanged(nameof(AreAllMarked));
-
-            // Пока настраивают пресет, группа играет на его отметках
-            if (device.IsInPreset && IsGroupControl)
-                _changed();
-
-            return;
         }
-
-        if (e.PropertyName != nameof(LiveDeviceViewModel.IsInGroup))
-            return;
-
-        OnPropertyChanged(nameof(AreAllMarked));
-
-        if (!device.IsInGroup)
+        else if (e.PropertyName != nameof(LiveDeviceViewModel.IsInGroup))
         {
-            _groupIds.Remove(device.Id);
             return;
         }
 
-        _groupIds.Add(device.Id);
-
-        if (IsGroupControl && !IsEditingPreset)
-            _changed();
+        OnGroupChanged();
     }
 
     /// <summary>
-    /// Переносит яркость и эффект или музыку открытого устройства на остальные устройства группы. Встроенные
-    /// эффекты и экран у каждого устройства свои: их содержимое не переносится, только яркость.
+    /// Открыли другое устройство или сменился состав группы: заголовок, вкладки эффектов, кольцо оттенка и отметка «Все»
+    /// показывают их заново.
     /// </summary>
-    private void ApplyToGroup()
+    private void OnGroupChanged()
     {
-        // Пока настраивают пресет, группа — устройства, отмеченные в пресете
-        var groupIds = IsEditingPreset ? _presetIds : _groupIds;
+        OnPropertyChanged(nameof(AreAllMarked));
+        OnPropertyChanged(nameof(IsGroup));
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(ContentKinds));
+        OnPropertyChanged(nameof(SelectedContentKind));
 
-        // Открыто устройство не из группы: его правки остаются на нём
-        if (!IsGroupControl || _lighting == null || !groupIds.Contains(_lighting.DeviceId))
+        OnContentKindChanged();
+        OnMainColorChanged();
+    }
+
+    /// <summary>
+    /// Повторяет яркость и эффект или музыку открытого устройства на всей группе.
+    /// </summary>
+    [RelayCommand]
+    private void MatchGroup()
+    {
+        if (_lighting == null)
             return;
 
-        var source = _lighting.Content;
-        var isShared = source.Kind is ContentKind.Effect or ContentKind.Music;
-
-        foreach (var deviceId in groupIds.Where(id => id != _lighting.DeviceId))
-        {
-            var lighting = _config.EnsureDeviceLighting(deviceId);
-            var copy = source.Clone();
-
+        foreach (var lighting in OthersInGroup)
             lighting.Brightness = _lighting.Brightness;
 
-            if (!isShared)
-                continue;
+        ShareContent();
+        _changed();
+    }
 
-            lighting.Content.Kind = copy.Kind;
-            lighting.Content.EffectId = copy.EffectId;
-            lighting.Content.Effects = copy.Effects;
-            lighting.Content.Music = copy.Music;
+    /// <summary>
+    /// Переносит на остальные устройства группы то, что играет на открытом: эффект с его настройками или музыку.
+    /// Настройки остальных эффектов у каждого устройства остаются своими.
+    /// </summary>
+    private void ShareContent()
+    {
+        if (_lighting == null || !IsShared(PlayingContentKind))
+            return;
+
+        foreach (var lighting in OthersInGroup)
+        {
+            var copy = _lighting.Content.Clone();
+            var content = lighting.Content;
+
+            content.Kind = copy.Kind;
+
+            if (copy.Kind == ContentKind.Music)
+            {
+                content.Music = copy.Music;
+                continue;
+            }
+
+            content.EffectId = copy.EffectId;
+
+            if (copy.Effects.TryGetValue(copy.EffectId, out var values))
+                content.Effects[copy.EffectId] = values;
+            else
+                content.Effects.Remove(copy.EffectId);
         }
     }
 
@@ -634,6 +713,8 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     public void StartPresetEdit(IEnumerable<string> deviceIds)
     {
+        IsGroupControl = false;
+
         _presetIds.Clear();
         _presetIds.UnionWith(deviceIds);
 
@@ -648,20 +729,12 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     /// </summary>
     public void StopPresetEdit()
     {
+        IsGroupControl = false;
         IsEditingPreset = false;
         _presetIds.Clear();
 
         foreach (var device in Devices)
             device.IsInPreset = false;
-    }
-
-    /// <summary>
-    /// Подписи устройств в списке: состояние связи или «Выкл».
-    /// </summary>
-    public void RefreshSummaries()
-    {
-        foreach (var device in Devices)
-            device.Summary = !device.IsConnected ? device.StatusTitle : !device.IsOn ? "Выкл" : "";
     }
 
     /// <summary>
@@ -701,7 +774,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         OnPropertyChanged(nameof(IsBuiltinContent));
         OnPropertyChanged(nameof(PlayingContentKind));
         OnPropertyChanged(nameof(IsViewedKindIdle));
-        OnPropertyChanged(nameof(PlayingText));
+        OnPropertyChanged(nameof(CanMatchGroup));
         OnPropertyChanged(nameof(IsBuiltinPlaying));
 
         // Выделена плитка только того, что играет
@@ -724,6 +797,7 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     private void SyncDevices()
     {
         var openedId = Device?.Id;
+        var groupIds = Devices.Where(d => d.IsInGroup).Select(d => d.Id).ToHashSet();
 
         Devices.Clear();
 
@@ -731,7 +805,8 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
         {
             var live = new LiveDeviceViewModel(device)
             {
-                IsInGroup = _groupIds.Contains(device.Id),
+                // Устройство без связи выходит из группы: правки до него не дойдут
+                IsInGroup = device.Device != null && groupIds.Contains(device.Id),
                 IsInPreset = _presetIds.Contains(device.Id)
             };
 
@@ -739,10 +814,11 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
             Devices.Add(live);
         }
 
-        // Новые строки списка — сразу с подписями: состояние связи и «Выкл»
-        RefreshSummaries();
-
         Show(Devices.FirstOrDefault(d => d.Id == openedId));
+
+        // Управлять больше нечем: все отмеченные устройства пропали
+        if (IsGroupMarkShown && !Devices.Any(d => d.IsInGroup))
+            IsGroupControl = false;
     }
 
     /// <summary>
