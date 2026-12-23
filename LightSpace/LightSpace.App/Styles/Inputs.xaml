@@ -227,7 +227,8 @@
                         <Grid>
                             <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Foreground="{DynamicResource MutedBrush}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0" Visibility="Collapsed" IsHitTestVisible="False"/>
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                            <!-- Padding поле передаёт сюда само: Margin удвоил бы его -->
+                            <ScrollViewer x:Name="PART_ContentHost"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -265,7 +266,7 @@
                             <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Foreground="{DynamicResource MutedBrush}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0" VerticalAlignment="Center" Visibility="Collapsed"
                                        IsHitTestVisible="False"/>
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
