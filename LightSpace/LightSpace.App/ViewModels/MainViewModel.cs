@@ -26,6 +26,9 @@ public sealed partial class MainViewModel : ObservableObject
     // Компьютер спит: свет погашен, но общий выключатель подсветки в настройках не тронут
     private bool _isAsleep;
 
+    // Windows заблокирована; общий выключатель тоже не тронут
+    private bool _isLocked;
+
     [ObservableProperty]
     private AppPage _selectedPage = AppPage.Device;
 
@@ -56,8 +59,14 @@ public sealed partial class MainViewModel : ObservableObject
         Devices = new DevicesViewModel(_deviceManager, Settings.ScheduleSave);
         Lighting = new DeviceLightingViewModel(config, _deviceManager, _frameLoop, _sources, OnLightingEdited);
         Monitors = new MonitorsViewModel(config, _deviceManager, OnMonitorsChanged, ForgetStripAsync);
-        Dota = new DotaViewModel(config.Dota, _sources.Dota, Profiles, OnContentChanged, OnDotaMatchChanged);
+        Dota = new DotaViewModel(config.Dota, _sources.Dota, Profiles, OnDotaEdited, OnDotaMatchChanged);
+        Games = new GamesViewModel(config, Dota, Profiles, Settings.ScheduleSave, RefreshGamePreset);
+        Schedule = new ScheduleViewModel(config, Profiles, Settings.ScheduleSave);
+        Hotkeys = new HotkeysViewModel(config.Hotkeys, Settings.ScheduleSave, ToggleLighting, NextPreset, step => MasterBrightness += step);
 
+        RememberLighting();
+
+        Settings.Log.FindName = id => Lighting.Devices.FirstOrDefault(d => d.Id == id)?.Name;
         Settings.PropertyChanged += OnSettingsChanged;
         _deviceManager.DevicesChanged += OnDevicesChanged;
 
@@ -139,7 +148,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Поверх колонок открыт раздел: ленты и мониторы, Dota 2 или настройки.
+    /// Поверх колонок открыт раздел: ленты и мониторы, игры или настройки.
     /// </summary>
     public bool IsOverlayOpen => SelectedPage != AppPage.Device;
 
@@ -206,15 +215,34 @@ public sealed partial class MainViewModel : ObservableObject
             return;
 
         _isAsleep = isAsleep;
-
-        _deviceManager.SetLightingEnabled(IsLightOn);
-        UpdateFrames();
+        ApplyLight();
     }
 
     /// <summary>
-    /// Свет должен гореть: подсветка включена и компьютер не спит.
+    /// Windows заблокировали или разблокировали: пока она заблокирована, свет погашен, если так выбрано в настройках.
     /// </summary>
-    private bool IsLightOn => Settings.LightingEnabled && !_isAsleep;
+    public void SetLocked(bool isLocked)
+    {
+        if (_isLocked == isLocked)
+            return;
+
+        _isLocked = isLocked;
+        ApplyLight();
+    }
+
+    /// <summary>
+    /// Свет должен гореть: подсветка включена, компьютер не спит и не заблокирован.
+    /// </summary>
+    private bool IsLightOn => Settings.LightingEnabled && !_isAsleep && !(_isLocked && Settings.TurnOffWhenLocked);
+
+    /// <summary>
+    /// Зажигает или гасит устройства: выводы гасят свет и перестают отправлять кадры, поток кадров перестаёт их считать.
+    /// </summary>
+    private void ApplyLight()
+    {
+        _deviceManager.SetLightingEnabled(IsLightOn);
+        UpdateFrames();
+    }
 
     /// <summary>
     /// Останавливает поток кадров, вывод на устройства и закрывает соединения с ними.
@@ -225,8 +253,9 @@ public sealed partial class MainViewModel : ObservableObject
         _deviceManager.DevicesChanged -= OnDevicesChanged;
         Lighting.SetLive(false, false);
 
-        // Выход посреди матча не должен оставить в настройках подсветку профиля матча вместо прежней
-        RestoreLightingBeforeMatch();
+        // Выход посреди игры не должен оставить в настройках подсветку её пресета вместо прежней
+        RestoreLightingBeforeGame();
+        Games.Dispose();
         Dota.Dispose();
 
         // Сначала поток кадров: иначе он клал бы кадры в уже закрытые выводы устройств
@@ -314,9 +343,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         Profiles.Add(profile);
         OnPropertyChanged(nameof(HasProfiles));
-        SetActiveProfile(profile);
-
-        Settings.ScheduleSave();
+        ShowPresetSaved(profile);
     }
 
     /// <summary>
@@ -328,52 +355,22 @@ public sealed partial class MainViewModel : ObservableObject
         if (profile == null)
             return;
 
-        SaveLeftPreset(profile);
+        // Перешли на другой пресет, не нажав «Сохранить»: настраиваемый остаётся прежним
+        if (EditedPreset != null && EditedPreset != profile)
+            StopPresetEdit();
 
-        _config.ApplyProfile(profile.Settings);
-        DropUnavailableContent();
+        // Тот же пресет без изменений: отменять будет нечего
+        if (ActivePreset != profile || IsPresetChanged)
+            AddUndoStep();
 
-        // Открытая страница устройства показывает уже новое содержимое
-        Lighting.Reload();
-
-        // Строки устройств пересоздались — список слева показывает новые
-        RefreshDeviceNav();
-
-        OnContentChanged();
-        SetActiveProfile(profile);
-    }
-
-    /// <summary>
-    /// Переходят на пресет next: пресет, который играл или который настраивали, запоминает текущую подсветку своих устройств.
-    /// </summary>
-    private void SaveLeftPreset(ProfileOption next)
-    {
-        // Настраиваемый пресет сохраняется с отмеченными устройствами, как по «Сохранить»
-        if (EditedPreset != null)
-        {
-            if (EditedPreset != next)
-                SavePreset();
-
-            return;
-        }
-
-        var playing = _lastPreset;
-
-        if (playing == null || playing == next || !Profiles.Contains(playing))
-            return;
-
-        var deviceIds = playing.Settings.DeviceLighting.Select(l => l.DeviceId).ToList();
-
-        _config.UpdateProfile(playing.Settings, deviceIds);
-        playing.Reload();
-        Settings.ScheduleSave();
+        ShowPreset(profile);
     }
 
     /// <summary>
     /// Пресет, который сейчас настраивают; null — не настраивают.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditingPreset))]
+    [NotifyPropertyChangedFor(nameof(IsEditingPreset), nameof(IsPresetChangeShown))]
     private ProfileOption? _editedPreset;
 
     public bool IsEditingPreset => EditedPreset != null;
@@ -422,8 +419,7 @@ public sealed partial class MainViewModel : ObservableObject
         preset.Reload();
 
         StopPresetEdit();
-        SetActiveProfile(preset);
-        Settings.ScheduleSave();
+        ShowPresetSaved(preset);
     }
 
     /// <summary>
@@ -441,45 +437,9 @@ public sealed partial class MainViewModel : ObservableObject
         Lighting.StopPresetEdit();
     }
 
-    /// <summary>
-    /// Отмечает профиль, который сейчас играет; null — играет то, что выбрали вручную.
-    /// </summary>
-    private void SetActiveProfile(ProfileOption? active)
-    {
-        foreach (var profile in Profiles)
-            profile.IsActive = profile == active;
-
-        // Ручная правка снимает отметку, но пресет остаётся последним выбранным: при переходе на другой он запомнит правку
-        if (active != null)
-            _lastPreset = active;
-    }
-
-    /// <summary>
-    /// Пресет, который применили последним; null — ни один ещё не применяли или его удалили.
-    /// </summary>
-    private ProfileOption? _lastPreset;
-
     private ProfileOption NewProfileOption(ProfileConfig profile)
     {
-        return new ProfileOption(profile, id => _deviceManager.Devices.FirstOrDefault(d => d.Id == id), OnProfileEdited);
-    }
-
-    /// <summary>
-    /// Название пресета поправили: то, что играет, он больше не повторяет, пока его не применят снова.
-    /// </summary>
-    private void OnProfileEdited()
-    {
-        SetActiveProfile(null);
-        Settings.ScheduleSave();
-    }
-
-    /// <summary>
-    /// Эффект или яркость устройства поменяли вручную: играет уже не профиль.
-    /// </summary>
-    private void OnLightingEdited()
-    {
-        SetActiveProfile(null);
-        OnContentChanged();
+        return new ProfileOption(profile, id => _deviceManager.Devices.FirstOrDefault(d => d.Id == id), Settings.ScheduleSave);
     }
 
     [RelayCommand]
@@ -494,12 +454,20 @@ public sealed partial class MainViewModel : ObservableObject
         if (!confirmed)
             return;
 
-        _config.Profiles.Remove(profile.Settings);
-        Dota.ProfileDeleted(profile.Settings.Id);
-        Profiles.Remove(profile);
-
         if (EditedPreset == profile)
             StopPresetEdit();
+
+        _config.Profiles.Remove(profile.Settings);
+        Dota.ProfileDeleted(profile.Settings.Id);
+        Games.ProfileDeleted(profile.Settings.Id);
+        Schedule.ProfileDeleted(profile.Settings.Id);
+        Profiles.Remove(profile);
+
+        if (ActivePreset == profile)
+            SetActiveProfile(null);
+
+        RefreshPresetChange();
+        RememberLighting();
 
         OnPropertyChanged(nameof(HasProfiles));
         Settings.ScheduleSave();
@@ -532,15 +500,17 @@ public sealed partial class MainViewModel : ObservableObject
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
     {
         // Подсветку выключают из меню трея или из настроек — выводы устройств гасят свет и перестают отправлять кадры
-        if (e.PropertyName == nameof(SettingsViewModel.LightingEnabled))
-            _deviceManager.SetLightingEnabled(IsLightOn);
+        if (e.PropertyName is nameof(SettingsViewModel.LightingEnabled) or nameof(SettingsViewModel.TurnOffWhenLocked))
+            ApplyLight();
 
-        // Выключенная подсветка — тоже часть снимка для потока кадров
-        if (e.PropertyName == nameof(SettingsViewModel.LightingEnabled))
-            UpdateFrames();
+        if (e.PropertyName != nameof(SettingsViewModel.LightingEnabled))
+            return;
 
-        if (e.PropertyName == nameof(SettingsViewModel.LightingEnabled))
-            OnPropertyChanged(nameof(IsLightingOff));
+        // Свет уже погас: таймеру выключать нечего
+        if (!Settings.LightingEnabled)
+            SleepTimer.CancelCommand.Execute(null);
+
+        OnPropertyChanged(nameof(IsLightingOff));
     }
 
     private void OnDevicesChanged(object? sender, EventArgs e)
@@ -555,6 +525,9 @@ public sealed partial class MainViewModel : ObservableObject
         // В пресетах видны только что найденные и подключённые устройства
         foreach (var profile in Profiles)
             profile.Reload();
+
+        // Подсветка нового устройства тоже вернётся при отмене
+        RememberLighting();
 
         // Устройства включили или выключили по отдельности — меню трея предлагает включить всё
         OnPropertyChanged(nameof(IsLightingOff));
@@ -712,6 +685,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         DropUnavailableContent();
         Lighting.RefreshMonitor();
+        RememberLighting();
         OnContentChanged();
     }
 
@@ -722,7 +696,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var snapshot = FrameSnapshot.Build(_config, _deviceManager.Devices);
 
-        _frameLoop.Update(snapshot with { IsLightingEnabled = IsLightOn });
+        _frameLoop.Update(snapshot with
+        {
+            IsLightingEnabled = IsLightOn,
+            Groups = snapshot.Groups.Select(g => g with { TransitionId = _transitions.GetValueOrDefault(g.Id) }).ToList()
+        });
     }
 
     /// <summary>

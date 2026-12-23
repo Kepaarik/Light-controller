@@ -56,6 +56,28 @@ public sealed class AppConfig
     public DotaConfig Dota { get; set; } = new();
 
     /// <summary>
+    /// Игры и программы, у которых своя подсветка. Если запущено несколько, играет пресет той, что раньше в списке.
+    /// </summary>
+    public List<ProgramConfig> Programs { get; set; } = new();
+
+    /// <summary>
+    /// Гасить свет, пока Windows заблокирована.
+    /// </summary>
+    public bool TurnOffWhenLocked { get; set; } = true;
+
+    /// <summary>
+    /// Что включать или выключать каждый день в заданное время.
+    /// </summary>
+    public List<ScheduleEntryConfig> Schedule { get; set; } = new();
+
+    /// <summary>
+    /// До какого момента расписание уже выполнено; null — его ещё не проверяли.
+    /// </summary>
+    public DateTime? ScheduleCheckedAt { get; set; }
+
+    public HotkeysConfig Hotkeys { get; set; } = new();
+
+    /// <summary>
     /// Сохраняет то, что сейчас играет на устройствах, новым пресетом: яркость и содержимое каждого устройства.
     /// </summary>
     public ProfileConfig SaveProfile(string name)
@@ -140,6 +162,25 @@ public sealed class AppConfig
         // Профиль, которого больше нет, не включить
         if (Dota.ProfileId != null && Profiles.All(p => p.Id != Dota.ProfileId))
             Dota.ProfileId = null;
+
+        Programs = (Programs ?? new List<ProgramConfig>()).Where(p => !string.IsNullOrWhiteSpace(p?.ProcessName)).ToList();
+
+        foreach (var program in Programs)
+        {
+            program.Title = string.IsNullOrWhiteSpace(program.Title) ? program.ProcessName : program.Title;
+
+            if (Profiles.All(p => p.Id != program.ProfileId))
+                program.ProfileId = null;
+        }
+
+        // Действие с удалённым пресетом пропадает целиком: без пресета оно выключало бы свет
+        Schedule = (Schedule ?? new List<ScheduleEntryConfig>())
+            .Where(e => e != null && ScheduleEntryConfig.TryParseTime(e.Time, out _))
+            .Where(e => e.ProfileId == null || Profiles.Any(p => p.Id == e.ProfileId))
+            .ToList();
+
+        Hotkeys ??= new HotkeysConfig();
+        Hotkeys.Normalize();
     }
 
     /// <summary>

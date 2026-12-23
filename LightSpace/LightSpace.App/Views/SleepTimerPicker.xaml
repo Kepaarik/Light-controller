@@ -1,0 +1,34 @@
+<UserControl x:Class="LightSpace.App.Views.SleepTimerPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
+             xmlns:controls="clr-namespace:LightSpace.App.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:SleepTimerViewModel}">
+
+    <!-- «Выключить через» и варианты; пока таймер идёт — когда свет погаснет и «Отменить». Вариант можно сменить и на ходу -->
+    <StackPanel>
+        <Grid Height="24" Margin="{StaticResource GapBottom4}">
+            <TextBlock Text="{Binding StatusText}" Style="{StaticResource Body}" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource GhostButton}" Content="Отменить" FontSize="{StaticResource FontSizeCaption}" HorizontalAlignment="Right"
+                    Padding="8,4" Margin="0,0,-8,0" Command="{Binding CancelCommand}"
+                    Visibility="{Binding IsRunning, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Options}" Margin="-2,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:SleepTimerOption">
+                    <Button Style="{StaticResource OutlineButton}" Content="{Binding Title}" FontSize="{StaticResource FontSizeCaption}"
+                            HorizontalAlignment="Stretch" Padding="4,6" Margin="2,0" CommandParameter="{Binding}"
+                            Command="{Binding DataContext.StartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

@@ -44,6 +44,11 @@ public sealed partial class DeviceLogViewModel : ObservableObject
     public ObservableCollection<LogTab> Tabs { get; } = new();
 
     /// <summary>
+    /// Название устройства в приложении по идентификатору источника; null — это не устройство или его уже забыли.
+    /// </summary>
+    public Func<string, string?> FindName { get; set; } = _ => null;
+
+    /// <summary>
     /// Раздел на экране — текст обновляется; скрыт — не тратит время на текст, который никто не видит.
     /// </summary>
     public void SetVisible(bool isVisible)
@@ -53,6 +58,9 @@ public sealed partial class DeviceLogViewModel : ObservableObject
             _refreshTimer.Stop();
             return;
         }
+
+        // Устройство могли переименовать, пока журнал был закрыт
+        _isDirty = true;
 
         Refresh();
         _refreshTimer.Start();
@@ -117,10 +125,13 @@ public sealed partial class DeviceLogViewModel : ObservableObject
         {
             var tab = Tabs.FirstOrDefault(t => t.Id == id);
 
+            // Две одинаковые ленты от драйвера называются одинаково: различить их можно по своему названию
+            var title = FindName(id) ?? name;
+
             if (tab is null)
-                Tabs.Add(new LogTab(id, name));
+                Tabs.Add(new LogTab(id, title));
             else
-                tab.Name = name;
+                tab.Name = title;
         }
     }
 }

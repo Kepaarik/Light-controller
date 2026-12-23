@@ -33,7 +33,7 @@ public sealed partial class ProfileOption : ObservableObject
     public ProfileConfig Settings { get; }
 
     /// <summary>
-    /// Сейчас играет этот профиль: его применили или записали в него текущую подсветку, и с тех пор её не меняли.
+    /// Этот пресет применили последним или записали в него текущую подсветку; с тех пор её могли поправить.
     /// </summary>
     [ObservableProperty]
     private bool _isActive;

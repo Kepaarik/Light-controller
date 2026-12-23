@@ -138,6 +138,51 @@ public static class ConfigStore
     }
 
     /// <summary>
+    /// Записывает копию настроек в файл path, чтобы перенести их на другой компьютер.
+    /// </summary>
+    /// <exception cref="IOException">Файл не удалось записать.</exception>
+    /// <exception cref="UnauthorizedAccessException">В эту папку нельзя писать.</exception>
+    public static void Export(AppConfig config, string path)
+    {
+        File.WriteAllText(path, JsonSerializer.Serialize(config, Options));
+    }
+
+    /// <summary>
+    /// Читает настройки из файла path, записанного этой или более старой версией приложения. Текущие настройки не меняются.
+    /// </summary>
+    /// <exception cref="FormatException">В файле не настройки Light Space.</exception>
+    /// <exception cref="IOException">Файл не удалось прочитать.</exception>
+    /// <exception cref="UnauthorizedAccessException">Файл закрыт по правам.</exception>
+    public static AppConfig Import(string path)
+    {
+        var json = File.ReadAllText(path);
+
+        try
+        {
+            // Любой другой JSON прочитался бы пустыми настройками и стёр бы текущие
+            if (JsonNode.Parse(json) is JsonObject root && root[nameof(AppConfig.Devices)] is JsonArray)
+                return Parse(json);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException)
+        {
+            throw new FormatException("В файле нет настроек Light Space", e);
+        }
+
+        throw new FormatException("В файле нет настроек Light Space");
+    }
+
+    /// <summary>
+    /// Откладывает копию текущего файла настроек рядом с ним: config.json.bak.
+    /// </summary>
+    /// <exception cref="IOException">Копию не удалось записать.</exception>
+    /// <exception cref="UnauthorizedAccessException">Файл закрыт по правам.</exception>
+    public static void KeepBackup()
+    {
+        if (File.Exists(FilePath))
+            File.Copy(FilePath, FilePath + ".bak", overwrite: true);
+    }
+
+    /// <summary>
     /// Применяет по очереди все шаги обновления от версии файла до текущей.
     /// </summary>
     private static void Migrate(JsonObject root)

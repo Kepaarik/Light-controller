@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Threading;
 using LightSpace.App.Services;
 using LightSpace.App.ViewModels;
 using LightSpace.Core.Config;
@@ -16,10 +17,24 @@ public partial class App : Application
     // Сколько ждать перед сном, чтобы устройства успели получить команду выключения
     private static readonly TimeSpan SleepDelay = TimeSpan.FromSeconds(1);
 
+    // Как часто проверяются таймер выключения и расписание
+    private static readonly TimeSpan ClockInterval = TimeSpan.FromSeconds(5);
+
+    private const string ShowSignalName = @"Local\LightSpace.ShowWindow";
+
+    // Приложение запустило само себя с новыми настройками: прежний экземпляр ещё закрывается
+    private const string RestartArgument = "--restarted";
+    private static readonly TimeSpan RestartTimeout = TimeSpan.FromSeconds(20);
+
     private AppConfig _config = new();
     private MainViewModel? _viewModel;
     private MainWindow? _window;
     private TrayIcon? _tray;
+    private GlobalHotkeys? _hotkeys;
+    private DispatcherTimer? _clock;
+
+    // Настройки из файла, с которыми приложение перезапускается; null — обычный выход
+    private AppConfig? _importedConfig;
 
     // Общий для всех экземпляров сигнал «показать окно»; у кого он появился первым, тот и работает
     private EventWaitHandle? _showSignal;
@@ -33,7 +48,18 @@ public partial class App : Application
     private void OnStartup(object sender, StartupEventArgs e)
     {
         // Два экземпляра отбирали бы друг у друга устройства и затирали бы друг другу настройки
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LightSpace.ShowWindow", out var isFirst);
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName, out var isFirst);
+
+        var waited = Stopwatch.StartNew();
+
+        while (!isFirst && e.Args.Contains(RestartArgument) && waited.Elapsed < RestartTimeout)
+        {
+            // Свой сигнал отпускаем: иначе он сам не дал бы понять, что прежний экземпляр закрылся
+            _showSignal.Dispose();
+            Thread.Sleep(200);
+
+            _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName, out isFirst);
+        }
 
         if (!isFirst)
         {
@@ -73,6 +99,19 @@ public partial class App : Application
         _tray = new TrayIcon(_viewModel, ShowWindow, ExitApplication);
 
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+
+        _hotkeys = new GlobalHotkeys();
+        _viewModel.Hotkeys.Attach(_hotkeys);
+
+        _viewModel.Settings.Imported += OnSettingsImported;
+        _viewModel.Games.Start();
+
+        // Таймер выключения и расписание; первая проверка сразу — время пресета могло пройти, пока приложение не работало
+        _clock = new DispatcherTimer { Interval = ClockInterval };
+        _clock.Tick += (_, _) => _viewModel.CheckClock(DateTime.Now);
+        _viewModel.CheckClock(DateTime.Now);
+        _clock.Start();
 
         // Устройства ищем сразу при запуске: найденные сразу показывают текущий эффект, даже если окно не открывали
         _viewModel.Devices.FindCommand.Execute(null);
@@ -89,14 +128,39 @@ public partial class App : Application
     {
         // Событие статическое: без отписки оно держало бы приложение в памяти
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        _clock?.Stop();
+        _hotkeys?.Dispose();
         _tray?.Dispose();
         _viewModel?.Shutdown();
-        _viewModel?.Settings.SaveNow();
+
+        if (_importedConfig == null)
+        {
+            _viewModel?.Settings.SaveNow();
+        }
+        else
+        {
+            ConfigStore.Save(_importedConfig);
+            StartupRegistration.Apply(_importedConfig.StartWithWindows);
+        }
 
         // Без этой строки после запуска в журнале — приложение не вышло само, а упало
         Trace.WriteLine($"Light Space {UpdateCheck.Current}: выход");
 
         FileLog.Stop();
+
+        // Новый экземпляр сам дождётся, пока этот закроется
+        if (_importedConfig != null && Environment.ProcessPath is { } path)
+            Process.Start(path, RestartArgument);
+    }
+
+    /// <summary>
+    /// Настройки загружены из файла: приложение закрывается и запускается заново уже с ними.
+    /// </summary>
+    private void OnSettingsImported(AppConfig config)
+    {
+        _importedConfig = config;
+        ExitApplication();
     }
 
     private static void LogCrash(string where, object error)
@@ -126,6 +190,17 @@ public partial class App : Application
         // Windows не усыпляет компьютер, пока обработчик не вернулся, — даём выводам отправить команду выключения
         if (isAsleep)
             Thread.Sleep(SleepDelay);
+    }
+
+    /// <summary>
+    /// Пока Windows заблокирована, свет погашен; после входа возвращается.
+    /// </summary>
+    private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is not (SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock))
+            return;
+
+        Dispatcher.BeginInvoke(() => _viewModel?.SetLocked(e.Reason == SessionSwitchReason.SessionLock));
     }
 
     private void OnWindowClosing(object? sender, CancelEventArgs e)

@@ -73,8 +73,10 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     // Полоски здоровья и маны на странице движутся плавно, поэтому обновляются чаще остального
     private static readonly TimeSpan BarsInterval = TimeSpan.FromMilliseconds(50);
 
-    // Имя процесса игры без .exe
-    private const string GameProcessName = "dota2";
+    /// <summary>
+    /// Имя процесса игры без .exe.
+    /// </summary>
+    public const string GameProcessName = "dota2";
 
     private readonly DotaConfig _config;
     private readonly DotaFeed _feed;

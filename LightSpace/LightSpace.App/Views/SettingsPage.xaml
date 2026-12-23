@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
+             xmlns:views="clr-namespace:LightSpace.App.Views"
              xmlns:controls="clr-namespace:LightSpace.App.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
@@ -12,8 +13,13 @@
     <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
         <DockPanel>
             <TextBlock DockPanel.Dock="Top" Text="Настройки" Style="{StaticResource DisplayTitle}"/>
+            <ListBox x:Name="Tabs" DockPanel.Dock="Top" Style="{StaticResource TabStrip}" HorizontalAlignment="Left" Margin="{StaticResource GapTop12}"
+                     SelectedIndex="0">
+                <ListBoxItem Content="Параметры"/>
+                <ListBoxItem Content="Журнал"/>
+            </ListBox>
 
-            <!-- Найдена новая версия: заметная плашка над колонками, а не только строка в «О приложении» -->
+            <!-- Найдена новая версия: заметная плашка над колонками -->
             <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusControl}"
                     Padding="{StaticResource PaddingBanner}" Margin="{StaticResource GapTop24}"
                     Visibility="{Binding HasUpdate, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
@@ -25,70 +31,146 @@
                 </DockPanel>
             </Border>
 
-            <!-- Две колонки: слева параметры программы, справа журнал во всю высоту; между ними тонкая линия -->
-            <Grid Margin="{StaticResource GapTop24}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" MinWidth="280"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="3*"/>
-                </Grid.ColumnDefinitions>
+            <!-- Параметры в две колонки: слева свет и приложение, справа — что меняет свет без окна -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource GapTop24}"
+                          Visibility="{Binding SelectedIndex, ElementName=Tabs, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=0}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
 
-                <!-- Программа -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,24,0">
-                <StackPanel>
-                    <!-- Подсветка -->
-                    <TextBlock Text="Подсветка" Style="{StaticResource Eyebrow}"/>
-                    <Border Style="{StaticResource SettingRow}" BorderThickness="0">
-                        <CheckBox IsChecked="{Binding LightingEnabled}">
-                            <TextBlock Text="Подсветка включена" Style="{StaticResource Body}"/>
-                        </CheckBox>
-                    </Border>
-                    <Border Style="{StaticResource SettingRow}">
-                        <controls:ValueSlider Label="Общая яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
-                                              Value="{Binding DataContext.MasterBrightness, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                    </Border>
+                    <StackPanel Margin="0,0,24,0">
+                        <!-- Подсветка -->
+                        <TextBlock Text="Подсветка" Style="{StaticResource Eyebrow}"/>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <CheckBox IsChecked="{Binding LightingEnabled}">
+                                <TextBlock Text="Подсветка включена" Style="{StaticResource Body}"/>
+                            </CheckBox>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <controls:ValueSlider Label="Общая яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
+                                                  Value="{Binding DataContext.MasterBrightness, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <CheckBox IsChecked="{Binding TurnOffWhenLocked}">
+                                <TextBlock Text="Гасить, пока Windows заблокирована" Style="{StaticResource Body}"/>
+                            </CheckBox>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <views:SleepTimerPicker DataContext="{Binding DataContext.SleepTimer, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    IsEnabled="{Binding DataContext.LightingEnabled, RelativeSource={RelativeSource AncestorType=views:SettingsPage}}"/>
+                        </Border>
 
-                    <!-- Запуск -->
-                    <TextBlock Text="Запуск" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
-                    <Border Style="{StaticResource SettingRow}" BorderThickness="0">
-                        <CheckBox IsChecked="{Binding StartWithWindows}">
-                            <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Body}"/>
-                        </CheckBox>
-                    </Border>
+                        <!-- Приложение: найденное обновление — в плашке наверху страницы -->
+                        <TextBlock Text="Приложение" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <CheckBox IsChecked="{Binding StartWithWindows}">
+                                <TextBlock Text="Запускать вместе с Windows" Style="{StaticResource Body}"/>
+                            </CheckBox>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <StackPanel>
+                                <TextBlock Text="Файл настроек" Style="{StaticResource Body}"/>
+                                <TextBlock Text="Для переезда на другой компьютер. В нём есть ключи Tuya, не выкладывайте его в сеть" Style="{StaticResource Hint}"
+                                           Margin="{StaticResource GapTop4}"/>
+                                <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTop12}">
+                                    <Button Style="{StaticResource OutlineButton}" Content="Сохранить…" Command="{Binding ExportCommand}"/>
+                                    <Button Style="{StaticResource OutlineButton}" Content="Загрузить…" Command="{Binding ImportCommand}"
+                                            Margin="{StaticResource GapLeft8}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                        </Border>
+                    </StackPanel>
 
-                    <!-- О приложении: версия; найденное обновление — в плашке наверху страницы -->
-                    <TextBlock Text="О приложении" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
-                    <Border Style="{StaticResource SettingRow}" BorderThickness="0">
-                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-                    </Border>
-                </StackPanel>
-                </ScrollViewer>
+                    <StackPanel Grid.Column="1" Margin="24,0,0,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                        <!-- Расписание: каждый день в заданное время включается пресет или гаснет свет -->
+                        <DockPanel Margin="{StaticResource GapBottom8}">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Добавить" FontSize="{StaticResource FontSizeCaption}"
+                                    Padding="8,4" Margin="0,-4,-8,-4" Command="{Binding Schedule.AddCommand}" AutomationProperties.Name="Добавить время в расписание"/>
+                            <TextBlock Text="Расписание" Style="{StaticResource Eyebrow}" Margin="0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="Действует каждый день. Если компьютер спал, пресет включится, когда он проснётся" Style="{StaticResource Hint}"
+                                   Margin="{StaticResource GapBottom8}"/>
+                        <ItemsControl ItemsSource="{Binding Schedule.Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:ScheduleEntryViewModel">
+                                    <DockPanel Margin="{StaticResource GapVertical8}">
+                                        <CheckBox IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" Margin="{StaticResource GapRight12}"
+                                                  AutomationProperties.Name="{Binding TimeText}"/>
+                                        <TextBox Text="{Binding TimeText}" Width="72" VerticalAlignment="Center" Margin="{StaticResource GapRight8}"
+                                                 KeyDown="OnTimeKeyDown" AutomationProperties.Name="Время"/>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Убрать"
+                                                Margin="4,0,-8,0" CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.Schedule.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        <controls:SearchPicker MinWidth="0" SelectedItem="{Binding Action}" AutomationProperties.Name="Что включить"
+                                                               ItemsSource="{Binding DataContext.Schedule.Actions, RelativeSource={RelativeSource AncestorType=Window}}">
+                                            <!-- Шаблон следит за названием пресета: переименованный сразу виден на кнопке -->
+                                            <controls:SearchPicker.ItemTemplate>
+                                                <DataTemplate DataType="vm:ScheduleAction">
+                                                    <TextBlock TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding Preset.Name, FallbackValue='Выключить всё', TargetNullValue='Выключить всё'}"/>
+                                                </DataTemplate>
+                                            </controls:SearchPicker.ItemTemplate>
+                                        </controls:SearchPicker>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                <Border Grid.Column="1" Width="{StaticResource StrokeWidth}" Background="{DynamicResource BorderBrush}"/>
+                        <!-- Горячие клавиши: щелчок по сочетанию ждёт новое -->
+                        <DockPanel Margin="0,24,0,8">
+                            <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Hotkeys.IsEnabled}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Горячие клавиши"/>
+                            <StackPanel>
+                                <TextBlock Text="Горячие клавиши" Style="{StaticResource Eyebrow}" Margin="{StaticResource GapBottom4}"/>
+                                <TextBlock Text="Работают и в играх, когда окно закрыто" Style="{StaticResource Hint}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Hotkeys.Rows}" IsEnabled="{Binding Hotkeys.IsEnabled}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:HotkeyRow">
+                                    <DockPanel Margin="{StaticResource GapVertical8}">
+                                        <controls:HotkeyField DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Width="176" Keys="{Binding Keys}"
+                                                              VerticalAlignment="Center" Margin="{StaticResource GapLeft12}" AutomationProperties.HelpText="{Binding Title}"
+                                                              ToolTip="Щёлкните и нажмите новое сочетание. Backspace убирает его"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"/>
+                                            <TextBlock Text="Сочетание уже занято" Style="{StaticResource Hint}" Foreground="{DynamicResource WarningBrush}"
+                                                       Visibility="{Binding IsTaken, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
 
-                <!-- Журнал для разбора неполадок: пишется всегда; вкладки приложения, поиска и каждого устройства -->
-                <DockPanel Grid.Column="2" Margin="24,0,0,0">
-                    <DockPanel DockPanel.Dock="Top" Margin="{StaticResource GapBottom12}">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE8C8;" ToolTip="Скопировать вкладку"
-                                    Command="{Binding Log.CopyCommand}"/>
-                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE838;" ToolTip="Открыть папку журнала"
-                                    Command="{Binding Log.OpenFolderCommand}"/>
-                            <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Очистить"
-                                    Command="{Binding Log.ClearCommand}"/>
-                        </StackPanel>
-                        <TextBlock Text="Логи" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
-                    </DockPanel>
-
-                    <ListBox DockPanel.Dock="Top" Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"
+            <!-- Журнал для разбора неполадок: пишется всегда; вкладки приложения, поиска и каждого устройства -->
+            <DockPanel x:Name="LogPanel" Margin="{StaticResource GapTop24}"
+                       Visibility="{Binding SelectedIndex, ElementName=Tabs, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=1}">
+                <DockPanel DockPanel.Dock="Top">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE8C8;" ToolTip="Скопировать вкладку"
+                                Command="{Binding Log.CopyCommand}"/>
+                        <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE838;" ToolTip="Открыть папку журнала"
+                                Command="{Binding Log.OpenFolderCommand}"/>
+                        <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE74D;" ToolTip="Очистить"
+                                Command="{Binding Log.ClearCommand}"/>
+                    </StackPanel>
+                    <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Log.Tabs}" SelectedItem="{Binding Log.SelectedTab}"
                              DisplayMemberPath="Name"/>
-
-                    <TextBox Text="{Binding Log.Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap"
-                             FontFamily="Consolas" Margin="{StaticResource GapTop16}"
-                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                             TextChanged="OnLogTextChanged"/>
                 </DockPanel>
-            </Grid>
+
+                <TextBox Text="{Binding Log.Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap"
+                         FontFamily="Consolas" Margin="{StaticResource GapTop16}"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                         TextChanged="OnLogTextChanged"/>
+            </DockPanel>
         </DockPanel>
     </Border>
 </UserControl>

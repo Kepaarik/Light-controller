@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:LightSpace.App.ViewModels"
+        xmlns:views="clr-namespace:LightSpace.App.Views"
         xmlns:controls="clr-namespace:LightSpace.App.Controls"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance vm:MainViewModel}"
@@ -49,6 +50,9 @@
                 <controls:ValueSlider Label="Общая яркость" Unit="%" Minimum="0" Maximum="100" Step="1"
                                       Value="{Binding MasterBrightness}"/>
             </DockPanel>
+            <!-- Выключать по таймеру есть что, только пока подсветка горит -->
+            <views:SleepTimerPicker DataContext="{Binding SleepTimer}" Margin="{StaticResource PaddingMenuItem}"
+                                    Visibility="{Binding DataContext.IsLightingOff, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
             <Border Style="{StaticResource Divider}"
                     Visibility="{Binding HasProfiles, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
             <ItemsControl ItemsSource="{Binding Profiles}">

@@ -345,7 +345,7 @@ public sealed class DevicePowerTests
     }
 
     [Fact]
-    public void SwitchingPresetKeepsEditsInThePreviousOne()
+    public void SwitchingPresetLeavesThePreviousOneAsSaved()
     {
         WithViewModel(vm =>
         {
@@ -357,12 +357,14 @@ public sealed class DevicePowerTests
 
             vm.ApplyProfileCommand.Execute(first);
             vm.SelectedDeviceId = "a";
+
+            var saved = vm.Lighting.Brightness;
             vm.Lighting.Brightness = 35;
 
             vm.ApplyProfileCommand.Execute(second);
 
-            Assert.Equal(35, first.Settings.DeviceLighting.Single(l => l.DeviceId == "a").Brightness);
-            Assert.NotEqual(35, second.Settings.DeviceLighting.Single(l => l.DeviceId == "a").Brightness);
+            Assert.Equal(saved, first.Settings.DeviceLighting.Single(l => l.DeviceId == "a").Brightness);
+            Assert.Equal(saved, vm.Lighting.Brightness);
         });
     }
 

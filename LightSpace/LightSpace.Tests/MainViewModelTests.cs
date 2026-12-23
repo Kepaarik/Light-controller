@@ -203,7 +203,7 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void EditedProfileIsNoLongerMarkedPlaying()
+    public void RenamedProfileStaysMarkedPlaying()
     {
         WithViewModel(vm =>
         {
@@ -213,8 +213,31 @@ public sealed class MainViewModelTests
 
             profile.Name = "Ночь";
 
-            Assert.False(profile.IsActive);
+            // Название подсветку не меняет: играет тот же пресет, и сохранять в него нечего
+            Assert.True(profile.IsActive);
+            Assert.False(vm.IsPresetChanged);
         });
+    }
+
+    [Fact]
+    public void OneColorStripOnMonitorPlaysScreen()
+    {
+        var config = Config(("a", "Лента"));
+
+        WithViewModel(vm =>
+        {
+            vm.Devices.Items.Single().Device.Connect(new FakeLed("a"), isLightingEnabled: false);
+            vm.Lighting.Reload();
+
+            Assert.DoesNotContain(ContentKindOption.Screen, vm.Lighting.ContentKinds);
+
+            vm.OpenPageCommand.Execute(AppPage.Monitors);
+            vm.Monitors.SelectedStripId = "a";
+            vm.Monitors.BindCommand.Execute(null);
+            vm.CloseOverlayCommand.Execute(null);
+
+            Assert.Contains(ContentKindOption.Screen, vm.Lighting.ContentKinds);
+        }, config);
     }
 
     [Fact]

@@ -20,7 +20,13 @@ public sealed class XamlTests
     {
         var errors = UiThread.InvokeCollectingBindingErrors(() =>
         {
-            var vm = new MainViewModel(ConfigWithProfile());
+            var config = ConfigWithProfile();
+
+            config.Programs.Add(new ProgramConfig { ProcessName = "vlc", Title = "VLC", ProfileId = config.Profiles[0].Id });
+            config.Schedule.Add(new ScheduleEntryConfig { ProfileId = config.Profiles[0].Id });
+            config.Schedule.Add(new ScheduleEntryConfig { Time = "23:30" });
+
+            var vm = new MainViewModel(config);
             var connected = vm.Devices.Items.Single(i => i.Device.Id == "a");
 
             connected.Device.Connect(new FakeLed("a", "ELK-BLE"), isLightingEnabled: false);
@@ -31,11 +37,24 @@ public sealed class XamlTests
             {
                 UiThread.ShowOffscreen(window);
 
-                foreach (var page in new[] { AppPage.Monitors, AppPage.Dota, AppPage.Settings })
+                foreach (var page in new[] { AppPage.Monitors, AppPage.Games, AppPage.Settings })
                 {
                     vm.SelectedPage = page;
                     ShowEverything(window);
                 }
+
+                // Вкладка журнала в настройках и программа, открытая в играх вместо Dota 2
+                UiThread.Descendants<ListBox>(window).Single(l => l.Name == "Tabs").SelectedIndex = 1;
+                ShowEverything(window);
+
+                vm.SelectedPage = AppPage.Games;
+                vm.Games.Selected = vm.Games.Items[1];
+                ShowEverything(window);
+
+                // Пресет играет с изменениями: видны «Сохранить» и «Вернуть»
+                vm.ApplyProfileCommand.Execute(vm.Profiles[0]);
+                vm.Lighting.Brightness = 15;
+                Assert.True(vm.IsPresetChangeShown);
 
                 // Страница подключённого устройства и устройства, которого сейчас нет; раздел поверх колонок закрыт
                 vm.CloseOverlayCommand.Execute(null);
@@ -80,6 +99,42 @@ public sealed class XamlTests
         });
 
         Assert.Contains(errors, e => e.Contains("НетТакогоСвойства", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PickedProgramIsAddedAndPickerIsEmptyAgain()
+    {
+        UiThread.Invoke(() =>
+        {
+            var vm = new MainViewModel(ConfigWithProfile());
+            var window = new MainWindow(vm);
+
+            try
+            {
+                vm.SelectedPage = AppPage.Games;
+                UiThread.ShowOffscreen(window);
+
+                var page = UiThread.Descendants<GamesPage>(window).Single();
+                var picker = UiThread.Descendants<SearchPicker>(page).Single(p => p.OpenCommand != null);
+
+                picker.SetCurrentValue(SearchPicker.SelectedItemProperty, new RunningProgram("нет такой", "Проигрыватель"));
+
+                Assert.Equal("Проигрыватель", vm.Games.OpenedProgram?.Title);
+                Assert.Null(picker.SelectedItem);
+
+                // Та же программа второй раз не добавляется
+                vm.Games.Selected = vm.Dota;
+                picker.SetCurrentValue(SearchPicker.SelectedItemProperty, new RunningProgram("НЕТ ТАКОЙ", "Проигрыватель"));
+
+                Assert.Equal(2, vm.Games.Items.Count);
+                Assert.NotNull(vm.Games.OpenedProgram);
+            }
+            finally
+            {
+                window.Close();
+                vm.Shutdown();
+            }
+        });
     }
 
     [Fact]

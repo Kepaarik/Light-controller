@@ -222,7 +222,7 @@ public sealed partial class MonitorItemViewModel : ObservableObject
                 return Device.LedCount switch
                 {
                     null => $"{Device.Name} сейчас не подключена — раскладка появится, когда она найдётся",
-                    0 => $"{Device.Name} светится средним цветом монитора",
+                    0 => $"Включите в эффектах вкладку «Экран»: {Device.Name} будет светиться средним цветом монитора",
                     _ => $"{Device.Name} берёт цвета краёв монитора по раскладке ниже"
                 };
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,6 +15,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     // Ползунок меняет значение на каждом шаге — пишем файл, только когда его отпустили
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
+
+    private const string FileFilter = "Настройки Light Space (*.json)|*.json";
 
     private readonly AppConfig _config;
     private readonly DispatcherTimer _saveTimer;
@@ -48,7 +51,75 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Версия этой сборки для карточки «О приложении».
+    /// Гасить свет, пока Windows заблокирована.
+    /// </summary>
+    public bool TurnOffWhenLocked
+    {
+        get => _config.TurnOffWhenLocked;
+        set => Update(_config.TurnOffWhenLocked, value, (c, v) => c.TurnOffWhenLocked = v);
+    }
+
+    /// <summary>
+    /// Загружены настройки из файла: чтобы они заработали, приложение нужно перезапустить с ними.
+    /// </summary>
+    public event Action<AppConfig>? Imported;
+
+    /// <summary>
+    /// Записывает копию настроек в файл, который выбрал пользователь.
+    /// </summary>
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Сохранить настройки", Filter = FileFilter, FileName = "Light Space.json" };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        try
+        {
+            ConfigStore.Export(_config, dialog.FileName);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            await Dialogs.ShowAsync("Не удалось сохранить настройки", e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Заменяет настройки теми, что лежат в выбранном файле. Прежние остаются рядом с файлом настроек как config.json.bak.
+    /// </summary>
+    [RelayCommand]
+    private async Task ImportAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Загрузить настройки", Filter = FileFilter };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        try
+        {
+            var config = ConfigStore.Import(dialog.FileName);
+
+            var confirmed = await Dialogs.ConfirmAsync("Заменить все настройки?",
+                "Устройства, пресеты и расписание станут такими, как в файле. Приложение перезапустится, а копия нынешних настроек останется в config.json.bak.",
+                "Заменить", isDanger: true);
+
+            if (!confirmed)
+                return;
+
+            SaveNow();
+            ConfigStore.KeepBackup();
+
+            Imported?.Invoke(config);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
+        {
+            await Dialogs.ShowAsync("Не удалось загрузить настройки", e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Версия этой сборки.
     /// </summary>
     public string VersionText => $"Версия {UpdateCheck.Current}";
 

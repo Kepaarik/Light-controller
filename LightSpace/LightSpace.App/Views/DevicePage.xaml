@@ -18,6 +18,11 @@
                       ToolTip="Подсветка устройства" IsChecked="{Binding Device.IsOn, Mode=OneWay}"
                       Click="OnPowerClicked"/>
 
+            <!-- Отменяет последнюю правку подсветки на любых устройствах, а не только на открытом -->
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE7A7;" VerticalAlignment="Top"
+                    Margin="8,-6,0,0" ToolTip="Отменить последнее изменение (Ctrl+Z)" ToolTipService.ShowOnDisabled="True"
+                    Command="{Binding DataContext.UndoCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
             <StackPanel VerticalAlignment="Center">
                 <DockPanel HorizontalAlignment="Left">
                     <Button x:Name="RenameButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE70F;"

@@ -372,9 +372,10 @@ public sealed partial class DeviceLightingViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Открытая лента висит за подключённым монитором: ей доступен «Экран» — цвета краёв этого монитора.
+    /// Открытая лента висит за подключённым монитором: ей доступен «Экран» — цвета краёв этого монитора, а ленте одного
+    /// цвета — его средний цвет.
     /// </summary>
-    private bool HasMonitor => Device is { IsStrip: true } device
+    private bool HasMonitor => Device is { IsKeyboard: false } device
         && _config.Monitors.FirstOrDefault(m => m.DeviceId == device.Id) is { } bound
         && Monitors.List().Any(m => m.Key == bound.MonitorKey);
 

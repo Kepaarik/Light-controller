@@ -9,33 +9,6 @@
              d:DataContext="{d:DesignInstance vm:DotaViewModel}">
 
     <UserControl.Resources>
-        <!-- Номер шага подключения; у сделанного — галочка -->
-        <Style x:Key="StepMark" TargetType="CheckBox">
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="IsHitTestVisible" Value="False"/>
-            <Setter Property="VerticalAlignment" Value="Top"/>
-            <Setter Property="Margin" Value="{StaticResource GapRight12}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
-                        <Grid Width="24" Height="24">
-                            <Ellipse Fill="{DynamicResource ControlBrush}"/>
-                            <ContentPresenter x:Name="Number" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              TextElement.FontSize="{StaticResource FontSizeCaption}" TextElement.Foreground="{DynamicResource SecondaryBrush}"/>
-                            <TextBlock x:Name="Mark" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="{StaticResource FontSizeIconSmall}"
-                                       Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" Visibility="Collapsed"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Number" Property="Visibility" Value="Collapsed"/>
-                                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- Полоска здоровья или маны: столько же, сколько сейчас горит на лентах. Без матча — приглушённый образец цвета -->
         <Style x:Key="HeroBar" TargetType="ProgressBar">
             <Setter Property="Maximum" Value="1"/>
@@ -60,167 +33,88 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <!-- Те же колонки, что на главном экране -->
-            <ColumnDefinition Width="{StaticResource DeviceColumnWidth}" MinWidth="{StaticResource DeviceColumnMinWidth}"/>
-            <ColumnDefinition Width="{StaticResource EffectsColumnWidth}" MinWidth="{StaticResource EffectsColumnMinWidth}"/>
-        </Grid.ColumnDefinitions>
+    <!-- Что показывает подсветка: здоровье, мана и события матча -->
+    <DockPanel>
+        <!-- Шапка как у устройства: название, состояние подключения и общий выключатель -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <CheckBox DockPanel.Dock="Right" VerticalAlignment="Top" IsChecked="{Binding IsEnabled}" ToolTip="Подсветка следует за матчем"
+                      AutomationProperties.Name="Синхронизировать с Dota 2"/>
+            <StackPanel>
+                <TextBlock Text="Dota 2" Style="{StaticResource DisplayTitle}"/>
+                <TextBlock Text="{Binding StatusText}" Margin="{StaticResource GapTop4}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
 
-        <!-- Что показывает подсветка: здоровье, мана и события матча -->
-        <Border Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
-            <DockPanel>
-                <!-- Шапка как у устройства: название, состояние подключения и общий выключатель -->
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
-                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Top" IsChecked="{Binding IsEnabled}" ToolTip="Подсветка следует за матчем"
-                              AutomationProperties.Name="Синхронизировать с Dota 2"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ShowBars}" VerticalAlignment="Center" Margin="{StaticResource GapLeft12}"
+                                  AutomationProperties.Name="Здоровье и мана полосками"/>
+                        <StackPanel>
+                            <TextBlock Text="Здоровье и мана полосками" Style="{StaticResource BodyStrong}"/>
+                            <TextBlock Text="На клавиатуре здоровье сверху, мана снизу, на ленте — здоровье по всей длине. Эффекты контроллера их не показывают"
+                                       Style="{StaticResource Caption}" Margin="{StaticResource GapTop4}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Живые полоски: цвет выбирают образцом слева -->
+                <DockPanel Margin="{StaticResource GapBottom16}">
+                    <controls:ColorPicker SelectedColor="{Binding HealthColor}" VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
                     <StackPanel>
-                        <TextBlock Text="Dota 2" Style="{StaticResource DisplayTitle}"/>
-                        <TextBlock Text="{Binding StatusText}" Margin="{StaticResource GapTop4}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding HealthText}" Style="{StaticResource Caption}" Typography.NumeralAlignment="Tabular"/>
+                            <TextBlock Text="Здоровье" Style="{StaticResource Body}"/>
+                        </DockPanel>
+                        <ProgressBar Style="{StaticResource HeroBar}" Value="{Binding HealthShare, Mode=OneWay}" Foreground="{Binding HealthBrush}"
+                                     AutomationProperties.Name="Здоровье"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="{StaticResource GapBottom16}">
+                    <controls:ColorPicker SelectedColor="{Binding ManaColor}" VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ManaText}" Style="{StaticResource Caption}" Typography.NumeralAlignment="Tabular"/>
+                            <TextBlock Text="Мана" Style="{StaticResource Body}"/>
+                        </DockPanel>
+                        <ProgressBar Style="{StaticResource HeroBar}" Value="{Binding ManaShare, Mode=OneWay}" Foreground="{Binding ManaBrush}"
+                                     AutomationProperties.Name="Мана"/>
                     </StackPanel>
                 </DockPanel>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <Border Style="{StaticResource SettingRow}">
-                            <DockPanel>
-                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ShowBars}" VerticalAlignment="Center" Margin="{StaticResource GapLeft12}"
-                                          AutomationProperties.Name="Здоровье и мана полосками"/>
-                                <StackPanel>
-                                    <TextBlock Text="Здоровье и мана полосками" Style="{StaticResource BodyStrong}"/>
-                                    <TextBlock Text="На клавиатуре здоровье сверху, мана снизу, на ленте — здоровье по всей длине. Эффекты контроллера их не показывают"
-                                               Style="{StaticResource Caption}" Margin="{StaticResource GapTop4}"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-
-                        <!-- Живые полоски: цвет выбирают образцом слева -->
-                        <DockPanel Margin="{StaticResource GapBottom16}">
-                            <controls:ColorPicker SelectedColor="{Binding HealthColor}" VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                            <StackPanel>
+                <!-- События: цвет, что случилось, выключатель -->
+                <TextBlock Text="События" Style="{StaticResource SectionTitle}" Margin="{StaticResource GapTop12}"/>
+                <TextBlock Text="Подсветка плавно перетекает в цвет события и возвращается обратно" Style="{StaticResource Hint}"
+                           Margin="0,4,0,12"/>
+                <ItemsControl ItemsSource="{Binding Events}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:DotaEventRow">
+                            <Border Style="{StaticResource SettingRow}">
                                 <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding HealthText}" Style="{StaticResource Caption}" Typography.NumeralAlignment="Tabular"/>
-                                    <TextBlock Text="Здоровье" Style="{StaticResource Body}"/>
+                                    <controls:ColorPicker SelectedColor="{Binding Color}" VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
+                                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center"
+                                              Margin="{StaticResource GapLeft12}" AutomationProperties.Name="{Binding Title}"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"/>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}"/>
+                                    </StackPanel>
                                 </DockPanel>
-                                <ProgressBar Style="{StaticResource HeroBar}" Value="{Binding HealthShare, Mode=OneWay}" Foreground="{Binding HealthBrush}"
-                                             AutomationProperties.Name="Здоровье"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <DockPanel Margin="{StaticResource GapBottom16}">
-                            <controls:ColorPicker SelectedColor="{Binding ManaColor}" VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ManaText}" Style="{StaticResource Caption}" Typography.NumeralAlignment="Tabular"/>
-                                    <TextBlock Text="Мана" Style="{StaticResource Body}"/>
-                                </DockPanel>
-                                <ProgressBar Style="{StaticResource HeroBar}" Value="{Binding ManaShare, Mode=OneWay}" Foreground="{Binding ManaBrush}"
-                                             AutomationProperties.Name="Мана"/>
-                            </StackPanel>
-                        </DockPanel>
-
-                        <!-- События: цвет, что случилось, выключатель -->
-                        <TextBlock Text="События" Style="{StaticResource SectionTitle}" Margin="{StaticResource GapTop12}"/>
-                        <TextBlock Text="Подсветка плавно перетекает в цвет события и возвращается обратно" Style="{StaticResource Hint}"
-                                   Margin="0,4,0,12"/>
-                        <ItemsControl ItemsSource="{Binding Events}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="vm:DotaEventRow">
-                                    <Border Style="{StaticResource SettingRow}">
-                                        <DockPanel>
-                                            <controls:ColorPicker SelectedColor="{Binding Color}" VerticalAlignment="Center" Margin="{StaticResource GapRight12}"/>
-                                            <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center"
-                                                      Margin="{StaticResource GapLeft12}" AutomationProperties.Name="{Binding Title}"/>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"/>
-                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}"/>
-                                            </StackPanel>
-                                        </DockPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
-
-        <!-- Подключение игры по шагам и пресет на время матча -->
-        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <TextBlock Text="Подключение" Style="{StaticResource SectionTitle}" Margin="{StaticResource GapBottom16}"/>
-
-                    <!-- Шаг 1. Кнопки видны, пока папки нет; потом остаётся тихое «Сменить» -->
-                    <DockPanel Margin="{StaticResource GapBottom16}">
-                        <CheckBox Style="{StaticResource StepMark}" Content="1" IsChecked="{Binding IsGameFound, Mode=OneWay}"/>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Сменить" VerticalAlignment="Top" Margin="8,-6,-8,0"
-                                Command="{Binding ChooseFolderCommand}"
-                                Visibility="{Binding IsGameFound, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                        <StackPanel Margin="0,4,0,0">
-                            <TextBlock Text="Папка игры" Style="{StaticResource BodyStrong}"/>
-                            <TextBlock Text="{Binding GameFolderText}" Style="{StaticResource Caption}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding GameFolderText}" Margin="{StaticResource GapTop4}"/>
-                            <StackPanel Margin="{StaticResource GapTop12}"
-                                        Visibility="{Binding IsGameFound, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}">
-                                <Button Style="{StaticResource AccentButton}" Content="Найти" Command="{Binding FindGameCommand}"/>
-                                <Button Style="{StaticResource OutlineButton}" Content="Выбрать папку…" Command="{Binding ChooseFolderCommand}"
-                                        Margin="{StaticResource GapTop8}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </DockPanel>
-
-                    <!-- Шаг 2 -->
-                    <DockPanel Margin="{StaticResource GapBottom16}">
-                        <CheckBox Style="{StaticResource StepMark}" Content="2" IsChecked="{Binding IsInstalled, Mode=OneWay}"/>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Убрать" VerticalAlignment="Top" Margin="8,-6,-8,0"
-                                Command="{Binding UninstallCommand}"
-                                Visibility="{Binding IsInstalled, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                        <StackPanel Margin="0,4,0,0">
-                            <TextBlock Text="Файл интеграции" Style="{StaticResource BodyStrong}"/>
-                            <TextBlock Text="По нему игра узнаёт, куда присылать состояние матча" Style="{StaticResource Caption}" Margin="{StaticResource GapTop4}"/>
-                            <Button Style="{StaticResource AccentButton}" Content="Записать файл" Command="{Binding InstallCommand}" Margin="{StaticResource GapTop12}"
-                                    Visibility="{Binding CanInstall, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
-                        </StackPanel>
-                    </DockPanel>
-
-                    <!-- Шаг 3 -->
-                    <DockPanel>
-                        <CheckBox Style="{StaticResource StepMark}" Content="3" IsChecked="{Binding IsConnected, Mode=OneWay}"/>
-                        <StackPanel Margin="0,4,0,0">
-                            <TextBlock Text="Запуск игры" Style="{StaticResource BodyStrong}"/>
-                            <TextBlock Text="{Binding LaunchHint}" Style="{StaticResource Caption}" Margin="{StaticResource GapTop4}"/>
-                        </StackPanel>
-                    </DockPanel>
-
-                    <!-- Пресет на время матча -->
-                    <DockPanel Margin="0,32,0,0">
-                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsProfileSwitchEnabled}" VerticalAlignment="Top" Margin="{StaticResource GapLeft12}"
-                                  AutomationProperties.Name="Включать пресет, когда начинается матч"/>
-                        <StackPanel>
-                            <TextBlock Text="Пресет матча" Style="{StaticResource SectionTitle}"/>
-                            <TextBlock Text="Включается, когда начинается матч" Style="{StaticResource Hint}" Margin="{StaticResource GapTop4}"/>
-                        </StackPanel>
-                    </DockPanel>
-                    <StackPanel Margin="{StaticResource GapTop16}"
-                                Visibility="{Binding IsProfileSwitchEnabled, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
-                        <controls:SearchPicker ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
-                                               DisplayMemberPath="Name" Placeholder="Выберите пресет"/>
-                        <CheckBox IsChecked="{Binding RestoreAfterMatch}" Margin="{StaticResource GapTop16}">
-                            <TextBlock Text="После матча вернуть прежнюю подсветку" Style="{StaticResource Body}"/>
-                        </CheckBox>
-                    </StackPanel>
-                </StackPanel>
-            </ScrollViewer>
-        </Border>
-    </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

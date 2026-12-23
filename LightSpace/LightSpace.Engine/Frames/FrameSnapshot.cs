@@ -86,7 +86,14 @@ public sealed record FrameContent(EffectDefinition Effect, EffectValues Values)
 /// <param name="Active">Содержимое группы.</param>
 /// <param name="Brightness">Яркость устройств группы, 0–100 %.</param>
 /// <param name="Devices">Подключённые устройства группы, готовые принимать кадры.</param>
-public sealed record FrameGroup(string Id, FrameContent Active, int Brightness, IReadOnlyList<FrameDevice> Devices);
+public sealed record FrameGroup(string Id, FrameContent Active, int Brightness, IReadOnlyList<FrameDevice> Devices)
+{
+    /// <summary>
+    /// Номер смены подсветки: когда он меняется, устройства плавно перетекают к новой, даже если эффект остался тем же,
+    /// а сменились его цвет или яркость.
+    /// </summary>
+    public int TransitionId { get; init; }
+}
 
 /// <summary>
 /// Неизменяемый снимок всего, что нужно потоку кадров: какие группы есть, что в каждой играет, с какими настройками

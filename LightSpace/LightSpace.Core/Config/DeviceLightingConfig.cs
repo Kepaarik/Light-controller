@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace LightSpace.Core.Config;
 
 /// <summary>
@@ -34,6 +36,44 @@ public sealed class DeviceLightingConfig
     public DeviceLightingConfig Clone()
     {
         return For(DeviceId, Content.Clone(), Brightness);
+    }
+
+    /// <summary>
+    /// Светится ли устройство так же, как с подсветкой other: та же яркость и то же содержимое. Настройки, которые сейчас
+    /// не играют, например музыки, пока идёт эффект, не считаются.
+    /// </summary>
+    public bool PlaysSameAs(DeviceLightingConfig other)
+    {
+        return Brightness == other.Brightness && Content.Kind == other.Content.Kind && Playing(this) == Playing(other);
+    }
+
+    // Настройки того, что играет, одной строкой: в них словари, и по одному полю сравнивать долго
+    private static string Playing(DeviceLightingConfig lighting)
+    {
+        var content = lighting.Content;
+
+        return content.Kind switch
+        {
+            ContentKind.Screen => JsonSerializer.Serialize(content.Screen),
+            ContentKind.Music => JsonSerializer.Serialize(content.Music),
+            ContentKind.Builtin => JsonSerializer.Serialize(new
+            {
+                Effect = content.Builtin.Effects.GetValueOrDefault(lighting.DeviceId),
+                content.Builtin.Speed,
+                Color = content.Builtin.UseColor ? content.Builtin.Color : null
+            }),
+            _ => content.EffectId + JsonSerializer.Serialize(Sorted(content.Effects.GetValueOrDefault(content.EffectId)))
+        };
+    }
+
+    // Порядок настроек зависит от того, в каком порядке их меняли
+    private static object? Sorted(EffectValuesConfig? values)
+    {
+        return values == null || values.Numbers.Count + values.Colors.Count == 0 ? null : new
+        {
+            Numbers = new SortedDictionary<string, double>(values.Numbers),
+            Colors = new SortedDictionary<string, string>(values.Colors)
+        };
     }
 
     /// <summary>

@@ -23,6 +23,11 @@
                       ResizeBorderThickness="6" CornerRadius="0"/>
     </WindowChrome.WindowChrome>
 
+    <Window.InputBindings>
+        <!-- Поля ввода отменяют правку текста сами: до окна сочетание тогда не доходит -->
+        <KeyBinding Modifiers="Control" Key="Z" Command="{Binding UndoCommand}"/>
+    </Window.InputBindings>
+
     <Window.Resources>
         <!-- Подложка пункта меню: подсвечена, когда открыт раздел из Tag -->
         <Style x:Key="NavItem" TargetType="Border">
@@ -46,8 +51,8 @@
                 </MultiDataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding SelectedPage}" Value="Dota"/>
-                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Dota"/>
+                        <Condition Binding="{Binding SelectedPage}" Value="Games"/>
+                        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Games"/>
                     </MultiDataTrigger.Conditions>
                     <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
                 </MultiDataTrigger>
@@ -101,9 +106,9 @@
                                 <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7F4;" Content="Ленты и мониторы"
                                         Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Monitors}"/>
                             </Border>
-                            <Border Style="{StaticResource NavItem}" Tag="Dota">
-                                <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7FC;" Content="Dota 2"
-                                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Dota}"/>
+                            <Border Style="{StaticResource NavItem}" Tag="Games">
+                                <Button Style="{StaticResource MenuButton}" controls:Appearance.Icon="&#xE7FC;" Content="Игры"
+                                        Command="{Binding OpenPageCommand}" CommandParameter="{x:Static vm:AppPage.Games}"/>
                             </Border>
                             <Border Style="{StaticResource NavItem}" Tag="Settings">
                                 <Grid>
@@ -128,6 +133,14 @@
                                        Visibility="{Binding IsLightingOff, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}"/>
                         </Grid>
                     </Button>
+
+                    <!-- Таймер идёт: когда свет погаснет. Запускают его в меню трея и в настройках -->
+                    <DockPanel DockPanel.Dock="Bottom" Margin="{StaticResource GapTop12}"
+                               Visibility="{Binding SleepTimer.IsRunning, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="28" Height="28" controls:Appearance.Icon="&#xE711;"
+                                ToolTip="Отменить таймер" Command="{Binding SleepTimer.CancelCommand}"/>
+                        <TextBlock Text="{Binding SleepTimer.StatusText}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </DockPanel>
 
                     <!-- Настройка пресета: отмеченные устройства с их подсветкой попадут в пресет по «Сохранить» -->
                     <Border DockPanel.Dock="Top" Background="{DynamicResource WindowBrush}" CornerRadius="{StaticResource RadiusInner}"
@@ -292,7 +305,9 @@
             </Border>
 
             <!-- Открытое устройство: кольцо оттенка, яркость, готовые цвета -->
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}">
+            <!-- Свечение кольца остаётся в своей карточке: иначе оно видно на левой колонке и в других разделах -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}" Margin="{StaticResource ColumnGap}"
+                    ClipToBounds="True">
                 <views:DevicePage DataContext="{Binding Lighting}"/>
             </Border>
 
@@ -301,17 +316,28 @@
                 <!-- Пресеты — сохранённая подсветка устройств: щелчок возвращает её -->
                 <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="{StaticResource PaddingColumn}">
                     <StackPanel>
-                        <DockPanel Margin="{StaticResource GapBottom12}">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                                <Button Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE710;"
-                                        ToolTip="Сохранить то, что играет сейчас, новым пресетом" Command="{Binding NewProfileCommand}"/>
-                            </StackPanel>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Пресеты" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Text="Сохранённая подсветка" Style="{StaticResource Hint}"
-                                           Margin="{StaticResource GapTop4}"/>
-                            </StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Appearance.Icon="&#xE710;"
+                                    ToolTip="Сохранить то, что играет сейчас, новым пресетом" Command="{Binding NewProfileCommand}"/>
+                            <TextBlock Text="Пресеты" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
                         </DockPanel>
+
+                        <!-- Подсветку поменяли после пресета: сам он прежний, пока изменения не сохранят. Высота строки постоянная —
+                             карточки под ней не сдвигаются -->
+                        <Grid Height="32" Margin="{StaticResource GapBottom8}">
+                            <TextBlock Text="Сохранённая подсветка" Style="{StaticResource Hint}" VerticalAlignment="Center"
+                                       Visibility="{Binding IsPresetChangeShown, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}}"/>
+                            <DockPanel Visibility="{Binding IsPresetChangeShown, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Сохранить" FontSize="{StaticResource FontSizeCaption}"
+                                        Margin="0,0,-8,0" Command="{Binding SavePresetChangesCommand}" ToolTip="Записать в пресет то, что играет сейчас"/>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Вернуть" FontSize="{StaticResource FontSizeCaption}"
+                                        Command="{Binding RevertPresetCommand}" ToolTip="Включить подсветку, которая сохранена в пресете"/>
+                                <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding ActivePreset.Name}">
+                                    <Run Text="Изменён"/> <Run Text="{Binding ActivePreset.Name, Mode=OneWay, StringFormat='«{0}»'}"/>
+                                </TextBlock>
+                            </DockPanel>
+                        </Grid>
 
                         <ScrollViewer MaxHeight="232" VerticalScrollBarVisibility="Auto">
                             <!-- Пресет — карточка: сверху полоса цветов его устройств, ниже название, значок настройки и устройства.
@@ -393,8 +419,8 @@
                   Visibility="{Binding IsOverlayOpen, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                 <views:MonitorsPage DataContext="{Binding Monitors}"
                                     Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Monitors}"/>
-                <views:DotaPage DataContext="{Binding Dota}"
-                                Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Dota}"/>
+                <views:GamesPage DataContext="{Binding Games}"
+                                 Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Games}"/>
                 <views:SettingsPage DataContext="{Binding Settings}"
                                     Visibility="{Binding DataContext.SelectedPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static controls:EqualsToVisibilityConverter.Instance}, ConverterParameter=Settings}"/>
             </Grid>

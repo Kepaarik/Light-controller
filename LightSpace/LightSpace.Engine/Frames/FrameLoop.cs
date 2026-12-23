@@ -40,6 +40,9 @@ public sealed class FrameLoop : IDisposable
     private LiveColors? _liveColors;
     private volatile bool _isLiveColorsWanted;
 
+    // На прошлом кадре поверх подсветки лежали полоски матча; меняется только в потоке кадров
+    private bool _hasBars;
+
     /// <summary>
     /// sources — откуда экран и музыка берут картинку монитора и звук; поток кадров сам говорит, какие источники ему нужны.
     /// </summary>
@@ -202,7 +205,7 @@ public sealed class FrameLoop : IDisposable
 
     /// <summary>
     /// Двигает время эффекта каждой группы на seconds секунд с учётом его скорости. Если эффект группы сменился,
-    /// её устройства сбрасываются: прежний эффект останавливается и стирается, прежде чем придёт кадр нового.
+    /// её устройства начинают перетекать к новому, а встроенный эффект сначала останавливается и стирается.
     /// </summary>
     private static void AdvanceClocks(Dictionary<string, GroupPlayback> playbacks, FrameSnapshot snapshot, double seconds, SourceHub sources)
     {
@@ -210,7 +213,7 @@ public sealed class FrameLoop : IDisposable
         {
             if (!playbacks.TryGetValue(group.Id, out var playback))
             {
-                playbacks[group.Id] = new GroupPlayback(group.Active) { IsDark = group.Brightness == 0 };
+                playbacks[group.Id] = new GroupPlayback(group.Active) { IsDark = group.Brightness == 0, TransitionId = group.TransitionId };
                 continue;
             }
 
@@ -220,8 +223,17 @@ public sealed class FrameLoop : IDisposable
             // Встроенный эффект после чёрного кадра запускается со сброса — иначе контроллер ELK теряет запуск и остаётся чёрным
             var isLitAgain = wasDark && !playback.IsDark && group.Active.Builtin != null;
 
+            playback.AdvanceTransitions(seconds);
+
             if (playback.Advance(group.Active, seconds, sources) || isLitAgain)
                 ResetDevices(group);
+
+            // Включили пресет: эффект мог остаться тем же, а цвет и яркость — смениться
+            if (playback.TransitionId != group.TransitionId)
+            {
+                playback.TransitionId = group.TransitionId;
+                playback.StartTransitions();
+            }
         }
 
         // Часы распущенных и удалённых групп больше не нужны
@@ -264,6 +276,17 @@ public sealed class FrameLoop : IDisposable
             return;
         }
 
+        // Полоски матча появились или пропали: подсветка перетекает в них и обратно, а не переключается рывком
+        var hasBars = snapshot.Dota is { ShowBars: true } && _sources.Dota.Bars != null;
+
+        if (hasBars != _hasBars)
+        {
+            _hasBars = hasBars;
+
+            foreach (var playback in playbacks.Values)
+                playback.StartTransitions();
+        }
+
         foreach (var group in snapshot.Groups)
         {
             var playback = playbacks[group.Id];
@@ -273,30 +296,14 @@ public sealed class FrameLoop : IDisposable
             {
                 // Своя яркость устройства в группе приглушает его поверх яркости группы
                 var brightness = (int)Math.Round(group.Brightness * device.Brightness / 100.0);
+                var transition = playback.TransitionOf(device.Id);
 
-                // Нулевая яркость гасит устройство целиком: и кадры, и встроенный эффект, который свою яркость может не уметь
-                if (brightness == 0)
+                // Встроенный эффект устройство играет само: ему уходит запуск эффекта, а не кадр. Живых цветов у него нет.
+                // Нулевая яркость гасит и его чёрным кадром: свою яркость эффект может не уметь
+                if (brightness > 0 && builtin?.StartFor(device.Id, device.Output.Device, brightness) is { } start)
                 {
-                    var dark = DarkFrame(device);
+                    transition.Forget();
 
-                    try
-                    {
-                        device.Output.Submit(device.Geometry.IsAddressable ? OutputFrame.PerLed(dark, 0) : OutputFrame.Solid(dark[0], 0));
-                    }
-                    catch (ObjectDisposedException)
-                    {
-                        // Устройство отключили в потоке окна; новый снимок без него придёт со следующим кадром
-                    }
-
-                    if (live != null)
-                        live[device.Id] = new LiveDeviceColors(dark, 0);
-
-                    continue;
-                }
-
-                // Встроенный эффект устройство играет само: ему уходит запуск эффекта, а не кадр. Живых цветов у него нет
-                if (builtin?.StartFor(device.Id, device.Output.Device, brightness) is { } start)
-                {
                     try
                     {
                         device.Output.StartBuiltin(start);
@@ -313,11 +320,14 @@ public sealed class FrameLoop : IDisposable
                     continue;
                 }
 
-                var colors = playback.Render(device);
+                // Нулевая яркость гасит устройство целиком
+                var colors = brightness == 0 ? DarkFrame(device) : playback.Render(device);
 
                 // Матч Dota 2 ложится поверх того, что играет на устройстве; встроенному эффекту кадры не отправляются, его не наложить
-                if (snapshot.Dota is { } dota)
+                if (brightness > 0 && snapshot.Dota is { } dota)
                     colors = DotaOverlay.Apply(colors, device.Geometry, dota, _sources.Dota.Bars, _sources.Dota.Pulses, Stopwatch.GetTimestamp());
+
+                (colors, brightness) = transition.Apply(colors, brightness);
 
                 var frame = device.Geometry.IsAddressable
                     ? OutputFrame.PerLed(colors, brightness)
@@ -394,6 +404,8 @@ public sealed class FrameLoop : IDisposable
     /// </summary>
     private sealed class GroupPlayback
     {
+        private readonly Dictionary<string, FrameTransition> _transitions = new();
+
         public GroupPlayback(FrameContent content)
         {
             Content = content;
@@ -413,28 +425,64 @@ public sealed class FrameLoop : IDisposable
         public bool IsDark { get; set; }
 
         /// <summary>
+        /// Номер последней смены подсветки, к которой устройства группы уже перетекают.
+        /// </summary>
+        public int TransitionId { get; set; }
+
+        /// <summary>
         /// Встроенный эффект, который устройства группы играют сами; null — играет что-то другое.
         /// </summary>
         public BuiltinSettings? Builtin => Content.Builtin;
 
         /// <summary>
         /// Двигает время на seconds секунд. content — что должно играть по последнему снимку.
-        /// true — эффект сменился: прежний остановлен, его часы со всем, что они помнили, отпущены.
+        /// true — устройства надо сбросить: они играли встроенный эффект или начинают его играть.
         /// </summary>
         public bool Advance(FrameContent content, double seconds, SourceHub sources)
         {
+            var wasBuiltin = Content.Builtin != null;
+
             Content = content;
 
             // Новый эффект начинается с начала; у текущего время копится по шагам, чтобы смена скорости не давала скачка
             if (Clock.EffectId != content.ClockId)
             {
                 Clock = new EffectClock(content.ClockId);
-                return true;
+                StartTransitions();
+
+                // Кадр закрашивает все светодиоды сам, и сброс только мигнул бы чернотой посреди перетекания
+                return wasBuiltin || content.Builtin != null;
             }
 
             Clock.Advance(content, seconds, sources);
 
             return false;
+        }
+
+        /// <summary>
+        /// Устройства группы начинают плавно перетекать из того, что показывают, в новую подсветку.
+        /// </summary>
+        public void StartTransitions()
+        {
+            foreach (var transition in _transitions.Values)
+                transition.Start();
+        }
+
+        public void AdvanceTransitions(double seconds)
+        {
+            foreach (var transition in _transitions.Values)
+                transition.Advance(seconds);
+        }
+
+        /// <summary>
+        /// Плавная смена подсветки устройства deviceId.
+        /// </summary>
+        public FrameTransition TransitionOf(string deviceId)
+        {
+            if (!_transitions.TryGetValue(deviceId, out var transition))
+                _transitions[deviceId] = transition = new FrameTransition();
+
+            return transition;
         }
 
         /// <summary>

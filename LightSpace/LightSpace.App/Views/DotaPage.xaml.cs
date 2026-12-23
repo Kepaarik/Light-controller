@@ -4,7 +4,7 @@ using LightSpace.App.ViewModels;
 namespace LightSpace.App.Views;
 
 /// <summary>
-/// Страница «Dota 2»: подключение игры, цвета событий матча и профиль на время матча.
+/// Dota 2, открытая в разделе «Игры»: здоровье, мана и цвета событий матча.
 /// </summary>
 public partial class DotaPage : UserControl
 {

@@ -8,9 +8,9 @@ public enum AppPage
     Monitors,
 
     /// <summary>
-    /// Синхронизация подсветки с матчем Dota 2.
+    /// Dota 2 и программы, у которых своя подсветка.
     /// </summary>
-    Dota,
+    Games,
 
     Settings,
 

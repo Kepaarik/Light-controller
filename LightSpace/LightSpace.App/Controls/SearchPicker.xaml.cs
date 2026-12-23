@@ -149,6 +149,11 @@ public partial class SearchPicker : UserControl
         if (OpenCommand?.CanExecute(null) == true)
             OpenCommand.Execute(null);
 
+        // Варианты могли пересобраться, пока панель была закрыта: список при этом теряет выделение
+        _isSyncing = true;
+        Items.SelectedItem = SelectedItem;
+        _isSyncing = false;
+
         Search.Text = "";
         Search.Focus();
         Keyboard.Focus(Search);
