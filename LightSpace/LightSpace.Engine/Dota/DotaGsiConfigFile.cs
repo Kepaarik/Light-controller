@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Security;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
@@ -16,12 +18,20 @@ public static partial class DotaGsiConfigFile
     /// </summary>
     public static string? FindGameFolder()
     {
-        foreach (var library in SteamLibraries())
+        try
         {
-            var folder = Path.Combine(library, "steamapps", "common", GameDirectoryName);
+            foreach (var library in SteamLibraries())
+            {
+                var folder = Path.Combine(library, "steamapps", "common", GameDirectoryName);
 
-            if (IsGameFolder(folder))
-                return folder;
+                if (IsGameFolder(folder))
+                    return folder;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException or ArgumentException)
+        {
+            // Список библиотек Steam занят или испорчен: папку игры можно выбрать руками
+            Trace.TraceWarning($"Light Space: не удалось прочитать библиотеки Steam: {e.Message}");
         }
 
         return null;

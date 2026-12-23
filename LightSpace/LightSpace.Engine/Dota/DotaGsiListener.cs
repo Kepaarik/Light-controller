@@ -149,11 +149,11 @@ public sealed class DotaGsiListener : IDisposable
                 return;
             }
 
-            _ = Task.Run(() => HandleAsync(client));
+            _ = Task.Run(() => HandleAsync(listener, client));
         }
     }
 
-    private async Task HandleAsync(TcpClient client)
+    private async Task HandleAsync(TcpListener listener, TcpClient client)
     {
         using (client)
         {
@@ -167,7 +167,14 @@ public sealed class DotaGsiListener : IDisposable
                 if (request is { Method: "POST", Body: { } body })
                 {
                     if (DotaGsiParser.TryParse(body, _token) is { } state)
-                        _feed.Update(state, Stopwatch.GetTimestamp());
+                    {
+                        // Запрос, который дочитали уже после остановки приёма, не должен вернуть забытый матч
+                        lock (_lock)
+                        {
+                            if (_listener == listener)
+                                _feed.Update(state, Stopwatch.GetTimestamp());
+                        }
+                    }
 
                     await RespondAsync(stream, "200 OK", timeout.Token);
                 }

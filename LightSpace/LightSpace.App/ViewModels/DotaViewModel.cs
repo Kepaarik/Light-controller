@@ -437,6 +437,7 @@ public sealed partial class DotaViewModel : ObservableObject, IDisposable
     {
         _config.GameFolder = folder;
 
+        RefreshInstalledFile();
         RefreshStatus();
         OnEdited();
     }

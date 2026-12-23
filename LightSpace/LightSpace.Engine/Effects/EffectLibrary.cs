@@ -30,7 +30,7 @@ public static class EffectLibrary
         new EffectDefinition("rainbow", "Радуга", EffectCategory.Colors,
             "Радуга бежит по лентам и клавиатурам",
             new[] { Speed(), Scale(), Direction(), Saturation() },
-            (f, p) => RgbColor.FromHsv(f.Time * 60 + f.Along(p) * 360 / f.Number("scale"), f.Number("saturation") / 100, 1)),
+            (f, p) => RgbColor.FromHsv(f.Time * 60 - f.Along(p) * 360 / f.Number("scale"), f.Number("saturation") / 100, 1)),
 
         new EffectDefinition("color-cycle", "Смена цветов", EffectCategory.Colors,
             "Все ленты плавно и одновременно проходят по кругу цветов",

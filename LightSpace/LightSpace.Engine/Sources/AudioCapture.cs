@@ -33,6 +33,9 @@ public sealed class AudioCapture : IDisposable
     // После ошибки захват пробует снова не сразу, чтобы не крутиться впустую
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
+    // Как часто захват проверяет, что слушает то устройство, которое нужно сейчас
+    private static readonly TimeSpan DeviceCheckInterval = TimeSpan.FromSeconds(2);
+
     // Как медленно забывается пик громкости — от этого зависит автоусиление: за секунду остаётся примерно 90 %
     private static readonly double PeakDecay = Math.Pow(0.9, Tick.TotalSeconds);
 
@@ -124,6 +127,7 @@ public sealed class AudioCapture : IDisposable
         };
 
         var analysis = new Analysis(capture.WaveFormat.SampleRate);
+        var sinceDeviceCheck = Stopwatch.StartNew();
 
         capture.StartRecording();
 
@@ -136,6 +140,17 @@ public sealed class AudioCapture : IDisposable
                     throw stoppedBy ?? new InvalidOperationException("Запись звука остановилась");
 
                 Volatile.Write(ref _levels, Analyze(analysis));
+
+                if (sinceDeviceCheck.Elapsed < DeviceCheckInterval)
+                    continue;
+
+                sinceDeviceCheck.Restart();
+
+                // В Windows выбрали другое устройство по умолчанию или вернулось выбранное — захват начнётся заново уже с него
+                using var wanted = AudioDevices.Open(enumerator, _input);
+
+                if (wanted.ID != device.ID)
+                    return;
             }
         }
         finally
