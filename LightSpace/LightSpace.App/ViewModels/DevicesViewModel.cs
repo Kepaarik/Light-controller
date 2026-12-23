@@ -141,9 +141,6 @@ public sealed partial class DevicesViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Убирает устройство из списка вместе с его ключом.
-    /// </summary>
-    /// <summary>
     /// Открывает страницу устройства, где выбирается, что на нём играет.
     /// </summary>
     [RelayCommand]
@@ -153,6 +150,9 @@ public sealed partial class DevicesViewModel : ObservableObject
             _openLighting(item.Device.Id);
     }
 
+    /// <summary>
+    /// Убирает устройство из списка вместе с его ключом.
+    /// </summary>
     [RelayCommand]
     private async Task ForgetAsync(DeviceItemViewModel? item)
     {

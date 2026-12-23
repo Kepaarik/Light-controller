@@ -113,6 +113,11 @@ public sealed partial class MainViewModel : ObservableObject
     public DevicesViewModel Devices { get; }
 
     /// <summary>
+    /// Открытое устройство с настройками его подключения, например ключом Tuya; null — устройств нет.
+    /// </summary>
+    public DeviceItemViewModel? OpenedDevice => Devices.Items.FirstOrDefault(i => i.Device.Id == _openedDeviceId);
+
+    /// <summary>
     /// Живые цвета устройств и страница устройства, открытого в левом меню.
     /// </summary>
     public DeviceLightingViewModel Lighting { get; }
@@ -246,7 +251,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NewProfile()
     {
-        var profile = NewProfileOption(_config.SaveProfile($"Пресет {Profiles.Count + 1}"));
+        // После удаления пресета название со следующим номером может быть уже занято
+        var number = Profiles.Count + 1;
+
+        while (Profiles.Any(p => p.Name == $"Пресет {number}"))
+            number++;
+
+        var profile = NewProfileOption(_config.SaveProfile($"Пресет {number}"));
 
         // Новому пресету сразу дают название
         profile.IsRenaming = true;
@@ -268,8 +279,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (profile == null)
             return;
 
-        var confirmed = await Dialogs.ConfirmAsync($"Перезаписать профиль «{profile.Name}»?",
-            "В профиль попадёт то, что сейчас играет на каждом устройстве, и его яркость. Сохранённое раньше пропадёт.",
+        var confirmed = await Dialogs.ConfirmAsync($"Перезаписать пресет «{profile.Name}»?",
+            "В пресет попадёт то, что сейчас играет на каждом устройстве, и его яркость. Сохранённое раньше пропадёт.",
             "Перезаписать");
 
         if (!confirmed)
@@ -450,7 +461,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (profile == null)
             return;
 
-        var confirmed = await Dialogs.ConfirmAsync($"Удалить профиль «{profile.Name}»?",
+        var confirmed = await Dialogs.ConfirmAsync($"Удалить пресет «{profile.Name}»?",
             "Подсветка, которая играет сейчас, не изменится.", "Удалить", isDanger: true);
 
         if (!confirmed)
@@ -539,7 +550,13 @@ public sealed partial class MainViewModel : ObservableObject
         var next = DeviceNav.Any(d => d.Id == opened) ? opened : DeviceNav.FirstOrDefault()?.Id;
 
         if (next == null)
+        {
+            // Устройств не осталось: найденное снова откроется как новое
+            _openedDeviceId = null;
+            OnPropertyChanged(nameof(OpenedDevice));
+
             return;
+        }
 
         _isRestoringSelection = true;
 
@@ -643,6 +660,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         _openedDeviceId = value;
         Lighting.OpenDevice(value);
+        OnPropertyChanged(nameof(OpenedDevice));
 
         if (!_isRestoringSelection)
             SelectedPage = AppPage.Device;

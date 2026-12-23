@@ -298,9 +298,12 @@ public sealed partial class MonitorItemViewModel : ObservableObject
         get
         {
             if (Device.Id != null)
-                return Device.LedCount > 0
-                    ? $"{Device.Name} берёт цвета краёв монитора по раскладке ниже"
-                    : $"{Device.Name} светится средним цветом монитора";
+                return Device.LedCount switch
+                {
+                    null => $"{Device.Name} сейчас не подключена — раскладка появится, когда она найдётся",
+                    0 => $"{Device.Name} светится средним цветом монитора",
+                    _ => $"{Device.Name} берёт цвета краёв монитора по раскладке ниже"
+                };
 
             return Config.DeviceId != null
                 ? "Выбранная лента сейчас не найдена — подключите её"
@@ -313,7 +316,7 @@ public sealed partial class MonitorItemViewModel : ObservableObject
     /// </summary>
     public bool HasLayout => Device.LedCount > 0;
 
-    public int LedCount => Device.LedCount;
+    public int LedCount => Device.LedCount ?? 0;
 
     public RotationOption Rotation
     {

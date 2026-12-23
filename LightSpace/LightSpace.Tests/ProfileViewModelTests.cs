@@ -131,7 +131,7 @@ public sealed class ProfileViewModelTests
         var option = new ProfileOption(Profile(), _ => null, () => { });
 
         Assert.Equal("Устройств: 0", option.DevicesText);
-        Assert.Equal("В профиле нет устройств", option.SummaryText);
+        Assert.Equal("В пресете нет устройств", option.SummaryText);
     }
 
     [Fact]

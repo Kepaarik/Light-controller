@@ -176,7 +176,7 @@ public sealed partial class ProfileOption : ObservableObject
     /// </summary>
     public string SummaryText => string.Join(Environment.NewLine, Devices.Count > 0
         ? Devices.Select(d => $"{d.Name}: {d.ContentText}, {d.Brightness:0} %")
-        : new[] { "В профиле нет устройств" });
+        : new[] { "В пресете нет устройств" });
 
     /// <summary>
     /// Перечитывает устройства из настроек пресета: в него записали текущую подсветку или устройства нашлись или пропали.

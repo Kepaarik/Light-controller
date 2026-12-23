@@ -50,6 +50,19 @@
             </StackPanel>
         </DockPanel>
 
+        <!-- Ключ Tuya: без него устройство находится, но команд не принимает; у остальных устройств поля нет -->
+        <StackPanel DockPanel.Dock="Top" Margin="{StaticResource GapTop16}"
+                    DataContext="{Binding DataContext.OpenedDevice, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Visibility="{Binding NeedsNetworkKey, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
+            <TextBlock Text="Local Key (16 символов)" Style="{StaticResource Hint}" Margin="{StaticResource GapBottom4}"/>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="Сохранить" Margin="{StaticResource GapLeft8}"
+                        Command="{Binding SaveNetworkKeyCommand}"/>
+                <TextBox Text="{Binding LocalKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Local Key"/>
+            </DockPanel>
+            <CheckBox Content="Старый контроллер" IsChecked="{Binding IsOldController}" HorizontalAlignment="Left" Margin="{StaticResource GapTop8}"/>
+        </StackPanel>
+
         <Grid>
             <!-- Неподключённому устройству настраивать нечего: команды до него не дойдут. Поиск — значком в шапке слева -->
             <controls:EmptyState Icon="&#xE772;" Title="Устройство не подключено" VerticalAlignment="Center"                                 Visibility="{Binding Device.IsConnected, Converter={x:Static controls:InverseBooleanToVisibilityConverter.Instance}, FallbackValue=Visible}"/>
@@ -135,13 +148,14 @@
                                           Value="{Binding Hue}" IsEnabled="{Binding HasMainColor}">
                         <controls:ValueSlider.Track>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#FF6E9A" Offset="0"/>
-                                <GradientStop Color="#FFA040" Offset="0.17"/>
-                                <GradientStop Color="#B5C400" Offset="0.33"/>
-                                <GradientStop Color="#00CC88" Offset="0.5"/>
-                                <GradientStop Color="#00B4F0" Offset="0.67"/>
-                                <GradientStop Color="#B488FF" Offset="0.83"/>
-                                <GradientStop Color="#FF6E9A" Offset="1"/>
+                                <!-- Те же цвета, что у кольца: под бегунком — оттенок, который он ставит -->
+                                <GradientStop Color="#FF5252" Offset="0"/>
+                                <GradientStop Color="#FFFF52" Offset="0.167"/>
+                                <GradientStop Color="#52FF52" Offset="0.333"/>
+                                <GradientStop Color="#52FFFF" Offset="0.5"/>
+                                <GradientStop Color="#5252FF" Offset="0.667"/>
+                                <GradientStop Color="#FF52FF" Offset="0.833"/>
+                                <GradientStop Color="#FF5252" Offset="1"/>
                             </LinearGradientBrush>
                         </controls:ValueSlider.Track>
                     </controls:ValueSlider>

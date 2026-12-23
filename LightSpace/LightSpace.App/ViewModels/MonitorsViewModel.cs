@@ -152,8 +152,7 @@ public sealed partial class MonitorsViewModel : ObservableObject
     {
         var devices = new List<MonitorDeviceOption> { new(null, "Без ленты", 0) };
 
-        devices.AddRange(_deviceManager.Devices.Select(d => new MonitorDeviceOption(d.Id, d.Name,
-            d.Capabilities is { IsAddressable: true } capabilities ? capabilities.LedCount : 0)));
+        devices.AddRange(_deviceManager.Devices.Select(d => new MonitorDeviceOption(d.Id, d.Name, d.Capabilities?.LedCount)));
 
         var selectedKey = Selected?.Info.Key;
 
@@ -211,14 +210,19 @@ public sealed partial class MonitorsViewModel : ObservableObject
 /// <summary>
 /// Лента в боковой панели страницы мониторов.
 /// </summary>
-/// <param name="LedCount">Светодиодов у адресной ленты; 0 — устройство одного цвета или сейчас не подключено.</param>
+/// <param name="LedCount">Светодиодов у адресной ленты; 0 — устройство одного цвета, null — сейчас не подключено.</param>
 /// <param name="MonitorTitle">Монитор, к которому лента привязана; null — не привязана.</param>
-public sealed record StripItem(string Id, string Name, int LedCount, string? MonitorTitle)
+public sealed record StripItem(string Id, string Name, int? LedCount, string? MonitorTitle)
 {
     public string MonitorText => MonitorTitle ?? "Не привязана";
 
     /// <summary>
-    /// Что за лента: адресная и сколько светодиодов или одного цвета.
+    /// Что за лента: адресная и сколько светодиодов или одного цвета; пока она не подключена, это неизвестно.
     /// </summary>
-    public string Details => LedCount > 0 ? $"Адресная · {LedCount} LED" : "Один цвет на всю ленту";
+    public string Details => LedCount switch
+    {
+        null => "Не подключена",
+        0 => "Один цвет на всю ленту",
+        _ => $"Адресная · {LedCount} LED"
+    };
 }

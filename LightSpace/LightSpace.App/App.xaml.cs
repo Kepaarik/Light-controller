@@ -21,6 +21,9 @@ public partial class App : Application
     private MainWindow? _window;
     private TrayIcon? _tray;
 
+    // Общий для всех экземпляров сигнал «показать окно»; у кого он появился первым, тот и работает
+    private EventWaitHandle? _showSignal;
+
     // Выход из приложения уже начался
     private bool _isExiting;
 
@@ -29,6 +32,21 @@ public partial class App : Application
 
     private void OnStartup(object sender, StartupEventArgs e)
     {
+        // Два экземпляра отбирали бы друг у друга устройства и затирали бы друг другу настройки
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LightSpace.ShowWindow", out var isFirst);
+
+        if (!isFirst)
+        {
+            // Приложение уже запущено, например автозапуском в трей: открываем его окно и выходим
+            if (!e.Args.Contains(StartupRegistration.TrayArgument))
+                _showSignal.Set();
+
+            Shutdown();
+            return;
+        }
+
+        ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) => Dispatcher.BeginInvoke(ShowWindow), null, Timeout.Infinite, false);
+
         // Журнал — первым: предупреждения при загрузке настроек и поиске устройств тоже попадут в файл
         FileLog.Start();
 

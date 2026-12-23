@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -43,7 +44,7 @@ public static class UpdateCheck
 
             return Normalize(latest) > Current ? new AvailableUpdate(Normalize(latest), page) : null;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             Trace.WriteLine($"Light Space: проверка обновлений не удалась: {e.Message}");
             return null;

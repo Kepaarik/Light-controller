@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using LightSpace.App;
@@ -189,6 +190,49 @@ public sealed class XamlTests
 
             window.UpdateLayout();
         }
+    }
+
+    [Fact]
+    public void NetworkKeyIsEnteredOnTuyaDevicePage()
+    {
+        UiThread.Invoke(() =>
+        {
+            var config = ConfigWithProfile();
+            config.Devices.Add(new DeviceConfig { Id = "tuya:abcd1234", Name = "Tuya" });
+
+            var vm = new MainViewModel(config);
+            var window = new MainWindow(vm);
+
+            try
+            {
+                UiThread.ShowOffscreen(window);
+
+                vm.SelectedDeviceId = "a";
+                window.UpdateLayout();
+
+                Assert.False(KeyBox(window).IsVisible);
+
+                vm.SelectedDeviceId = "tuya:abcd1234";
+                window.UpdateLayout();
+
+                Assert.True(KeyBox(window).IsVisible);
+
+                KeyBox(window).Text = "0123456789abcdef";
+                vm.OpenedDevice!.SaveNetworkKeyCommand.Execute(null);
+
+                Assert.Equal("0123456789abcdef", config.Devices.Single(d => d.Id == "tuya:abcd1234").LocalKey);
+            }
+            finally
+            {
+                window.Close();
+                vm.Shutdown();
+            }
+        });
+    }
+
+    private static TextBox KeyBox(Window window)
+    {
+        return UiThread.Descendants<TextBox>(window).Single(t => AutomationProperties.GetName(t) == "Local Key");
     }
 
     private static AppConfig ConfigWithProfile()

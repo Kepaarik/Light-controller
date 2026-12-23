@@ -153,6 +153,22 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public void NewProfileDoesNotRepeatNameLeftAfterDeletion()
+    {
+        var config = Config(("a", "ELK-BLE"));
+
+        // «Пресет 1» удалили, остался второй
+        config.SaveProfile("Пресет 2");
+
+        WithViewModel(vm =>
+        {
+            vm.NewProfileCommand.Execute(null);
+
+            Assert.Equal(new[] { "Пресет 2", "Пресет 3" }, vm.Profiles.Select(p => p.Name));
+        }, config);
+    }
+
+    [Fact]
     public void AppliedProfileIsMarkedPlaying()
     {
         WithViewModel(vm =>

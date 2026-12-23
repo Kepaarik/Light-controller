@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.IO;
+using System.Security;
 using Microsoft.Win32;
 
 namespace LightSpace.App.Services;
@@ -20,18 +23,26 @@ public static class StartupRegistration
     /// </summary>
     public static void Apply(bool enabled)
     {
-        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-
-        if (!enabled)
+        try
         {
-            key.DeleteValue(ValueName, throwOnMissingValue: false);
-            return;
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+
+            if (!enabled)
+            {
+                key.DeleteValue(ValueName, throwOnMissingValue: false);
+                return;
+            }
+
+            var path = Environment.ProcessPath;
+            if (path is null)
+                return;
+
+            key.SetValue(ValueName, $"\"{path}\" {TrayArgument}");
         }
-
-        var path = Environment.ProcessPath;
-        if (path is null)
-            return;
-
-        key.SetValue(ValueName, $"\"{path}\" {TrayArgument}");
+        catch (Exception e) when (e is UnauthorizedAccessException or SecurityException or IOException)
+        {
+            // Запись автозапуска бывает закрыта политикой Windows или антивирусом — приложение работает и без неё
+            Trace.TraceWarning($"Light Space: не удалось изменить автозапуск: {e.Message}");
+        }
     }
 }

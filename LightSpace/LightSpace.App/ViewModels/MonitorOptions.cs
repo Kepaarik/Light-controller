@@ -48,5 +48,5 @@ public sealed record DeviceMonitorOption(string? MonitorKey, string Title)
 /// <summary>
 /// Устройство, которое можно повесить вокруг монитора; Id null — «Без ленты».
 /// </summary>
-/// <param name="LedCount">Светодиодов у адресной ленты; 0 — устройство одного цвета или сейчас не подключено.</param>
-public sealed record MonitorDeviceOption(string? Id, string Name, int LedCount);
+/// <param name="LedCount">Светодиодов у адресной ленты; 0 — устройство одного цвета, null — сейчас не подключено.</param>
+public sealed record MonitorDeviceOption(string? Id, string Name, int? LedCount);

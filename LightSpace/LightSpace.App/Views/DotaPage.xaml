@@ -104,17 +104,17 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="Профиль на время матча" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
+                            <TextBlock Text="Пресет на время матча" Style="{StaticResource Eyebrow}" Margin="0,24,0,8"/>
                             <Border Style="{StaticResource SettingRow}" BorderThickness="0">
                                 <CheckBox IsChecked="{Binding IsProfileSwitchEnabled}">
-                                    <TextBlock Text="Включать профиль, когда начинается матч" Style="{StaticResource Body}"/>
+                                    <TextBlock Text="Включать пресет, когда начинается матч" Style="{StaticResource Body}"/>
                                 </CheckBox>
                             </Border>
                             <Border Style="{StaticResource SettingRow}"
                                     Visibility="{Binding IsProfileSwitchEnabled, Converter={x:Static controls:BooleanToVisibilityConverter.Instance}}">
                                 <StackPanel>
                                     <controls:SearchPicker ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
-                                                           DisplayMemberPath="Name" Placeholder="Выберите профиль"/>
+                                                           DisplayMemberPath="Name" Placeholder="Выберите пресет"/>
                                     <CheckBox IsChecked="{Binding RestoreAfterMatch}" Margin="{StaticResource GapTop12}">
                                         <TextBlock Text="После матча вернуть прежнюю подсветку" Style="{StaticResource Body}"/>
                                     </CheckBox>
