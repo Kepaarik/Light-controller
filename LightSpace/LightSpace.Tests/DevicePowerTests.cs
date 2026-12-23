@@ -95,6 +95,33 @@ public sealed class DevicePowerTests
     }
 
     [Fact]
+    public void DeviceThatFailsToCloseStillDisconnects()
+    {
+        using var manager = Manager(out var a, out var b);
+
+        a.Connect(new UnpluggedLed("a"), isLightingEnabled: true);
+        a.Disconnect();
+
+        Assert.Null(a.Output);
+        Assert.NotNull(b.Output);
+    }
+
+    /// <summary>
+    /// Устройство, которое выдернули из USB: его соединение закрывается с ошибкой.
+    /// </summary>
+    private sealed class UnpluggedLed : FakeLed
+    {
+        public UnpluggedLed(string id) : base(id)
+        {
+        }
+
+        public override void Dispose()
+        {
+            throw new IOException("Порт пропал");
+        }
+    }
+
+    [Fact]
     public void SwitchedOffDeviceIsShownOffInMenuAndList()
     {
         WithViewModel(vm =>

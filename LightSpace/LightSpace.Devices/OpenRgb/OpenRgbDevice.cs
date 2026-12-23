@@ -15,22 +15,26 @@ public sealed class OpenRgbDevice : LedDevice, IAddressableLedDevice
 
     private OpenRgbClient? _client;
 
+    // Номер контроллера на сервере; уточняется при каждом подключении
+    private int _index;
+
     public OpenRgbDevice(IPEndPoint server, OpenRgbController controller)
     {
         _server = server;
         _controller = controller;
+        _index = controller.Index;
     }
 
     /// <summary>
     /// Номер контроллера на сервере меняется при перезапуске OpenRGB, поэтому устройство узнаётся по названию и месту.
     /// </summary>
-    public override string Id => $"openrgb:{_controller.Name}:{(_controller.Serial.Length > 0 ? _controller.Serial : _controller.Location)}";
+    public override string Id => IdOf(_controller);
 
     public override string Name => _controller.Name;
 
     public override string Protocol => _controller.Vendor.Length > 0 ? $"OpenRGB · {_controller.Vendor}" : "OpenRGB";
 
-    public override string Address => $"{_server} #{_controller.Index}";
+    public override string Address => $"{_server} #{_index}";
 
     public int LedCount => _controller.LedCount;
 
@@ -82,15 +86,38 @@ public sealed class OpenRgbDevice : LedDevice, IAddressableLedDevice
 
     private async Task SendLedsAsync(RgbColor[] colors, CancellationToken ct)
     {
-        if (_client == null)
+        _client ??= await ConnectAsync(ct);
+
+        await _client.SendAsync((uint)_index, OpenRgbProtocol.UpdateLeds, OpenRgbProtocol.UpdateLedsData(colors), ct);
+    }
+
+    private async Task<OpenRgbClient> ConnectAsync(CancellationToken ct)
+    {
+        var client = await OpenRgbClient.ConnectAsync(_server, ct);
+
+        try
         {
-            _client = await OpenRgbClient.ConnectAsync(_server, ct);
+            // После перезапуска OpenRGB под прежним номером может стоять другой контроллер
+            var controllers = await client.ListControllersAsync(ct);
+            var own = controllers.FirstOrDefault(c => IdOf(c) == Id) ?? throw new IOException($"OpenRGB не видит «{Name}»");
+
+            _index = own.Index;
 
             // Свой режим нужен, чтобы контроллер показывал присланные цвета, а не свой эффект
-            await _client.SendAsync((uint)_controller.Index, OpenRgbProtocol.SetCustomMode, ReadOnlyMemory<byte>.Empty, ct);
-        }
+            await client.SendAsync((uint)_index, OpenRgbProtocol.SetCustomMode, ReadOnlyMemory<byte>.Empty, ct);
 
-        await _client.SendAsync((uint)_controller.Index, OpenRgbProtocol.UpdateLeds, OpenRgbProtocol.UpdateLedsData(colors), ct);
+            return client;
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    private static string IdOf(OpenRgbController controller)
+    {
+        return $"openrgb:{controller.Name}:{(controller.Serial.Length > 0 ? controller.Serial : controller.Location)}";
     }
 
     private void CloseClient()

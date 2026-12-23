@@ -1,8 +1,10 @@
 using System.Buffers.Binary;
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LightSpace.Core;
 
 namespace LightSpace.Devices.Tuya;
 
@@ -19,10 +21,26 @@ public sealed class TuyaDiscoverer : IDeviceDiscoverer
     public async Task<IReadOnlyList<LedDevice>> DiscoverAsync(TimeSpan timeout, CancellationToken ct)
     {
         var devices = new Dictionary<string, LedDevice>();
-        var listeners = BroadcastPorts.Select(NetworkHelper.CreateSharedListener).ToList();
+        var listeners = new List<UdpClient>();
 
         try
         {
+            foreach (var port in BroadcastPorts)
+            {
+                try
+                {
+                    listeners.Add(NetworkHelper.CreateSharedListener(port));
+                }
+                catch (SocketException e)
+                {
+                    // Порт занят целиком другой программой — анонсы на остальных портах всё равно слышны
+                    DeviceLog.WriteSearch($"Tuya: порт {port} не открылся: {e.Message}");
+                }
+            }
+
+            if (listeners.Count == 0)
+                throw new IOException("порты для поиска заняты другой программой");
+
             await Task.WhenAll(listeners.Select(listener => NetworkHelper.ReceiveAllAsync(listener, timeout, ct, packet =>
             {
                 var device = TryParse(packet.Buffer);
@@ -83,13 +101,17 @@ public sealed class TuyaDiscoverer : IDeviceDiscoverer
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
 
-            var deviceId = root.GetProperty("gwId").GetString()!;
+            var deviceId = root.GetProperty("gwId").GetString() ?? "";
             var ip = IPAddress.Parse(root.GetProperty("ip").GetString()!);
             var version = root.TryGetProperty("version", out var v) ? v.GetString() ?? "" : "";
 
+            // Последние четыре знака идентификатора показываются в названии устройства
+            if (deviceId.Length < 4)
+                return null;
+
             return new TuyaDevice(deviceId, ip, version);
         }
-        catch (Exception e) when (e is CryptographicException or InvalidDataException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentNullException)
+        catch (Exception e) when (e is CryptographicException or InvalidDataException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException)
         {
             return null;
         }

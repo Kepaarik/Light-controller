@@ -41,7 +41,8 @@ public sealed class MagicHomeDiscoverer : IDeviceDiscoverer
             // Ответ имеет вид "192.168.1.10,ACCF23AABBCC,AK001-ZJ2101"
             var parts = Encoding.ASCII.GetString(packet.Buffer).Trim().Split(',');
 
-            if (parts.Length < 3 || !IPAddress.TryParse(parts[0], out var ip) || devices.ContainsKey(parts[1]))
+            // Последние четыре знака MAC показываются в названии устройства
+            if (parts.Length < 3 || parts[1].Length < 4 || !IPAddress.TryParse(parts[0], out var ip) || devices.ContainsKey(parts[1]))
                 return;
 
             devices[parts[1]] = new MagicHomeDevice(ip, parts[1], parts[2]);

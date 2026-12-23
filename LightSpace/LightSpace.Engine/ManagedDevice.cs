@@ -112,13 +112,21 @@ public sealed class ManagedDevice
     /// </summary>
     public void Disconnect()
     {
-        if (Output == null)
+        if (Output is not { } output)
             return;
 
-        var device = Output.Device;
-
-        Output.Dispose();
-        device.Dispose();
+        // Устройство считается отключённым, даже если его соединение закроется с ошибкой
         Output = null;
+        output.Dispose();
+
+        try
+        {
+            output.Device.Dispose();
+        }
+        catch (Exception e)
+        {
+            // Выдернутый из USB порт может не дать закрыть себя: поиску и выходу из приложения это не мешает
+            output.Device.WriteLog($"«{Name}»: соединение закрыто с ошибкой: {e.GetType().Name}: {e.Message}");
+        }
     }
 }

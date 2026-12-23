@@ -79,7 +79,7 @@ public sealed class WledDiscoverer : IDeviceDiscoverer
 
             return leds > 0 ? new WledDevice(ip, mac, name, leds) : null;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             return null;
         }

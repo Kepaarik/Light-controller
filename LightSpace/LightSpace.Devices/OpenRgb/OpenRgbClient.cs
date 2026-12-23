@@ -11,6 +11,9 @@ public sealed class OpenRgbClient : IDisposable
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(3);
 
+    // Описание контроллера с тысячами светодиодов — сотни килобайт; длиннее отвечает уже не OpenRGB
+    private const int MaxReplyLength = 16 * 1024 * 1024;
+
     private readonly TcpClient _client;
     private readonly NetworkStream _stream;
 
@@ -103,18 +106,29 @@ public sealed class OpenRgbClient : IDisposable
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(ReplyTimeout);
 
-        while (true)
+        try
         {
-            var header = new byte[OpenRgbProtocol.HeaderSize];
-            await _stream.ReadExactlyAsync(header, cts.Token);
+            while (true)
+            {
+                var header = new byte[OpenRgbProtocol.HeaderSize];
+                await _stream.ReadExactlyAsync(header, cts.Token);
 
-            var (_, replyId, length) = OpenRgbProtocol.ParseHeader(header);
-            var body = new byte[length];
-            await _stream.ReadExactlyAsync(body, cts.Token);
+                var (_, replyId, length) = OpenRgbProtocol.ParseHeader(header);
 
-            // Между ответами сервер может прислать уведомление об изменении списка устройств — его пропускаем
-            if (replyId == packetId)
-                return body;
+                if (length is < 0 or > MaxReplyLength)
+                    throw new InvalidDataException($"Сервер OpenRGB прислал ответ неверной длины: {length}");
+
+                var body = new byte[length];
+                await _stream.ReadExactlyAsync(body, cts.Token);
+
+                // Между ответами сервер может прислать уведомление об изменении списка устройств — его пропускаем
+                if (replyId == packetId)
+                    return body;
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException("Сервер OpenRGB не ответил на запрос");
         }
     }
 }

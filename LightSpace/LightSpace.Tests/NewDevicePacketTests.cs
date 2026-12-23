@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using LightSpace.Core;
@@ -118,6 +120,76 @@ public sealed class NewDevicePacketTests
     public void TruncatedOpenRgbDescriptionIsRejected()
     {
         Assert.Throws<InvalidDataException>(() => OpenRgbProtocol.ParseController(0, new byte[6]));
+    }
+
+    [Fact]
+    public async Task OpenRgbDeviceFindsItsNewNumberAfterServerRestart()
+    {
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+
+        // При поиске видеокарта стояла под номером 0, а после перезапуска сервера её место заняла память
+        using var device = new OpenRgbDevice((IPEndPoint)server.LocalEndpoint, new OpenRgbController(0, "GPU", "", "", "", 1));
+
+        var painted = PaintedControllerAsync(server, "RAM", "GPU");
+
+        await device.SetColorAsync(RgbColor.White, 100);
+
+        Assert.Equal(1u, await painted.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    /// <summary>
+    /// Сервер OpenRGB с такими контроллерами: отвечает одному клиенту и возвращает номер контроллера, которому пришли цвета.
+    /// </summary>
+    private static async Task<uint> PaintedControllerAsync(TcpListener server, params string[] names)
+    {
+        using var client = await server.AcceptTcpClientAsync();
+        var stream = client.GetStream();
+
+        while (true)
+        {
+            var header = new byte[OpenRgbProtocol.HeaderSize];
+            await stream.ReadExactlyAsync(header);
+
+            var (index, packetId, length) = OpenRgbProtocol.ParseHeader(header);
+            await stream.ReadExactlyAsync(new byte[length]);
+
+            if (packetId == OpenRgbProtocol.UpdateLeds)
+                return index;
+
+            var reply = packetId switch
+            {
+                OpenRgbProtocol.RequestProtocolVersion => OpenRgbProtocol.UInt32(OpenRgbProtocol.ClientVersion),
+                OpenRgbProtocol.RequestControllerCount => OpenRgbProtocol.UInt32((uint)names.Length),
+                OpenRgbProtocol.RequestControllerData => ControllerDescription(names[index]),
+                _ => null
+            };
+
+            if (reply != null)
+                await stream.WriteAsync(OpenRgbProtocol.BuildPacket(index, packetId, reply));
+        }
+    }
+
+    /// <summary>
+    /// Описание контроллера с одним светодиодом, без режимов и зон; кроме названия, все строки пустые.
+    /// </summary>
+    private static byte[] ControllerDescription(string name)
+    {
+        var data = new List<byte>();
+
+        data.AddRange(new byte[8]); // размер и тип
+        data.AddRange(BitConverter.GetBytes((ushort)(name.Length + 1)));
+        data.AddRange(Encoding.ASCII.GetBytes(name + "\0"));
+
+        for (var i = 0; i < 5; i++)
+            data.AddRange(new byte[] { 1, 0, 0 });
+
+        data.AddRange(new byte[2]); // режимы
+        data.AddRange(new byte[4]); // активный режим
+        data.AddRange(new byte[2]); // зоны
+        data.AddRange(new byte[] { 1, 0 }); // светодиоды
+
+        return data.ToArray();
     }
 
     [Fact]

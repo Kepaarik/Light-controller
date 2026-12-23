@@ -15,6 +15,9 @@ public sealed class TuyaSession : IDisposable
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan ReplyTimeout = TimeSpan.FromSeconds(3);
 
+    // Ответы при согласовании ключа — десятки байт
+    private const int MaxFrameLength = 64 * 1024;
+
     private readonly IPEndPoint _endPoint;
     private readonly string _version;
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -150,31 +153,47 @@ public sealed class TuyaSession : IDisposable
 
         var stream = _client!.GetStream();
 
-        if (_version == "3.4")
+        try
         {
-            var header = new byte[16];
-            await stream.ReadExactlyAsync(header, cts.Token);
+            if (_version == "3.4")
+            {
+                var header = new byte[16];
+                await stream.ReadExactlyAsync(header, cts.Token);
 
-            var rest = new byte[BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(12))];
-            await stream.ReadExactlyAsync(rest, cts.Token);
+                var rest = new byte[CheckedLength(BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(12)))];
+                await stream.ReadExactlyAsync(rest, cts.Token);
 
-            var (command, encrypted) = TuyaProtocol.ParseFrame34(header.Concat(rest).ToArray());
+                var (command, encrypted) = TuyaProtocol.ParseFrame34(header.Concat(rest).ToArray());
 
-            return (command, TuyaProtocol.Decrypt(key, encrypted));
+                return (command, TuyaProtocol.Decrypt(key, encrypted));
+            }
+            else
+            {
+                var header = new byte[TuyaProtocol.Header35Size];
+                await stream.ReadExactlyAsync(header, cts.Token);
+
+                var rest = new byte[CheckedLength(BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(14))) + 4];
+                await stream.ReadExactlyAsync(rest, cts.Token);
+
+                var (command, payload) = TuyaProtocol.ParseFrame35(header.Concat(rest).ToArray(), key);
+
+                // Ответ устройства начинается с 4 байт кода возврата
+                return (command, payload.Length % 16 == 4 ? payload[4..] : payload);
+            }
         }
-        else
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            var header = new byte[TuyaProtocol.Header35Size];
-            await stream.ReadExactlyAsync(header, cts.Token);
-
-            var rest = new byte[BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(14)) + 4];
-            await stream.ReadExactlyAsync(rest, cts.Token);
-
-            var (command, payload) = TuyaProtocol.ParseFrame35(header.Concat(rest).ToArray(), key);
-
-            // Ответ устройства начинается с 4 байт кода возврата
-            return (command, payload.Length % 16 == 4 ? payload[4..] : payload);
+            throw new TimeoutException($"Нет ответа от {_endPoint}");
         }
+    }
+
+    /// <summary>
+    /// Длина кадра из его заголовка, если такой кадр могло прислать устройство Tuya.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Длина слишком большая: это ответ не от устройства Tuya.</exception>
+    private static int CheckedLength(uint length)
+    {
+        return length <= MaxFrameLength ? (int)length : throw new InvalidDataException($"Неверная длина ответа: {length}");
     }
 
     private byte[] TuyaVersionHeader()

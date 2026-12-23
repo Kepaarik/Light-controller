@@ -54,7 +54,7 @@ public sealed class DeviceDiscovery
         {
             return await discoverer.DiscoverAsync(ScanDuration, ct);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             lock (errors)
                 errors.Add($"{discoverer.Protocol}: {e.Message}");
