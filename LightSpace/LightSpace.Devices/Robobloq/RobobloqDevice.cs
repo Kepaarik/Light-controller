@@ -68,8 +68,9 @@ public sealed class RobobloqDevice : LedDevice, IAddressableLedDevice, IBuiltinE
     // Встроенный эффект и скорость, которые сейчас играет лента; null — она показывает цвет, кадры или выключена
     private (int EffectId, int Speed)? _playingBuiltin;
 
-    // Отдельной команды включения у ленты нет: включение — это повторная отправка последнего цвета
-    private RgbColor _lastColor = RgbColor.White;
+    // Отдельной команды включения у ленты нет: включение — это повторная отправка последнего цвета.
+    // Кадры сюда не попадают, поэтому сначала он чёрный: белый мелькал бы перед первым кадром
+    private RgbColor _lastColor = RgbColor.Black;
     private int _lastBrightness = 100;
 
     private RobobloqDevice(HidStream stream, string devicePath)

@@ -98,8 +98,9 @@ public sealed class RkKeyboardDevice : LedDevice, IKeyboardDevice, IBuiltinEffec
     private bool _isCustomMode;
     private byte[]? _lastFrame;
 
-    // Отдельной команды включения у клавиатуры нет: включение — это повторная отправка последнего цвета
-    private RgbColor _lastColor = RgbColor.White;
+    // Отдельной команды включения у клавиатуры нет: включение — это повторная отправка последнего цвета.
+    // Кадры сюда не попадают, поэтому сначала он чёрный: белый мелькал бы перед первым кадром
+    private RgbColor _lastColor = RgbColor.Black;
     private int _lastBrightness = 100;
 
     private RkKeyboardDevice(HidStream stream, string devicePath, string? serial, int reportLength)

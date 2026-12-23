@@ -37,6 +37,10 @@ public sealed class SerialLedDevice : LedDevice, IAddressableLedDevice
 
     public override Task SetPowerAsync(bool isOn, CancellationToken ct = default)
     {
+        // Адресную ленту включает сам кадр, а «ON» зажёг бы её перед ним сплошным белым
+        if (isOn && LedCount > 0)
+            return Task.CompletedTask;
+
         return WriteLineAsync(isOn ? "ON" : "OFF", ct);
     }
 

@@ -49,6 +49,19 @@ public sealed class DeviceOutputTests
         Assert.Equal(new[] { "power", "color", "reset", "color" }, device.Commands.ToArray());
     }
 
+    [Fact]
+    public async Task DeviceConnectedWhileLightingIsOffIsSwitchedOff()
+    {
+        var device = new RecordingLed();
+        using var output = new DeviceOutput(device, isEnabled: false);
+
+        output.Submit(OutputFrame.Solid(new RgbColor(255, 0, 0), 100));
+
+        await WaitForCommandsAsync(device, 1);
+
+        Assert.Equal(new[] { "power off" }, device.Commands.ToArray());
+    }
+
     private static async Task WaitForCommandsAsync(RecordingLed device, int count)
     {
         var deadline = DateTime.UtcNow + WaitLimit;
@@ -111,7 +124,7 @@ public sealed class DeviceOutputTests
 
         public override Task SetPowerAsync(bool isOn, CancellationToken ct = default)
         {
-            Commands.Enqueue("power");
+            Commands.Enqueue(isOn ? "power" : "power off");
 
             return Task.CompletedTask;
         }

@@ -208,6 +208,10 @@ public sealed class BleLedDevice : LedDevice, IBuiltinEffectsDevice
         _device = device;
         _characteristic = characteristic;
 
+        // Пока связи не было, контроллер могли перезапустить: яркость и эффект отправляются ему снова
+        _sentBrightness = null;
+        _playingBuiltin = null;
+
         WriteLog($"BLE «{Name}»: подключено заново");
     }
 

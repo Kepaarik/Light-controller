@@ -78,6 +78,13 @@ public sealed class DeviceOutput : IDisposable
             device.WriteLog($"«{device.Name}»: подключено — сначала отправляется включение");
         }
 
+        // Устройство могло светиться и до подключения, а в приложении оно выключено
+        if (!isEnabled)
+        {
+            _pendingPower = false;
+            Signal();
+        }
+
         // Отправка идёт не в потоке окна и не в потоке кадров: медленное устройство не задерживает ни то, ни другое
         var ct = _cts.Token;
         _worker = Task.Run(() => RunAsync(ct));
@@ -298,6 +305,13 @@ public sealed class DeviceOutput : IDisposable
 
         if (power is { } isOn)
         {
+            // Ненастроенное устройство (например, Tuya без ключа) команд не принимает: это не обрыв связи, команда просто ждёт
+            if (!_device.IsReady)
+            {
+                _ = RetryPowerAsync(isOn, ct);
+                return true;
+            }
+
             // Без включения лента не покажет ни кадров, ни эффекта — не дошедшая команда повторяется сама
             if (!await RunCommandAsync(() => _device.SetPowerAsync(isOn, ct), isFrame: false, ct))
             {
