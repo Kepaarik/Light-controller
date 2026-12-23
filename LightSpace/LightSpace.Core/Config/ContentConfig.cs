@@ -81,7 +81,15 @@ public sealed class ContentConfig
     public void Normalize()
     {
         EffectId ??= "solid";
-        Effects ??= new Dictionary<string, EffectValuesConfig>();
+        Effects = (Effects ?? new Dictionary<string, EffectValuesConfig>())
+            .Where(e => e.Value != null)
+            .ToDictionary(e => e.Key, e => e.Value);
+
+        foreach (var values in Effects.Values)
+        {
+            values.Numbers ??= new Dictionary<string, double>();
+            values.Colors ??= new Dictionary<string, string>();
+        }
 
         // Тип, которого нет в этой сборке, мог попасть в файл из другой версии или из правки руками
         if (!Enum.IsDefined(Kind))

@@ -23,7 +23,7 @@ public readonly record struct RgbColor(byte R, byte G, byte B)
     {
         color = White;
 
-        if (string.IsNullOrWhiteSpace(hex))
+        if (string.IsNullOrWhiteSpace(hex) || hex.TrimStart('#').Length != 6)
             return false;
 
         try

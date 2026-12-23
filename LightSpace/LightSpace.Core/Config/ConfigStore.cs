@@ -77,7 +77,8 @@ public static class ConfigStore
         {
             return Parse(File.ReadAllText(FilePath));
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        // ArgumentException — одно поле записано в файле дважды, FormatException — дробное число вместо целого
+        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException or FormatException or IOException or UnauthorizedAccessException)
         {
             KeepBrokenFile();
 
@@ -120,13 +121,12 @@ public static class ConfigStore
 
     public static void Save(AppConfig config)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-
         // Сначала во временный файл: если приложение упадёт посреди записи, старые настройки останутся целыми
         var temporary = FilePath + ".tmp";
 
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(temporary, JsonSerializer.Serialize(config, Options));
             File.Move(temporary, FilePath, overwrite: true);
         }

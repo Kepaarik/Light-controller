@@ -94,6 +94,32 @@ public sealed class ConfigMigrationTests
     }
 
     [Fact]
+    public void EmptySectionsInFileDoNotBreakLoading()
+    {
+        Assert.Empty(ConfigStore.Parse("""{ "Version": 6, "Devices": null }""").Devices);
+
+        var config = ConfigStore.Parse("""
+            {
+              "Version": 6,
+              "Devices": [ null, { "Id": "a", "Name": null } ],
+              "DeviceLighting": [
+                {
+                  "DeviceId": "a",
+                  "Content": { "Effects": { "rainbow": null, "solid": { "Numbers": null, "Colors": null } } }
+                }
+              ]
+            }
+            """);
+
+        Assert.Equal("", Assert.Single(config.Devices).Name);
+
+        // Копия нужна каждому пресету: пустые настройки эффекта не должны её сломать
+        var content = Assert.Single(config.DeviceLighting).Content.Clone();
+
+        Assert.Equal("solid", Assert.Single(content.Effects).Key);
+    }
+
+    [Fact]
     public void OutOfRangeBrightnessIsClamped()
     {
         var config = ConfigStore.Parse("""

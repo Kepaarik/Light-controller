@@ -127,11 +127,18 @@ public sealed class AppConfig
         Glass.Normalize();
 
         // Устройство без идентификатора не узнать при поиске, а повторы одного устройства путали бы его настройки
-        Devices = Devices
-            .Where(d => !string.IsNullOrWhiteSpace(d.Id))
+        Devices = (Devices ?? new List<DeviceConfig>())
+            .Where(d => !string.IsNullOrWhiteSpace(d?.Id))
             .GroupBy(d => d.Id)
             .Select(g => g.First())
             .ToList();
+
+        foreach (var device in Devices)
+        {
+            device.Name ??= "";
+            device.Protocol ??= "";
+            device.Address ??= "";
+        }
 
         // Пустые разделы в файле дали бы null вместо содержимого и настроек эффектов
         NormalizeDeviceLighting();
