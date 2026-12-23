@@ -118,8 +118,8 @@ public sealed partial class MonitorsViewModel : ObservableObject
 
     partial void OnSelectedStripIdChanged(string? value)
     {
-        // Привязанная лента открывает свой монитор
-        var monitor = Items.FirstOrDefault(i => i.Device.Id == value);
+        // Привязанная лента открывает свой монитор; без открытой ленты монитор остаётся прежним
+        var monitor = Items.FirstOrDefault(i => value != null && i.Device.Id == value);
 
         if (monitor != null)
             Selected = monitor;
@@ -135,7 +135,13 @@ public sealed partial class MonitorsViewModel : ObservableObject
 
     private void NotifyStrips()
     {
+        var openedStripId = SelectedStripId;
+
         OnPropertyChanged(nameof(Strips));
+
+        // Список на странице, пересобираясь, сбрасывает выбор — открытая лента остаётся открытой
+        SelectedStripId = openedStripId;
+
         OnPropertyChanged(nameof(SelectedStrip));
         OnPropertyChanged(nameof(IsStripBoundHere));
         OnPropertyChanged(nameof(IsLayoutShown));

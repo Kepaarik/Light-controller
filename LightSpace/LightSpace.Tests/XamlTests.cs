@@ -224,6 +224,39 @@ public sealed class XamlTests
         });
     }
 
+    [Fact]
+    public void OpenedStripStaysOpenOnMonitorsPage()
+    {
+        UiThread.Invoke(() =>
+        {
+            var vm = new MainViewModel(ConfigWithProfile());
+            var window = new MainWindow(vm);
+
+            try
+            {
+                UiThread.ShowOffscreen(window);
+
+                // Список лент на странице пересобирается и при открытии, и после привязки
+                vm.OpenPageCommand.Execute(AppPage.Monitors);
+                window.UpdateLayout();
+
+                Assert.Equal("a", vm.Monitors.SelectedStripId);
+
+                vm.Monitors.SelectedStripId = "b";
+                vm.Monitors.BindCommand.Execute(null);
+                window.UpdateLayout();
+
+                Assert.Equal("b", vm.Monitors.SelectedStripId);
+                Assert.True(vm.Monitors.IsStripBoundHere);
+            }
+            finally
+            {
+                window.Close();
+                vm.Shutdown();
+            }
+        });
+    }
+
     private static TextBox KeyBox(Window window)
     {
         return UiThread.Descendants<TextBox>(window).Single(t => AutomationProperties.GetName(t) == "Local Key");
