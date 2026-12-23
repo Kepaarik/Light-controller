@@ -126,6 +126,67 @@ public sealed class DotaTests
     }
 
     [Fact]
+    public void FrequentHitsMergeIntoOneFlash()
+    {
+        var damage = new RgbColor(255, 0, 0);
+        var settings = new DotaOverlaySettings(true, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
+            new Dictionary<DotaEventKind, RgbColor> { [DotaEventKind.Damage] = damage });
+
+        var feed = new DotaFeed();
+        var now = Stopwatch.GetTimestamp();
+        var full = State(isAlive: true, isNight: false, isUltimateReady: false);
+        var colors = new List<RgbColor>();
+
+        feed.Update(full, now);
+
+        // Бой: удар каждые 0,4 с, кадры — 20 раз в секунду
+        for (var tick = 0; tick < 80; tick++)
+        {
+            var time = now + Seconds(1 + tick * 0.05);
+
+            if (tick % 8 == 0)
+                feed.Update(full with { Health = 990 - tick * 10 }, time);
+
+            colors.Add(DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, feed.State, feed.Pulses, time)[0]);
+        }
+
+        Assert.All(colors, c => Assert.Equal(damage, c));
+
+        // После боя цвет здоровья возвращается
+        var after = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, feed.State, feed.Pulses, now + Seconds(8))[0];
+
+        Assert.Equal(0, after.R);
+        Assert.True(after.G > 0);
+    }
+
+    [Fact]
+    public void DamageDoesNotHideUltimateFlash()
+    {
+        var ultimate = new RgbColor(255, 200, 0);
+        var settings = new DotaOverlaySettings(false, new RgbColor(0, 255, 0), new RgbColor(0, 0, 255),
+            new Dictionary<DotaEventKind, RgbColor> { [DotaEventKind.Damage] = new RgbColor(255, 0, 0), [DotaEventKind.UltimateReady] = ultimate });
+        var now = Stopwatch.GetTimestamp();
+        var pulses = new[] { new DotaPulse(DotaEventKind.UltimateReady, now), new DotaPulse(DotaEventKind.Damage, now) };
+
+        var frame = DotaOverlay.Apply(new RgbColor[1], DeviceGeometry.Single("a"), settings, DotaGameState.None, pulses, now);
+
+        Assert.Equal(ultimate, frame[0]);
+    }
+
+    [Fact]
+    public void UltimateDoesNotFlashAgainWhenManaHovers()
+    {
+        var feed = new DotaFeed();
+        var now = Stopwatch.GetTimestamp();
+
+        // Маны то хватает на ультимейт, то нет
+        for (var i = 0; i < 6; i++)
+            feed.Update(State(isAlive: true, isNight: false, isUltimateReady: i % 2 == 1), now + Seconds(i));
+
+        Assert.Single(feed.Pulses, p => p.Kind == DotaEventKind.UltimateReady);
+    }
+
+    [Fact]
     public void RespawnDoesNotFlashUltimate()
     {
         var feed = new DotaFeed();

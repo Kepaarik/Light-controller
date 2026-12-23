@@ -41,6 +41,9 @@ public static class DotaOverlay
     // Устройство одного цвета не может показать количество, поэтому здоровье на нём — яркость, но не темнее этой
     private const int SingleDeviceMinBrightness = 12;
 
+    // Сколько секунд вспышка урона горит, не слабея: удары, которые идут чаще, сливаются в ровный свет, а не мигают
+    private const double DamageHold = 1;
+
     /// <summary>
     /// Кадр устройства с наложенным матчем; исходный массив не меняется. Без матча возвращается он же.
     /// </summary>
@@ -56,7 +59,8 @@ public static class DotaOverlay
             isChanged = true;
         }
 
-        foreach (var pulse in pulses)
+        // Урон — первым: в бою он горит почти всё время и закрыл бы собой остальные вспышки
+        foreach (var pulse in pulses.OrderBy(p => p.Kind != DotaEventKind.Damage))
         {
             // Урон мигает только на устройствах одного цвета: на адресных здоровье и так видно на полоске
             if (pulse.Kind == DotaEventKind.Damage && geometry.IsAddressable)
@@ -79,8 +83,9 @@ public static class DotaOverlay
     {
         var elapsed = Stopwatch.GetElapsedTime(pulse.StartedAt, now).TotalSeconds;
         var length = LengthOf(pulse.Kind);
+        var hold = pulse.Kind == DotaEventKind.Damage ? DamageHold : 0;
 
-        return elapsed < 0 || elapsed >= length ? 0 : 1 - elapsed / length;
+        return elapsed < 0 || elapsed >= length ? 0 : Math.Min(1, (length - elapsed) / (length - hold));
     }
 
     /// <summary>
@@ -92,7 +97,7 @@ public static class DotaOverlay
         {
             DotaEventKind.Death => 3,
             DotaEventKind.UltimateReady => 1.5,
-            DotaEventKind.Damage => 0.5,
+            DotaEventKind.Damage => 2,
             _ => 4
         };
     }

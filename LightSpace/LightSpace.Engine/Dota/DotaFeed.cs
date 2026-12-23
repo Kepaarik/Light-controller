@@ -71,7 +71,12 @@ public sealed class DotaFeed
 
             var pulses = _pulses.Where(p => Stopwatch.GetElapsedTime(p.StartedAt, now) < PulseLifetime).ToList();
 
-            pulses.AddRange(EventsBetween(previous, next).Select(kind => new DotaPulse(kind, now)));
+            // Мана у границы или оглушение то дают, то отнимают ультимейт: о готовности сообщается не чаще раза в PulseLifetime
+            var events = EventsBetween(previous, next)
+                .Where(kind => kind != DotaEventKind.UltimateReady || pulses.All(p => p.Kind != DotaEventKind.UltimateReady))
+                .ToList();
+
+            pulses.AddRange(events.Select(kind => new DotaPulse(kind, now)));
 
             Volatile.Write(ref _pulses, pulses.ToArray());
             Volatile.Write(ref _state, next);
